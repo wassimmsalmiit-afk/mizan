@@ -134,16 +134,15 @@ function romeSuggestionsForQuery(query){
  return ROME_INDEX.map(item=>{const label=normalizeJobSearch(item.n);const aliases=(item.a||[]).map(normalizeJobSearch);const score=label===key?0:label.startsWith(key)?1:aliases.includes(key)?2:aliases.some(alias=>alias.startsWith(key))?3:label.includes(key)?4:aliases.some(alias=>alias.includes(key))?5:9;return {item,score};}).filter(x=>x.score<9).sort((a,b)=>a.score-b.score||a.item.n.length-b.item.n.length||a.item.n.localeCompare(b.item.n,'fr')).slice(0,6).map(x=>x.item);
 }
 function romeTermsForQuery(query){
- const raw=normalizeJobSearch(query);const key=raw==='info'?'informatique':raw==='resto'?'restauration':raw;if(key.length<3)return [];
+ const raw=normalizeJobSearch(query);const key=raw==='info'?'informatique':raw==='resto'?'restauration':raw;
+ if(key.length<3)return [];
  if(ROME_QUERY_CACHE.has(key))return ROME_QUERY_CACHE.get(key);
- const terms=[];
+ const matches=[];
  for(const item of ROME_SEARCH_INDEX){
-  if(item.terms.some(term=>term===key||term.includes(key)||key.includes(term))){
-   for(const term of item.terms)if(!terms.includes(term))terms.push(term);
-   if(terms.length>=80)break;
-  }
+  const relevant=item.terms.filter(term=>term===key||term.startsWith(key)||term.includes(key));
+  if(relevant.length)matches.push(...relevant);
  }
- const result=terms.slice(0,80);ROME_QUERY_CACHE.set(key,result);return result;
+ const result=[...new Set(matches)].slice(0,80);ROME_QUERY_CACHE.set(key,result);return result;
 }
 function jobMatchesSearch(job,query){
  const q=normalizeJobSearch(query);if(!q)return true;
@@ -371,7 +370,7 @@ async function loadRemoteJobs(searchQuery='',append=false){
   let request=supabase.from('jobs').select('id,title,description,city,contract_type,contract_label,salary_text,activity_sector,company_name,remote_possible,entry_level,dress_code_policy,source_url,charter_status,employer_id,employer_profiles(company_name,sector),source_name').eq('status','active').eq('charter_status','approved').order('created_at',{ascending:false});
   const searchText=String(searchQuery||'').trim();
   if(searchText.length>=2){
-    const terms=[searchText,...romeTermsForQuery(searchText).slice(0,10)];
+    const groupTerms=JOB_SEARCH_GROUPS.filter(group=>group.re.test(normalizeJobSearch(searchText))).flatMap(group=>group.terms);\n    const terms=[searchText,...groupTerms.slice(0,12),...romeTermsForQuery(searchText).slice(0,8)];
     const filters=[];
     for(const term of [...new Set(terms)]){
       const safe=String(term||'').replace(/[,%()]/g,' ').replace(/\s+/g,' ').trim();
