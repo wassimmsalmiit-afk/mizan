@@ -137,7 +137,7 @@ async function initStreetMap(){
   marker.on('click',()=>{state.detail=job.id;state.modal='detail';render()});
  }
  if(bounds.length>1)map.fitBounds(bounds,{padding:[28,28],maxZoom:12});
- const search=document.getElementById('map-location-form');if(search)search.addEventListener('submit',e=>{e.preventDefault();const q=document.getElementById('map-location-input')?.value.trim();if(q){state.mapLocation=q;centerStreetMap(q)}});
+ 
 }
 function startAiApplication(jobId){
  const job=state.jobs.find(x=>String(x.id)===String(jobId));if(!job)return;
