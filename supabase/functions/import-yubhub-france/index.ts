@@ -141,7 +141,10 @@ function mapJob(job: any) {
     company_activity: industry || category || "",
     products_services: "",
     mission_details: "À examiner sur la fiche de poste publiée par l’employeur.",
-    moderation_flags: reviewFlags({ ...job, title, company, industry, category }),
+    moderation_flags: [
+      ...reviewFlags({ ...job, title, company, industry, category }),
+      ...(!industry && !category ? ["Secteur d'activité non renseigné : vérification nécessaire"] : []),
+    ],
     charter_status: "pending_review",
   };
 }
@@ -177,15 +180,43 @@ const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
     return json({ error: "Échec de l'enregistrement des annonces YubHub.", detail: error.message }, 500);
   }
 
+  const reviewedAt = new Date().toISOString();
+  const blockedIds = rows.filter((row: any) => row.moderation_flags.some((flag: string) => flag.startsWith("BLOCAGE CHARTE"))).map((row: any) => row.source_id);
+  const reviewIds = rows.filter((row: any) => row.moderation_flags.length > 0 && !row.moderation_flags.some((flag: string) => flag.startsWith("BLOCAGE CHARTE"))).map((row: any) => row.source_id);
+  const approvedIds = rows.filter((row: any) => row.moderation_flags.length === 0).map((row: any) => row.source_id);
+
+  let autoApproved = 0;
+  let rejected = 0;
+  if (blockedIds.length) {
+    const { data, error: reviewError } = await ctx.supabaseAdmin.from("jobs")
+      .update({ status: "rejected", charter_status: "rejected", charter_reviewed_at: reviewedAt,
+        charter_review_note: "Refus automatique : mot-clé d'activité explicitement exclue détecté. Contrôle automatisé MIZAN, à corriger ou contester auprès de la modération." })
+      .eq("source_type", "partner").eq("status", "pending").eq("charter_status", "pending_review")
+      .in("source_id", blockedIds).select("id");
+    if (reviewError) return json({ error: "Les annonces ont été importées, mais le blocage automatique a échoué.", detail: reviewError.message }, 500);
+    rejected = data?.length || 0;
+  }
+  if (approvedIds.length) {
+    const { data, error: reviewError } = await ctx.supabaseAdmin.from("jobs")
+      .update({ status: "active", charter_status: "approved", charter_reviewed_at: reviewedAt,
+        charter_review_note: "Prévalidation automatique MIZAN : aucun mot-clé exclu ni signal ambigu dans les champs fournis par YubHub. La source ne transmet pas le descriptif complet de l'employeur ; ce contrôle n'est pas une certification religieuse." })
+      .eq("source_type", "partner").eq("status", "pending").eq("charter_status", "pending_review")
+      .in("source_id", approvedIds).select("id");
+    if (reviewError) return json({ error: "Les annonces ont été importées, mais la publication automatique a échoué.", detail: reviewError.message }, 500);
+    autoApproved = data?.length || 0;
+  }
+
   return json({
     source: "YubHub",
     feedCount: payload.jobs.length,
     received: payload.jobs.length,
     prepared: rows.length,
     inserted: inserted?.length || 0,
-    pendingReview: true,
+    autoApproved,
+    rejected,
+    pendingReview: reviewIds.length,
     attribution: "Data by YubHub (https://yubhub.co)",
-    message: "Les annonces restent privées jusqu'à leur examen humain et leur validation selon la charte MIZAN.",
+    message: "Les offres sans signal sont publiées automatiquement ; les mots-clés exclus sont bloqués et les cas ambigus restent en attente.",
   });
 });
 
