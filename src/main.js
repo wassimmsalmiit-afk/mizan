@@ -229,9 +229,8 @@ function modal(){if(!state.modal)return '';if(state.modal==='auth')return '<div 
  '<button class="modal-close" data-action="close">×</button>'+
  '<div class="detail-company"><div class="company-logo '+j.color+'">'+esc(j.initials)+'</div><div><span class="eyebrow">'+esc(j.company)+'</span><h2>'+esc(j.title)+'</h2><p>'+esc(j.city)+' · '+esc(j.contract)+' · '+(j.distance?j.distance+' km':'Distance à calculer')+'</p></div></div>'+
  '<div class="detail-salary">'+esc(j.salary)+' <span>· '+(j.externalOnly?'Piste externe · non validée par MIZAN':'Offre active')+'</span></div>'+
- '<div class="detail-section detail-overview"><span class="detail-section-kicker">LE POSTE EN BREF</span><h3>Ce que vous allez faire</h3>'+formatJobText(j.description)+'</div>'+
- (j.missionDetails&&normalizeJobSearch(j.missionDetails)!==normalizeJobSearch(j.description)?'<div class="detail-section detail-missions"><span class="detail-section-kicker">AU QUOTIDIEN</span><h3>Vos missions</h3>'+formatJobText(j.missionDetails)+'</div>':'<div class="detail-section detail-missions"><span class="detail-section-kicker">AU QUOTIDIEN</span><h3>Vos missions</h3><p class="detail-empty">L’employeur n’a pas fourni de liste distincte des missions. Les informations disponibles sont présentées dans la description du poste ci-dessus.</p></div>')+
- ((j.companyActivity||j.productsServices)?'<div class="detail-section detail-company-context"><span class="detail-section-kicker">COMPRENDRE L’EMPLOYEUR</span><h3>Activité de l’entreprise</h3>'+(j.companyActivity?'<h4>Son activité</h4>'+formatJobText(j.companyActivity):'')+(j.productsServices?'<h4>Produits et services</h4>'+formatJobText(j.productsServices):'')+'</div>':'')+
+ '<div class="detail-section detail-overview"><span class="detail-section-kicker">L’ESSENTIEL</span><h3>Résumé du poste</h3>'+summarizeJobText(j.description,j.missionDetails)+'</div>'+
+ ((j.companyActivity||j.productsServices)?'<div class="detail-section detail-company-context compact-company-context"><strong>Activité :</strong> '+esc(summarizePlainText(j.companyActivity||j.productsServices,180))+'</div>':'')+
  '<div class="detail-section conditions-box"><h3>'+(j.externalOnly?'Informations disponibles':'Transparence des conditions')+'</h3><div class="condition-row"><span>Télétravail</span><strong>'+(j.remote?'Possible':'Non indiqué')+'</strong></div><div class="condition-row"><span>Expérience requise</span><strong>'+(j.entry?'Aucune exigée':'À vérifier')+'</strong></div><div class="condition-row"><span>Activité de l’entreprise</span><strong>'+esc(j.activity||'À renseigner')+'</strong></div><div class="condition-row"><span>Tenue / équipements</span><strong>'+esc(j.dress)+'</strong></div><small>'+(j.externalOnly?'Cette piste provient d’une source externe et n’a pas été validée par MIZAN. Elle n’est pas incluse dans les offres approuvées. Vérifiez l’activité réelle et les missions sur le site de l’employeur.':'Cette annonce a passé le filtre automatique de la charte MIZAN à partir des informations transmises par la source. Ce repère n’est pas une certification religieuse et ne garantit pas que toutes les missions réelles ont été décrites.')+'</small></div><div class="detail-section verification-reminder"><h3>Avant de postuler : vérifiez directement</h3><p>Demandez à l’employeur de confirmer l’activité réelle de l’entreprise, ses produits et services, ainsi que les missions quotidiennes du poste. Si un point reste flou, posez vos questions avant d’accepter une proposition : les activités et les missions peuvent évoluer.</p><ul><li>Quelle sera ma mission concrète au quotidien ?</li><li>Le poste implique-t-il de vendre, gérer ou promouvoir des prêts ou produits à intérêts ?</li><li>Les informations sur l’activité et les produits de l’entreprise sont-elles toujours exactes ?</li></ul></div>'+
  (j.charterStatus==='approved'?'<span class="halal-badge"><span>✓</span> PRÉVALIDÉE MIZAN</span>':'')+
  (j.sourceName?'<p class="source-link">'+(j.sourceName==='YubHub'?'Data by YubHub (https://yubhub.co)':'Source de données : '+esc(['SmartRecruiters','Greenhouse','Lever','Ashby'].includes(j.sourceName)?'site employeur':j.sourceName))+'</p>':'')+
@@ -389,6 +388,20 @@ async function reviewJob(jobId,decision){
   if(error){toast(error.message);return}
   await loadModerationQueue();await loadRemoteJobs();render();
   toast(decision==='approved'?'Offre validée et publiée.':'Offre refusée.');
+}
+function summarizePlainText(value,max=420){
+ const raw=String(value||'').replace(/<script[\\s\\S]*?<\\/script>/gi,' ').replace(/<style[\\s\\S]*?<\\/style>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/\\s+/g,' ').trim();
+ if(!raw)return '';
+ const sentences=raw.split(/(?<=[.!?])\\s+/).filter(Boolean),out=[];let used=0;
+ for(const sentence of sentences){const clean=sentence.trim();if(!clean||out.some(x=>normalizeJobSearch(x)===normalizeJobSearch(clean)))continue;if(used+clean.length>max){if(!out.length)out.push(clean.slice(0,max-1).replace(/\\s+\\S*$/,'')+'…');break}out.push(clean);used+=clean.length}
+ return out.join(' ');
+}
+function summarizeJobText(description,missions){
+ const parts=[description,missions].map(x=>summarizePlainText(x,900)).filter(Boolean);
+ const unique=[];for(const part of parts){for(const sentence of part.split(/(?<=[.!?])\\s+/)){const clean=sentence.trim();if(clean&&!unique.some(x=>normalizeJobSearch(x)===normalizeJobSearch(clean)))unique.push(clean)}}
+ const summary=unique.join(' ');
+ if(!summary)return '<p class="detail-empty">Aucune description détaillée fournie par l’employeur.</p>';
+ return '<p>'+esc(summarizePlainText(summary,520))+'</p>';
 }
 function formatJobText(value){
  const raw=String(value||'').replace(/<script[\s\S]*?<\/script>/gi,' ').replace(/<style[\s\S]*?<\/style>/gi,' ').replace(/<br\s*\/?\s*>/gi,'\n').replace(/<\/(p|div|li|h[1-6]|section)>/gi,'\n').replace(/<li[^>]*>/gi,'• ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/[ \t]+/g,' ').replace(/\r/g,'').trim();
