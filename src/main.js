@@ -58,8 +58,8 @@ function mapHtml(){
  const cityOffers=selected?nearby.filter(j=>String(j.city||'').trim()===selected):[];
  const bubbles=zones.map(([name,item],i)=>'<button class="radar-zone zone-pos-'+i+(selected===name?' is-selected':'')+'" data-radar-zone="'+esc(name)+'"><span class="radar-zone-count">'+item.count+'</span><span class="radar-zone-info"><b>'+esc(name)+'</b><small>'+(item.distance!=null?item.distance.toLocaleString('fr-FR')+' km':'Offres disponibles')+'</small></span></button>').join('');
  const pins=cityOffers.map((j,i)=>{
-  const angle=i*2.399963229728653- Math.PI/2;
-  const ring=22+Math.floor(i/14)*7;
+  const angle=(i%20)*(Math.PI*2/20)-Math.PI/2;
+  const ring=24+Math.min(4,Math.floor(i/20))*6;
   const left=50+Math.cos(angle)*ring;
   const top=50+Math.sin(angle)*ring*.66;
   return '<button class="radar-offer-pin" style="left:'+left.toFixed(2)+'%;top:'+top.toFixed(2)+'%" data-detail="'+esc(j.id)+'" aria-label="'+esc(j.title+' chez '+j.company)+'"><span class="radar-offer-dot">'+(i+1)+'</span><span class="radar-offer-tooltip"><b>'+esc(j.title)+'</b><small>'+esc(j.company)+' · '+esc(j.salary||'Salaire à définir')+'</small><em>Voir l’offre ↗</em></span></button>';
@@ -391,7 +391,7 @@ function bind(){
  const form=document.querySelector('#employer-form');if(form)form.addEventListener('submit',submitJob);const authForm=document.querySelector('#auth-form');if(authForm)authForm.addEventListener('submit',handleAuth);document.querySelectorAll('[data-review]').forEach(x=>x.addEventListener('click',()=>reviewJob(x.dataset.jobId,x.dataset.review)));const cvUpload=document.querySelector('#cv-upload');if(cvUpload)cvUpload.addEventListener('change',uploadCV);
  const aiTarget=document.querySelector('#ai-target-job');if(aiTarget)aiTarget.addEventListener('input',e=>state.aiTargetJobTitle=e.target.value);
  const aiDescription=document.querySelector('#ai-job-description');if(aiDescription)aiDescription.addEventListener('input',e=>state.aiJobDescription=e.target.value);
- document.querySelectorAll('[data-radar-zone]').forEach(x=>x.addEventListener('click',()=>{state.selectedRadarCity=x.dataset.radarZone;state.query='';render()}));document.querySelectorAll('[data-radar-reset]').forEach(x=>x.addEventListener('click',()=>{state.selectedRadarCity='';state.query='';render()}));const kitJob=document.querySelector('#premium-kit-job');if(kitJob)kitJob.addEventListener('change',()=>{state.premiumKitJobId=kitJob.value;state.premiumKit=null}); const consent=document.querySelector('#campaign-consent');if(consent)consent.addEventListener('change',()=>{state.campaignConsent=consent.checked;render()});
+ document.querySelectorAll('[data-radar-zone]').forEach(x=>x.addEventListener('click',()=>{state.selectedRadarCity=x.dataset.radarZone;state.query='';render()}));document.querySelectorAll('[data-radar-reset]').forEach(x=>x.addEventListener('click',()=>{state.selectedRadarCity='';state.query='';render()}));const kitJob=document.querySelector('#premium-kit-job');if(kitJob)kitJob.addEventListener('change',()=>{state.premiumKitJobId=kitJob.value;state.premiumKit=null;render()}); const consent=document.querySelector('#campaign-consent');if(consent)consent.addEventListener('change',()=>{state.campaignConsent=consent.checked;render()});
 }
 function bindJobs(){document.querySelectorAll('[data-detail]').forEach(x=>x.addEventListener('click',()=>{state.detail=x.dataset.detail;state.modal='detail';render()}));document.querySelectorAll('[data-save]').forEach(x=>x.addEventListener('click',()=>toggleSavedJob(x.dataset.save)))}
 function generateBusinessIdeas(){
