@@ -114,7 +114,7 @@ Deno.serve(async(req:Request)=>{
   }
   return json({
    query,jobs:rows,received:source.length,returned:rows.length,
-   totalSourceResults:responses.reduce((sum,x)=>sum+x.total,0),page,perPage:100,searches:terms,held,
+   totalSourceResults:responses.reduce((sum,x)=>sum+x.total,0),page,perPage:100,hasMore:page<20&&responses.some(x=>x.jobs.length>=100),searches:terms,held,
    source:"YubHub",attribution:"Data by YubHub (https://yubhub.co)",
    notice:"Ces résultats sont des pistes externes non validées par MIZAN. Les annonces restent hébergées par leurs sources. Vérifiez l'activité réelle, les produits/services et les missions avant toute candidature."
   });
