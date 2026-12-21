@@ -6,6 +6,17 @@ MIZAN ne doit pas aspirer les pages d'Indeed, LinkedIn, HelloWork ou d'autres jo
 
 ## Sources identifiées
 
+## 0. Jobicy — premier flux technique activable
+
+- API publique : https://jobicy.com/api/jobs
+- Accès public sans clé, avec filtre géographique `geo=france`, jusqu'à 100 annonces par page.
+- Le flux porte sur des emplois à distance accessibles en France, pas sur l'ensemble du marché français.
+- Les annonces publiques sont récentes (fenêtre de sept jours, délai de publication de trois heures) ; Jobicy fournit aussi des identifiants stables, des dates et des URLs canoniques.
+- Les règles d'utilisation permettent l'intégration dans des sites et applications, sous réserve d'attribuer clairement Jobicy et de conserver l'URL retournée. Les synchronisations automatiques ne doivent pas être plus fréquentes qu'une fois par heure.
+- Intégration MIZAN : la fonction serveur `import-jobicy` importe jusqu'à 100 offres à la demande depuis l'espace de modération. Elles sont enregistrées avec `status = pending` et `charter_status = pending_review`.
+- Les signaux automatiques (finance/crédit, alcool, tabac, jeux d'argent, armement, porc, contenu adulte) sont affichés comme alertes non conclusives. Ils ne refusent ni ne valident une annonce.
+- Le candidat ne voit jamais une annonce importée tant qu'un modérateur ne l'a pas examinée et approuvée selon la charte MIZAN.
+
 ### 1. France Travail — source prioritaire pour l'emploi général
 
 - API officielle : https://francetravail.io/produits-partages/catalogue/offres-emploi
