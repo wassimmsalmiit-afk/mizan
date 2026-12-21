@@ -200,7 +200,6 @@ async function autoImportSources(){
   const tasks=[];
   const sources=[
     ['mizan-yubhub-last-sync',12*60*60*1000,'import-yubhub-france','YubHub flux'],
-    ['mizan-yubhub-search-last-sync',12*60*60*1000,'import-yubhub-search','YubHub recherche élargie'],
     ['mizan-jobicy-last-sync',60*60*1000,'import-jobicy','Jobicy'],
     ['mizan-csp-last-sync',24*60*60*1000,'import-csp','Choisir le service public']
   ];
