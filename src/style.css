@@ -88,3 +88,9 @@
 .result-line{display:flex;justify-content:space-between;align-items:center;margin:15px 0;color:#69736c;font-size:11px}
 .result-line strong{color:#176b43}
 @media(max-width:640px){.auth-cta{padding:8px 10px;font-size:10px}.auth-actions{flex-direction:column}.job-title-row{align-items:flex-start;flex-direction:column;gap:6px}}
+
+.cv-upload-box{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 18px;padding:14px 16px;border:1px solid #dce8df;border-radius:9px;background:#f7faf7}
+.cv-upload-box strong{display:block;color:#203a29;font-size:12px}
+.cv-upload-box p{margin:4px 0 0;color:#6b756e;font-size:10px}
+.cv-upload-box input{max-width:250px;font-size:10px}
+.cv-upload-box span{width:100%;color:#176b43;font-size:10px}
