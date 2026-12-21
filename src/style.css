@@ -420,3 +420,10 @@
 .location-suggestions button{padding:11px 13px}
 .location-suggestions button span{font-size:12px}
 .location-suggestions button small{font-size:10px}
+
+.mobile-account-state{display:none}
+@media(max-width:600px){
+ .mobile-account-state{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:7px 9px;border:1px solid #ffffff35;border-radius:20px;background:#ffffff12;color:#fff;font:750 9px Manrope;white-space:nowrap}
+ .mobile-account-state i{width:7px;height:7px;border-radius:50%;background:#e8c66f;display:block}
+ .mobile-account-state.is-connected i{background:#75d69a;box-shadow:0 0 0 3px #75d69a25}
+}
