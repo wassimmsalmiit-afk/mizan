@@ -171,7 +171,7 @@ Deno.serve(async(req:Request)=>{
   const {data:authorized,error:authorizationError}=await supabaseAdmin.rpc("validate_mizan_import_token",{p_token:token});
   if(authorizationError||authorized!==true)return json({error:"Accès refusé."},401);
   const page = Math.max(1, Math.min(4, Number(payload?.page) || Math.floor(new Date().getUTCHours() / 6) + 1));
-  const terms = ["assistant", "technicien", "commercial", "logistique", "comptable", "developpeur", "marketing", "alternance", "stage", "maintenance", "gestionnaire", "ingenieur", "vente", "support", "manager", "agent de nettoyage", "preparateur de commandes", "manutentionnaire", "chauffeur livreur", "aide a domicile", "agent de securite", "employe polyvalent", "cuisinier", "serveur", "ouvrier du batiment"];
+  const terms = ["assistant", "technicien", "commercial", "logistique", "comptable", "developpeur", "marketing", "alternance", "stage", "maintenance", "gestionnaire", "ingenieur", "vente", "support", "manager", "agent de nettoyage", "preparateur de commandes", "manutentionnaire", "chauffeur livreur", "aide a domicile", "agent de securite", "employe polyvalent", "cuisinier", "serveur", "ouvrier du batiment", "technicien support informatique", "technicien helpdesk", "technicien de proximite", "support utilisateurs", "technicien support N1", "technicien support N2", "femme de menage", "aide menagere", "employe de menage", "agent de proprete", "nettoyage bureaux"];
   const results = await Promise.all(terms.map(async (term) => {
     const url = new URL("https://api.yubhub.co/search");
     url.searchParams.set("q", term);
