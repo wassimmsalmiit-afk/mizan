@@ -74,16 +74,30 @@ const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
     return json({ error: "Import réservé à la modération MIZAN." }, 403);
   }
 
+  const { data: claimed, error: claimError } = await ctx.supabaseAdmin.rpc("claim_jobicy_sync");
+  if (claimError) return json({ error: "Impossible de vérifier le délai de synchronisation." }, 500);
+  if (claimed !== true) {
+    return json({ error: "Import déjà effectué récemment. Réessaie dans environ une heure." }, 429);
+  }
+
   const url = "https://jobicy.com/api/jobs?count=100&geo=france&order=newest";
-  const response = await fetch(url, {
-    headers: { Accept: "application/json" },
-    signal: AbortSignal.timeout(25000),
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(25000),
+    });
+  } catch (error) {
+    await ctx.supabaseAdmin.rpc("release_jobicy_sync");
+    throw error;
+  }
   if (!response.ok) {
+    await ctx.supabaseAdmin.rpc("release_jobicy_sync");
     return json({ error: `Jobicy a répondu HTTP ${response.status}.` }, 502);
   }
   const payload = await response.json();
   if (payload?.success !== true || !Array.isArray(payload.jobs)) {
+    await ctx.supabaseAdmin.rpc("release_jobicy_sync");
     return json({ error: "Réponse Jobicy invalide." }, 502);
   }
 
@@ -147,6 +161,7 @@ const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
     .select("id");
 
   if (error) {
+    await ctx.supabaseAdmin.rpc("release_jobicy_sync");
     return json({ error: "Échec de l'enregistrement des annonces.", detail: error.message }, 500);
   }
 
