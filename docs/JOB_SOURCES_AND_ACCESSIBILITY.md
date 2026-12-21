@@ -32,6 +32,16 @@ La charte halal est une règle de base de MIZAN, pas un simple filtre facultatif
 
 Les employeurs ne peuvent pas utiliser les préférences d'activité pour discriminer les candidats. Les préférences sont privées et servent uniquement à personnaliser les résultats visibles par le candidat.
 
+## Source prioritaire étudiée : France Travail
+
+France Travail met à disposition une API officielle de recherche d'offres, mais son accès est restreint et soumis à une demande préalable. L'organisme examine le projet et les usages avant d'accorder l'accès. Les entreprises et associations peuvent demander l'accès sous conditions ; un particulier seul n'est pas éligible selon la fiche officielle.
+
+- Fiche API officielle : https://www.data.gouv.fr/dataservices/api-recherche-doffres-demploi
+- Catalogue développeurs : https://francetravail.io/produits-partages/catalogue/offres-emploi
+- Documentation technique : https://francetravail.io/produits-partages/catalogue/offres-emploi/documentation
+
+La licence de réutilisation et les règles de restitution doivent être lues et respectées avant la mise en production. Les offres importées restent `pending_review` dans MIZAN : l'import d'une source officielle ne prouve pas qu'une offre respecte la charte halal MIZAN.
+
 ## Sources envisagées
 
 - Indeed : vérifier les programmes partenaires/API et les conditions applicables en France avant toute intégration.
@@ -41,4 +51,4 @@ Les employeurs ne peuvent pas utiliser les préférences d'activité pour discri
 
 ## État actuel
 
-La version actuelle reste une démonstration avec des annonces fictives. Le filtre de préférences d'activité est un prototype local ; les offres réelles et les connecteurs de sources ne sont pas encore activés.
+Le frontend est relié au projet Supabase : authentification e-mail, profil, favoris, lecture des offres actives et candidatures MIZAN sont câblés. Le radar reste volontairement vide tant qu'aucune offre n'a été importée et validée. Les accès API externes et la modération humaine restent à mettre en place avant l'ouverture publique.
