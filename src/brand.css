@@ -11,3 +11,12 @@
 .principles-banner{position:relative;overflow:hidden}
 .principles-mark{position:relative;z-index:1}
 @media(max-width:620px){.brand-mark-image{width:34px;height:34px}.brand-wordmark strong{font-size:17px}}
+
+.moderation-toolbar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px 17px;margin:0 0 14px;border:1px solid #e3ebe1;border-radius:13px;background:#f7faf5}
+.moderation-toolbar strong{display:block;font:750 12px Manrope;color:#2d4d37}
+.moderation-toolbar p{margin:4px 0 0;font-size:10px;line-height:1.5;color:#829086}
+.moderation-toolbar button{flex:none}
+.review-flags{margin:0 0 14px;padding:11px 13px;border:1px solid #eee8d8;border-radius:9px;background:#fbfaf5}
+.review-flags strong{font-size:9px;color:#7a6941;letter-spacing:.35px}
+.review-flags p{margin:5px 0 0;font-size:10px;line-height:1.5;color:#7d765f}
+@media(max-width:620px){.moderation-toolbar{align-items:flex-start;flex-direction:column}.moderation-toolbar button{width:100%}}
