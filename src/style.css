@@ -380,3 +380,6 @@
 .application-note{background:#f4f8f5;border:1px solid #dce9df;border-radius:14px;padding:14px;margin:18px 0}
 .application-note strong{display:block;color:#1f5a3d;margin-bottom:5px}
 .application-note p{margin:0;color:#516258;font-size:13px;line-height:1.5}
+
+
+.rome-search-hint{margin-top:9px;color:#7a897f;font-size:11px;letter-spacing:.01em}
