@@ -583,3 +583,12 @@
  .jobs-data-note{align-items:flex-start;line-height:1.5;font-size:8px}
  .jobs-results-section .section-heading{align-items:flex-start}
 }
+
+.cv-versions-panel{display:grid;gap:12px;margin:16px 0 20px;padding:17px 19px;border:1px solid #e3e9e3;border-radius:14px;background:#fff}
+.cv-versions-panel>div:first-child{display:grid;gap:5px}
+.cv-versions-panel>div:first-child>strong{font:800 14px Manrope;color:#26382d}
+.cv-versions-panel p{margin:0;color:#77827a;font-size:11px;line-height:1.55}
+.cv-version-list{display:flex;gap:8px;flex-wrap:wrap}
+.cv-version-chip{max-width:100%;padding:9px 12px;border:1px solid #dfe6df;border-radius:999px;background:#fff;color:#526257;font-size:11px;font-weight:700;cursor:pointer}
+.cv-version-chip.active{border-color:#28734b;background:#edf6ef;color:#176b43}
+@media(max-width:640px){.cv-versions-panel{padding:14px}.cv-version-list{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.cv-version-chip{flex:0 0 auto}}
