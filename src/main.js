@@ -52,7 +52,7 @@ async function searchYubhubLive(query,page=1,append=false){
  }
  const incoming=(data?.jobs||[]).filter(j=>!state.jobs.some(x=>String(x.sourceUrl||'')===String(j.sourceUrl||'')));
  const prior=append?state.liveSearchJobs:[];const urls=new Set(prior.map(j=>j.sourceUrl));state.liveSearchJobs=[...prior,...incoming.filter(j=>!urls.has(j.sourceUrl)&&urls.add(j.sourceUrl))];
- state.liveSearchPage=page;state.liveSearchHasMore=Number(data?.received||0)>=50&&page<20;
+ state.liveSearchPage=page;state.liveSearchHasMore=Boolean(data?.hasMore);
  updateLiveResults();
 }
 function radarDistanceKm(a,b){
@@ -122,6 +122,12 @@ function externalSearchTargets(){
   {id:'cadremploi',label:'Cadremploi',url:google('cadremploi.fr')},
   {id:'eures',label:'EURES · Europe',url:'https://eures.europa.eu/job-search?lang=fr'},
   {id:'servicepublic',label:'Service public',url:google('choisirleservicepublic.gouv.fr')},
+  {id:'jobijoba',label:'Jobijoba',url:google('jobijoba.com')},
+  {id:'optioncarriere',label:'Optioncarriere',url:google('optioncarriere.com')},
+  {id:'jobteaser',label:'JobTeaser',url:google('jobteaser.com')},
+  {id:'etudiant',label:'L’Étudiant',url:google('letudiant.fr')},
+  {id:'lefigaro',label:'Le Figaro Emploi',url:google('emploi.lefigaro.fr')},
+  {id:'adzuna',label:'Adzuna',url:'https://www.adzuna.fr/search?q='+encodeURIComponent(q)+'&loc='+encodeURIComponent(loc)},
   {id:'web',label:'Tout le Web',url:'https://www.google.com/search?q='+encodeURIComponent(qLoc+' offre emploi')}
  ];
 }
