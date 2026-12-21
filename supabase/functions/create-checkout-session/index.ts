@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const appUrl = (Deno.env.get("APP_URL") || "https://wassimmsalmiit-afk.github.io/mizan/").replace(/\/$/, "");
-const cors = { "Access-Control-Allow-Origin": appUrl, "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", "Content-Type": "application/json" };
+const cors = { "Access-Control-Allow-Origin": new URL(appUrl).origin, "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", "Content-Type": "application/json" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
 function getPublishableKey() { const raw=Deno.env.get("SUPABASE_PUBLISHABLE_KEYS"); if(raw){try{return JSON.parse(raw).default}catch{}} return Deno.env.get("SUPABASE_ANON_KEY")||""; }
 Deno.serve(async (req: Request) => {
