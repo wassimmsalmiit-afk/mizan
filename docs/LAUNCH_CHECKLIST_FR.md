@@ -3,6 +3,7 @@
 ## Produit et données
 - [ ] Configurer l'URL de redirection e-mail Supabase : `https://wassimmsalmiit-afk.github.io/mizan/` et tester confirmation, connexion et réinitialisation du mot de passe.
 - [ ] Obtenir une autorisation API France Travail au nom d'une structure éligible avant toute synchronisation d'offres.
+- [x] Déployer un import manuel Jobicy (offres à distance accessibles en France), limité à la file privée de modération et avec attribution de la source.
 - [ ] Ajouter les identifiants France Travail uniquement dans des secrets côté serveur, jamais dans le navigateur.
 - [x] Construire une file de modération accessible uniquement aux modérateurs MIZAN, avec date et motif de chaque décision.
 - [ ] Construire le parcours de vérification des employeurs et le tableau de bord de suivi des annonces déposées.
