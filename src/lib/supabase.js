@@ -1,18 +1,16 @@
 import { createClient } from '@supabase/supabase-js'
 
-const url = import.meta.env.VITE_SUPABASE_URL
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+// Public browser configuration. Publishable keys are designed for frontend use;
+// Row Level Security remains the actual data-access boundary.
+const url = import.meta.env.VITE_SUPABASE_URL || 'https://hdaptjzsraxanmdzxfyy.supabase.co'
+const publishableKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_EYEdleCaSlLgiBxnXKKBGg_3FVRWQan'
 
-// Public anon key is safe for browser use only when Row Level Security is enabled.
-// Never expose a Supabase service-role key in frontend code.
-export const supabase = url && anonKey
-  ? createClient(url, anonKey, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-      },
-    })
-  : null
+export const supabase = createClient(url, publishableKey, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+  },
+})
 
-export const backendConfigured = Boolean(supabase)
+export const backendConfigured = true
