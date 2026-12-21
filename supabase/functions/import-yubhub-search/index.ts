@@ -34,14 +34,14 @@ function reviewFlags(job: any): string[] {
     && /\b(benefits|about us|company overview|life at|careers page|our culture)\b/.test(titleKey)
     && !/\b(specialist|manager|analyst|officer|director|assistant|lead|coordinator|partner|advisor|consultant|engineer)\b/.test(titleKey);
   if (isEmployerPageTitle) flags.push("Titre à vérifier — page de présentation employeur, pas un intitulé de poste clair");
-  const explicitBankOrRiba = /\\b(bank|banking|banque|riba)\\b|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance|pret[s]? a interet[s]?|credit[s]? a interet[s]?|consumer lending|mortgage lending|loan provider|\\blender\\b/;
-  const knownConventionalBanks = /\\b(barclays|hsbc|jpmorgan|deutsche bank|santander|bnpparibas|bnp paribas|societe generale|credit agricole|natwest|lloyds|citigroup|bank of america|wells fargo)\\b/;
-  const explicitRibaInDuties = /interest[ -]based|interest[ -]bearing|conventional banking|conventional finance|pret[s]? a interet[s]?|credit[s]? a interet[s]?|consumer lending|mortgage lending|loan provider|\\blender\\b/;
+  // Les banques conventionnelles et les métiers de crédit/prêt sont exclus.
+  const explicitBankOrRiba = /\b(bank|banking|banque|banquier|riba|credit|loan|lending|mortgage|pret|emprunt|credit union)\b|courtier en (credit|pret)|consumer finance|consumer lending|mortgage lending|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance/;
+  const knownConventionalBanks = /\b(barclays|hsbc|jpmorgan|deutsche bank|santander|bnpparibas|bnp paribas|societe generale|credit agricole|natwest|lloyds|citigroup|bank of america|wells fargo|la banque postale|caisse d.epargne|banque populaire|credit mutuel|lcl|boursobank|fortuneo|bforbank|monabanq|hello bank)\b/;
   const bankingContext = clean([
     job.jobTitle, job.title, companyAndSector, job.industry, job.occupationalCategory, job.category,
   ].filter(Boolean).join(" "));
-  if (explicitBankOrRiba.test(bankingContext) || knownConventionalBanks.test(bankingContext) || explicitRibaInDuties.test(allText)) {
-    flags.push("BLOCAGE CHARTE — banque conventionnelle, prêt/crédit à intérêts ou riba détecté");
+  if (explicitBankOrRiba.test(bankingContext) || knownConventionalBanks.test(bankingContext)) {
+    flags.push("BLOCAGE CHARTE — banque, crédit, prêt à intérêts ou riba détecté");
   }
   const hardChecks: Array<[string, RegExp]> = [
     ["alcool", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery|diageo|pernod ricard|heineken|carlsberg|ab inbev|bacardi|brown forman|constellation brands|campari|castel|moet hennessy)\b|\b(alcool|biere|vin|spiritueux)\b/],
@@ -74,7 +74,7 @@ function reviewFlags(job: any): string[] {
   ].filter(Boolean).join(" "));
   for (const [label, pattern] of checks) {
     const haystack = label.startsWith("Finance")
-      ? clean([job.jobTitle, job.title, job.companyName || job.company || job.hiringOrganization?.name].filter(Boolean).join(" "))
+      ? clean([job.jobTitle, job.title, job.companyName || job.company || job.hiringOrganization?.name, companyAndSector, job.industry, job.occupationalCategory, job.category].filter(Boolean).join(" "))
       : label.startsWith("Armement")
         ? companyAndTitle
         : companyAndSector + " " + allText;
