@@ -298,3 +298,42 @@
 .radar-empty-zone b{font-size:8px}
 .radar-empty-zone small{font-size:7px;color:#89958a}
 @media(max-width:600px){.radar-viewport{height:285px}.radar-zoom-controls{right:8px;bottom:8px}.radar-zoom-controls button{width:27px;height:27px}.radar-zone{max-width:47%;padding:5px 7px 5px 5px}.radar-zone-info b{font-size:7px}}
+
+
+/* MIZAN radar — static local overview, no fragile map interactions */
+.radar-artboard.radar-static{padding:16px 17px 13px;background:linear-gradient(145deg,#fbfcf8 0%,#f1f6ef 100%);border:1px solid #e1e9df;border-radius:16px;box-shadow:0 12px 34px #28452f0b}
+.radar-static .radar-art-top{margin-bottom:13px}
+.radar-static-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(205px,.8fr);gap:13px;align-items:stretch}
+.radar-static-illustration{position:relative;min-height:260px;overflow:hidden;border:1px solid #dfe9dd;border-radius:13px;background:radial-gradient(ellipse at 50% 50%,#f8fbf5 0%,#edf4eb 70%,#e7efe5 100%)}
+.radar-static-grid{position:absolute;inset:0;background-image:linear-gradient(#cbd9c933 1px,transparent 1px),linear-gradient(90deg,#cbd9c933 1px,transparent 1px);background-size:27px 27px;mask-image:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent)}
+.radar-static-lines{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#9eb69d;stroke-width:1.5;stroke-dasharray:4 7;opacity:.72}
+.radar-static-orbit{position:absolute;left:50%;top:50%;border:1px solid #9bb59a66;border-radius:50%;transform:translate(-50%,-50%)}
+.radar-static-orbit-a{width:190px;height:190px}.radar-static-orbit-b{width:290px;height:290px;border-style:dashed;opacity:.7}
+.radar-static-center{position:absolute;left:50%;top:50%;z-index:2;display:grid;justify-items:center;gap:4px;width:118px;height:118px;align-content:center;border:1px solid #d2e1cf;border-radius:50%;background:#fffefa;box-shadow:0 8px 26px #315b3c18;transform:translate(-50%,-50%)}
+.radar-static-center>b{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#315d45;color:#fff;font:800 13px Manrope}
+.radar-static-center strong{color:#2e4935;font:800 14px Manrope}
+.radar-static-center small{color:#89958a;font-size:6px;font-weight:800;letter-spacing:.1em}
+.radar-static-pulse{position:absolute;inset:-8px;border:1px solid #8eae8d77;border-radius:50%;box-shadow:0 0 0 7px #8eae8d12}
+.radar-static-node{position:absolute;z-index:3;display:flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #dbe6d9;border-radius:9px;background:#ffffffed;box-shadow:0 5px 15px #29482d0d}
+.radar-static-node>i,.radar-static-foot i{width:6px;height:6px;flex:none;border-radius:50%;background:#65936a;box-shadow:0 0 0 3px #65936a1c}
+.radar-static-node span{display:grid;gap:2px}.radar-static-node b{color:#456148;font:800 8px Manrope}.radar-static-node small{color:#89958a;font-size:7px}
+.radar-static-node-0{left:7%;top:17%}.radar-static-node-1{right:5%;top:20%}.radar-static-node-2{left:8%;bottom:14%}.radar-static-node-3{right:6%;bottom:13%}
+.radar-static-star{position:absolute;color:#a38b5d}.star-one{left:25%;top:47%;font-size:13px}.star-two{right:24%;top:54%;font-size:16px}
+.radar-static-summary{display:flex;flex-direction:column;justify-content:center;padding:17px 15px;border:1px solid #e2e9df;border-radius:13px;background:#fffefa}
+.radar-static-kicker{color:#9a865e;font-size:7px;font-weight:900;letter-spacing:.15em}
+.radar-static-summary h3{margin:7px 0 5px;color:#2d4835;font:800 22px Manrope}
+.radar-static-summary>p{margin:0;color:#7c887e;font-size:9px;line-height:1.65}
+.radar-static-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:17px 0 13px}
+.radar-static-metrics>div{display:grid;gap:4px;padding:10px 9px;border-radius:9px;background:#f3f7f1}
+.radar-static-metrics strong{color:#315d45;font:800 20px Manrope;font-variant-numeric:tabular-nums}
+.radar-static-metrics span{color:#7d897e;font-size:7px;line-height:1.4}
+.radar-static-foot{display:grid;gap:6px;margin-top:auto;padding-top:10px;border-top:1px solid #edf0ea}
+.radar-static-foot>span{display:flex;align-items:center;gap:6px;color:#6b7b6d;font-size:7px;font-weight:800}
+.radar-static-foot small{color:#9aa39a;font-size:7px}
+.radar-static-cities{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:12px}
+.radar-static-cities>span:first-child{margin-right:3px;color:#929d92;font-size:7px;font-weight:900;letter-spacing:.12em}
+.radar-static-city{display:inline-flex;align-items:center;gap:7px;padding:6px 9px;border:1px solid #e2e9df;border-radius:20px;background:#fff;color:#657466;font-size:8px}
+.radar-static-city b{color:#315d45;font-size:8px}
+.radar-static-cities>small{color:#929d92;font-size:8px}
+@media(max-width:900px){.radar-static-layout{grid-template-columns:1fr}.radar-static-illustration{min-height:235px}.radar-static-summary{padding:14px}.radar-static-summary h3{font-size:19px}}
+@media(max-width:600px){.radar-artboard.radar-static{padding:12px}.radar-static-illustration{min-height:220px}.radar-static-orbit-a{width:155px;height:155px}.radar-static-orbit-b{width:245px;height:245px}.radar-static-center{width:104px;height:104px}.radar-static-node{padding:5px 6px}.radar-static-node b{font-size:7px}.radar-static-node-0{left:3%;top:12%}.radar-static-node-1{right:2%;top:14%}.radar-static-node-2{left:3%;bottom:9%}.radar-static-node-3{right:2%;bottom:9%}.radar-static-metrics{margin:12px 0}.radar-static-cities{gap:5px}.radar-static-cities>span:first-child{flex-basis:100%}}
