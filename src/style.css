@@ -183,3 +183,65 @@
 
 .campaign-consent{display:flex;align-items:flex-start;gap:8px;max-width:620px;color:#536257;font-size:10px;line-height:1.55}
 .campaign-consent input{margin:2px 0 0;accent-color:#176b43;flex:none}
+
+/* MIZAN — carte urbaine plus lisible et offres mieux séparées */
+.radar-hero{grid-template-columns:minmax(0,1fr) minmax(390px,1.08fr);gap:26px}
+.radar-hero-visual{padding:15px;background:rgba(255,255,255,.92);border:1px solid #dce8dd;box-shadow:0 20px 55px rgba(27,65,39,.12)}
+.radar-map-wrap{border:1px solid #e1e9e1;border-radius:12px;background:#edf2ed;padding:5px}
+.street-map{height:390px;border:0;border-radius:9px;background:#edf2ed;box-shadow:inset 0 0 0 1px #dce5dc}
+.street-map .leaflet-control-zoom{border:0!important;box-shadow:0 3px 14px #203b2c20!important;border-radius:9px!important;overflow:hidden}
+.street-map .leaflet-control-zoom a{width:29px!important;height:29px!important;line-height:29px!important;color:#28583b!important;border-color:#e6ece5!important;background:#fff!important}
+.street-map .leaflet-control-attribution{padding:2px 5px!important;border-radius:5px 0 0 0;background:#ffffffd9!important;color:#68776c!important;font-size:8px!important}
+.street-map .leaflet-popup-content-wrapper{border:1px solid #e4ece4;border-radius:12px;box-shadow:0 8px 26px #1e3d2920}
+.street-map .leaflet-popup-tip{box-shadow:0 3px 8px #1e3d2910}
+.street-map .leaflet-popup-content{margin:11px 13px!important}
+.street-map-toolbar form{box-shadow:0 3px 12px #203b2c08}
+.street-map-toolbar input{font-size:11px}
+.street-map-toolbar form button,.map-geolocate{padding:9px 12px}
+.street-map-footer{color:#718176;font-size:8px}
+.mizan-map-cluster{width:38px;height:38px;border:3px solid #fff;background:linear-gradient(145deg,#218653,#145c3b);box-shadow:0 4px 15px #123b2870;font-size:12px;transition:transform .18s ease}
+.mizan-map-cluster:hover{transform:scale(1.1)}
+.map-popup{gap:7px;min-width:190px}
+.map-popup>b{font-size:12px;padding-bottom:7px}
+.map-popup-job{padding:9px;background:#f2f7f2;border:1px solid #e5eee5;transition:background .15s ease}
+.map-popup-job:hover{background:#e5f1e7}
+.map-popup-job strong{font-size:10px}
+.radar-visual-bottom{padding:13px 3px 2px}
+.radar-visual-bottom strong{font-size:22px}
+.radar-visual-bottom span{font-size:9px}
+.radar-visual-bottom button{padding:10px 13px;font-size:10px}
+.opportunities-section{margin-top:30px;padding:24px 24px 22px;border:1px solid #e5ebe4;border-radius:17px;background:linear-gradient(180deg,#fbfcfa 0%,#f4f7f3 100%);box-shadow:0 12px 34px rgba(28,55,35,.045)}
+.opportunities-section .section-heading{margin:0 0 15px;padding:0 1px 17px;border-bottom:1px solid #e2e9e1}
+.opportunities-section .section-heading h2{margin:6px 0 5px}
+.opportunities-section .result-line{margin:0 0 12px;padding:0 2px 10px;border-bottom:1px solid #e6ece5;color:#78857b}
+.opportunities-section .result-line strong{padding:5px 10px;border:1px solid #d9e8dc;border-radius:30px;background:#edf6ef;color:#176b43;font-size:10px}
+.opportunities-section .job-list{display:grid;gap:10px;padding:0}
+.opportunities-section .job-card{position:relative;grid-template-columns:42px minmax(0,1fr) auto;gap:13px;padding:16px 17px;border:1px solid #e5ebe4;border-radius:12px;background:#fff;box-shadow:0 3px 12px rgba(29,55,36,.025);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.opportunities-section .job-card:nth-child(even){background:#f5f8f4}
+.opportunities-section .job-card:hover{transform:translateY(-2px);border-color:#cbdccb;box-shadow:0 9px 22px rgba(29,55,36,.07)}
+.opportunities-section .company-logo{width:42px;height:42px;border-radius:11px}
+.opportunities-section .job-title-link{font-size:13px;line-height:1.45}
+.opportunities-section .job-meta{font-size:9px;line-height:1.6}
+.opportunities-section .job-tags{margin-top:10px}
+.opportunities-section .job-fit{margin-top:9px;color:#718477;font-size:9px}
+.opportunities-section .job-side{min-width:105px}
+.opportunities-section .job-side strong{font-size:11px;color:#244b32}
+.opportunities-section .job-side small{font-size:8px;line-height:1.5}
+.opportunities-section .save-button{width:29px;height:29px;display:grid;place-items:center;margin:8px 0 0 auto;border:1px solid #e7ece6;border-radius:8px;background:#fff;font-size:16px}
+.opportunities-section .save-button:hover{background:#edf5ee;border-color:#d6e5d7}
+.opportunities-section .empty-state.roomy{background:#fff}
+@media(max-width:1050px){.radar-hero{grid-template-columns:1fr}.radar-hero-visual{max-width:none}.street-map{height:370px}}
+@media(max-width:600px){
+ .radar-hero{grid-template-columns:1fr}
+ .radar-hero-visual{padding:10px}
+ .street-map{height:315px}
+ .opportunities-section{padding:17px 12px 14px;border-radius:13px}
+ .opportunities-section .section-heading{align-items:flex-start;gap:10px}
+ .opportunities-section .job-card{grid-template-columns:34px minmax(0,1fr) auto;gap:8px;padding:12px 10px}
+ .opportunities-section .company-logo{width:34px;height:34px}
+ .opportunities-section .job-title-link{font-size:11px}
+ .opportunities-section .job-side{min-width:65px}
+ .opportunities-section .job-side strong{font-size:9px}
+ .opportunities-section .job-meta{font-size:8px}
+ .opportunities-section .job-fit{font-size:8px}
+}
