@@ -206,28 +206,42 @@ Deno.serve(async(req:Request)=>{
   if (error) return json({ error: "Échec de l'enregistrement des annonces YubHub.", detail: error.message }, 500);
 
   const reviewedAt = new Date().toISOString();
-  const blockedIds = rows.filter((row: any) => row.moderation_flags.some((flag: string) => flag.startsWith("BLOCAGE CHARTE"))).map((row: any) => row.source_id);
-  const reviewIds = rows.filter((row: any) => row.moderation_flags.length > 0 && !row.moderation_flags.some((flag: string) => flag.startsWith("BLOCAGE CHARTE"))).map((row: any) => row.source_id);
-  const approvedIds = rows.filter((row: any) => row.moderation_flags.length === 0).map((row: any) => row.source_id);
-  let autoApproved = 0, rejected = 0;
+  const bySource = new Map<string, any>(rows.map((row: any) => [row.source_id, row]));
+  const sourceIds = rows.map((row: any) => row.source_id);
+  const { data: reviewable, error: reviewFetchError } = await supabaseAdmin.from("jobs")
+    .select("id,source_id")
+    .eq("source_type", "partner")
+    .eq("status", "pending")
+    .eq("charter_status", "pending_review")
+    .in("source_id", sourceIds);
+  if (reviewFetchError) return json({ error: "Import effectué, mais impossible de récupérer les annonces à prévalider.", detail: reviewFetchError.message }, 500);
 
-  if (blockedIds.length) {
-    const { data, error: reviewError } = await supabaseAdmin.from("jobs")
-      .update({ status: "rejected", charter_status: "rejected", charter_reviewed_at: reviewedAt,
-        charter_review_note: "Refus automatique : activité explicitement exclue détectée dans les métadonnées source. Contrôle automatisé MIZAN, contestable auprès de la modération." })
-      .eq("source_type", "partner").eq("status", "pending").eq("charter_status", "pending_review")
-      .in("source_id", blockedIds).select("id");
-    if (reviewError) return json({ error: "Import effectué, mais le blocage automatique a échoué.", detail: reviewError.message }, 500);
-    rejected = data?.length || 0;
-  }
-  if (approvedIds.length) {
-    const { data, error: reviewError } = await supabaseAdmin.from("jobs")
-      .update({ status: "active", charter_status: "approved", charter_reviewed_at: reviewedAt,
-        charter_review_note: "Prévalidation automatique sur les métadonnées fournies par YubHub : aucun signal exclu ou ambigu détecté. La description complète reste à consulter chez l'employeur ; cette prévalidation n'est pas une certification religieuse." })
-      .eq("source_type", "partner").eq("status", "pending").eq("charter_status", "pending_review")
-      .in("source_id", approvedIds).select("id");
-    if (reviewError) return json({ error: "Import effectué, mais la prévalidation a échoué.", detail: reviewError.message }, 500);
-    autoApproved = data?.length || 0;
+  let autoApproved = 0, rejected = 0, pendingReview = 0;
+  const items = reviewable || [];
+  for (let offset = 0; offset < items.length; offset += 20) {
+    const batch = items.slice(offset, offset + 20);
+    const outcomes = await Promise.all(batch.map(async (item: any) => {
+      const row = bySource.get(item.source_id);
+      if (!row) return { status: "skipped" };
+      const blocked = row.moderation_flags.some((flag: string) => flag.startsWith("BLOCAGE CHARTE"));
+      if (!blocked && row.moderation_flags.length > 0) return { status: "pending" };
+      const decision = blocked ? "rejected" : "approved";
+      const note = blocked
+        ? "Refus automatique : activité explicitement exclue détectée dans les métadonnées YubHub. Contrôle automatisé MIZAN, contestable auprès de la modération."
+        : "Prévalidation automatique sur les métadonnées YubHub : aucun signal exclu ou ambigu détecté. La description complète doit être vérifiée chez l'employeur ; cette prévalidation n'est pas une certification religieuse.";
+      const { error: reviewError } = await supabaseAdmin.rpc("review_mizan_imported_job", {
+        p_job_id: item.id,
+        p_decision: decision,
+        p_note: note
+      });
+      if (reviewError) return { status: "error", message: reviewError.message };
+      return { status: decision };
+    }));
+    const failed = outcomes.find((outcome: any) => outcome.status === "error");
+    if (failed) return json({ error: "Import effectué, mais une décision automatique a échoué.", detail: failed.message }, 500);
+    autoApproved += outcomes.filter((outcome: any) => outcome.status === "approved").length;
+    rejected += outcomes.filter((outcome: any) => outcome.status === "rejected").length;
+    pendingReview += outcomes.filter((outcome: any) => outcome.status === "pending").length;
   }
 
   return json({
@@ -241,7 +255,7 @@ Deno.serve(async(req:Request)=>{
     inserted: inserted?.length || 0,
     autoApproved,
     rejected,
-    pendingReview: reviewIds.length,
+    pendingReview,
     partialFailures: results.filter(r => r.status !== 200).map(r => ({ term: r.term, status: r.status, error: r.error || null })),
     attribution: "Data by YubHub (https://yubhub.co)",
     message: "Recherche élargie par mots-clés. Les offres sans signal sont prévalidées, les activités exclues bloquées et les cas ambigus mis en attente. La description complète doit être vérifiée chez l'employeur."
