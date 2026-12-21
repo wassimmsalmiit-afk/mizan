@@ -90,6 +90,8 @@ function contractType(label: string): string {
 }
 
 function cityLabel(job: any): string {
+  const rawLocation = textValue(job.location || job.city);
+  if (rawLocation) return rawLocation.slice(0, 160);
   const location = Array.isArray(job.jobLocation) ? job.jobLocation[0] : job.jobLocation;
   const address = location?.address || {};
   const locality = textValue(address.addressLocality);
@@ -97,15 +99,15 @@ function cityLabel(job: any): string {
   const country = textValue(address.addressCountry);
   const parts = [locality, region].filter(Boolean);
   if (parts.length) return [...new Set(parts)].join(", ").slice(0, 160);
-  if (job.jobLocationType === "TELECOMMUTE") return "Télétravail · France";
+  if (job.jobLocationType === "TELECOMMUTE" || textValue(job.work_arrangement).toLowerCase() === "remote") return "Télétravail · France";
   return country ? country.slice(0, 160) : "France · localisation à confirmer";
 }
 
 function mapJob(job: any) {
   const identifier = job.identifier?.value || job.identifier || job["x-job-id"] || job.id || job.jobId;
   const title = textValue(job.title);
-  const company = textValue(job.hiringOrganization?.name || job.hiringOrganization);
-  const applicationUrl = textValue(job["x-apply-url"] || job.url);
+  const company = textValue(job.company || job.hiringOrganization?.name || job.hiringOrganization || job.companyName);
+  const applicationUrl = textValue(job.source_url || job["x-apply-url"] || job.url || job.applyUrl || job.applicationUrl);
   if (!identifier || !title || !company || !applicationUrl) return null;
 
   let parsedUrl: URL;
@@ -116,16 +118,17 @@ function mapJob(job: any) {
     return null;
   }
 
-  const contractLabel = textValue(job["x-job-type"] || job.employmentType);
+  const contractMatch = title.match(/\\b(CDI|CDD|stage|alternance|intérim|interim|freelance)\\b/i);
+  const contractLabel = textValue(job["x-job-type"] || job.employmentType || job.contract_type || job.contractLabel || contractMatch?.[0] || "");
   const industry = textValue(job.industry);
-  const category = textValue(job.occupationalCategory);
+  const category = textValue(job.category || job.occupationalCategory);
   const datePosted = job.datePosted && !Number.isNaN(Date.parse(job.datePosted))
     ? new Date(job.datePosted).toISOString()
     : null;
   const remote = job.jobLocationType === "TELECOMMUTE" ||
-    ["remote", "hybrid"].includes(textValue(job["x-work-arrangement"]).toLowerCase());
-  const experience = textValue(job["x-experience-level"]).toLowerCase();
-  const salary = textValue(job["x-salary-range"]) || "Non communiqué";
+    ["remote", "hybrid"].includes(textValue(job.work_arrangement || job["x-work-arrangement"]).toLowerCase());
+  const experience = textValue(job["x-experience-level"] || job.experience_level).toLowerCase();
+  const salary = textValue(job["x-salary-range"] || job.salary_range) || "Non communiqué";
 
   return {
     employer_id: null,
@@ -135,8 +138,8 @@ function mapJob(job: any) {
     // Keep only our own notice and send candidates/moderators to the employer's source page.
     description: "Annonce externe importée. Consultez la fiche de l’employeur pour le descriptif complet des missions.",
     city: cityLabel(job),
-    contract_type: contractType(contractLabel),
-    contract_label: contractLabel.slice(0, 120),
+    contract_type: contractType(contractLabel || title),
+    contract_label: (contractLabel || "Non renseigné").slice(0, 120),
     salary_text: salary.slice(0, 120),
     activity_sector: (industry || category || "Activité à examiner").slice(0, 160),
     remote_possible: remote,
@@ -168,9 +171,10 @@ const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
   const results = await Promise.all(terms.map(async (term) => {
     const url = new URL("https://api.yubhub.co/search");
     url.searchParams.set("q", term);
-    url.searchParams.set("country", "France");
-    url.searchParams.set("perPage", "100");
-    url.searchParams.set("page", "1");
+    url.searchParams.set("country", "FR");
+    url.searchParams.set("perPage", "30");
+    const page = Math.floor(new Date().getUTCHours() / 6) + 1;
+    url.searchParams.set("page", String(page));
     url.searchParams.set("sort", "newest");
     try {
       const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(18000) });
@@ -200,7 +204,7 @@ const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
   }
 
   const rows = sourceJobs.map(mapJob).filter(Boolean);
-  if (!rows.length) return json({ source: "YubHub", received: sourceJobs.length, prepared: 0, inserted: 0, message: "Aucune annonce exploitable : identifiants, titre ou URL manquants." });
+  if (!rows.length) return json({ source: "YubHub", received: sourceJobs.length, prepared: 0, inserted: 0, termCounts: results.map(r => ({ term: r.term, count: r.jobs.length, status: r.status })), sampleKeys: Object.keys(sourceJobs[0] || {}), message: "Aucune annonce exploitable après normalisation." });
 
   const { data: inserted, error } = await ctx.supabaseAdmin.from("jobs")
     .upsert(rows, { onConflict: "source_type,source_id", ignoreDuplicates: true }).select("id");
@@ -234,6 +238,8 @@ const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
   return json({
     source: "YubHub",
     queries: terms.length,
+    page: Math.floor(new Date().getUTCHours() / 6) + 1,
+    termCounts: results.map(r => ({ term: r.term, count: r.jobs.length, status: r.status })),
     received: all.length,
     unique: sourceJobs.length,
     prepared: rows.length,
