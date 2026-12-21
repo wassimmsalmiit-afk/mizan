@@ -101,7 +101,7 @@ async function autoImportSources(){
   await loadRemoteJobs();
   render();
 }
-async async function geocodeMizan(query){
+async function geocodeMizan(query){
  const key='mizan-geocode:'+query.toLowerCase();
  try{const cached=JSON.parse(localStorage.getItem(key)||'null');if(cached&&Date.now()-cached.savedAt<30*24*60*60*1000)return cached.coords}catch{}
  const url='https://photon.komoot.io/api/?q='+encodeURIComponent(query+', France')+'&limit=1&lang=fr';
@@ -180,7 +180,7 @@ async function launchPremiumCampaign(){
  state.campaignResult={sent:data.sent||[],external:data.external||[],failed:data.failed||[]};render();
  toast((data.sent||[]).length+' candidature(s) envoyée(s).');
 }
-function initAuth(){
+async function initAuth(){
   const {data,error}=await supabase.auth.getSession();
   if(error) console.warn('MIZAN auth:',error.message);
   state.user=data?.session?.user||null;
