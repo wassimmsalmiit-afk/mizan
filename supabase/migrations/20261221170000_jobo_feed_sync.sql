@@ -82,7 +82,7 @@ begin
       end
   from candidates c
   where j.id=c.id
-    and not c.quality_review;
+    and (c.blocked or not c.quality_review);
 
   select
     count(*) filter (where status='active' and charter_status='approved'),
