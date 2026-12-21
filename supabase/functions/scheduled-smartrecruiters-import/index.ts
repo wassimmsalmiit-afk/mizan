@@ -126,7 +126,7 @@ Deno.serve(async (req: Request) => {
     if (authError || authorized !== true) return json({ error: "Accès refusé." }, 401);
 
     const { data: seedRows, error: seedError } = await supabaseAdmin
-      .from("jobs").select("company_name,source_url").eq("source_name", "Jobo")
+      .from("jobs").select("company_name,source_url").in("source_name", ["Jobo", "YubHub", "SmartRecruiters"])
       .like("source_url", "%jobs.smartrecruiters.com%").range(0, 4999);
     if (seedError) return json({ error: "Impossible de lire les employeurs SmartRecruiters déjà identifiés.", detail: seedError.message }, 500);
 
