@@ -405,3 +405,11 @@
 .job-company-line{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:8px;color:#647468;font-size:10px}.job-company-line strong{color:#334b39;font-weight:750}
 .job-facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.job-fact{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid #e7ece7;border-radius:6px;background:#f8faf8;color:#5e7062;font-size:8px;font-weight:700;line-height:1.25}.contract-fact{border-color:#d6e8d9;background:#edf6ee;color:#1c6944}
 @media(max-width:600px){.indeed-search-panel{grid-template-columns:1fr;padding:5px;gap:3px}.indeed-search-field{padding:9px 10px;border-right:0;border-bottom:1px solid #edf1ed}.indeed-search-panel>.button{margin:4px 0 0;width:100%;justify-content:center}.search-radius-row{align-items:flex-start;flex-direction:column}.job-facts{gap:4px}.job-fact{font-size:7px}.job-company-line{font-size:9px}}
+
+.account-state{padding:13px 8px 0;border-top:1px solid #ffffff25;gap:9px}
+.account-state .account-copy small{display:flex;align-items:center;gap:6px;margin-top:5px;color:#c0d8c6;font-size:7px;font-weight:800;letter-spacing:.55px}
+.account-presence{display:inline-block;width:7px;height:7px;flex:none;border-radius:50%;background:#e2c47a}
+.account-presence.is-connected{background:#75d69a;box-shadow:0 0 0 3px #75d69a25}
+.account-state .account-exit{width:auto;min-width:28px;padding:5px 7px;font-size:8px;font-weight:800}
+@media(max-width:820px){.account-state .account-copy{display:block}.account-state .account-exit{display:inline-flex;align-items:center;justify-content:center}.account-state{padding:10px 6px;justify-content:center}}
+@media(max-width:600px){.account-state{display:none}}
