@@ -14,8 +14,9 @@ MIZAN ne doit pas aspirer les pages d'Indeed, LinkedIn, HelloWork ou d'autres jo
 - La page des flux propose une source France (environ 1 000 annonces actives au moment de la vérification) et indique 100 annonces récentes par flux pays.
 - Licence annoncée : CC BY 4.0, réutilisation commerciale autorisée avec crédit visible « Data by YubHub » et lien vers https://yubhub.co.
 - Les annonces renvoient vers la page de candidature de l'employeur ; les offres fermées sont retirées et les annonces non revues sur le site employeur depuis 60 jours expirent du flux.
-- Intégration : la fonction serveur `import-yubhub-france` est déployée et accessible depuis l'espace de modération. Elle importe le flux France de 100 annonces maximum dans la file privée, sans recopier les descriptions originales des employeurs. Les fiches MIZAN conservent le lien de candidature employeur et affichent l'attribution « Data by YubHub ».
-- Contrôle restant : effectuer le premier import depuis l'espace de modération et vérifier les annonces reçues avant toute validation. Le code ne publie jamais automatiquement.
+- Intégration : la fonction serveur `import-yubhub-france` importe le flux France de 100 annonces maximum, sans recopier les descriptions originales des employeurs. Les fiches MIZAN conservent le lien de candidature employeur et affichent l'attribution « Data by YubHub ».
+- Automatisation : les offres sans signal détecté dans les champs fournis sont prévalidées et publiées automatiquement ; les mots-clés d'activités explicitement exclues sont bloqués ; les signaux ambigus ou les informations insuffisantes restent en attente. Le flux YubHub ne transmet pas le descriptif complet de l'employeur : l'absence de signal dans ses métadonnées n'est donc pas une garantie sur toutes les missions.
+- Contrôle restant : surveiller la qualité des premières importations et ajuster les règles à partir des faux positifs/faux négatifs signalés.
 
 Documentation :
 - https://yubhub.co/developers/api-reference/
@@ -35,9 +36,8 @@ Adzuna propose une API avec identifiants développeur et un accès gratuit d'év
 - Le flux porte sur des emplois à distance accessibles en France, pas sur l'ensemble du marché français.
 - Les annonces publiques sont récentes (fenêtre de sept jours, délai de publication de trois heures) ; Jobicy fournit aussi des identifiants stables, des dates et des URLs canoniques.
 - Les règles d'utilisation permettent l'intégration dans des sites et applications, sous réserve d'attribuer clairement Jobicy et de conserver l'URL retournée. Les synchronisations automatiques ne doivent pas être plus fréquentes qu'une fois par heure.
-- Intégration MIZAN : la fonction serveur `import-jobicy` importe jusqu'à 100 offres à la demande depuis l'espace de modération. Elles sont enregistrées avec `status = pending` et `charter_status = pending_review`.
-- Les signaux automatiques (finance/crédit, alcool, tabac, jeux d'argent, armement, porc, contenu adulte) sont affichés comme alertes non conclusives. Ils ne refusent ni ne valident une annonce.
-- Le candidat ne voit jamais une annonce importée tant qu'un modérateur ne l'a pas examinée et approuvée selon la charte MIZAN.
+- Intégration MIZAN : la fonction serveur `import-jobicy` importe jusqu'à 100 offres à la demande depuis l'espace de modération.
+- Automatisation : les offres sans signal détecté dans les informations transmises sont prévalidées et publiées ; les mots-clés d'activités explicitement exclues sont bloqués ; les signaux ambigus ou les informations insuffisantes restent en attente.
 
 ### 1. France Travail — source prioritaire pour l'emploi général
 
@@ -71,23 +71,23 @@ Les employeurs peuvent déposer leurs propres annonces dans MIZAN. Elles restent
 
 1. **Collecte autorisée** : API officielle, export partenaire sous licence, jeu de données ouvert ou dépôt direct employeur.
 2. **Normalisation** : conserver l'identifiant source, l'URL d'origine, la date de mise à jour, l'employeur, le lieu, le texte complet, les missions et les informations sur l'activité.
-3. **Détection automatique prudente** : les mots-clés peuvent repérer des cas évidents à examiner, mais ne constituent jamais une décision religieuse. Un mot isolé dans une annonce ne suffit pas à conclure.
-4. **Mise en attente** : toutes les annonces importées arrivent en `pending_review`. Les cas ambigus ne sont jamais publiés automatiquement.
-5. **Examen humain** : vérifier l'activité réelle de l'entreprise, les produits et services, les missions précises et les responsabilités du poste. Les cas religieux complexes doivent pouvoir être soumis à un comité compétent et qualifié.
-6. **Publication** : seules les offres explicitement approuvées selon la charte interne MIZAN peuvent devenir actives. Le badge doit dire « Vérifiée selon la charte MIZAN », jamais « certifiée halal ».
+3. **Détection automatique** : analyser l'intitulé, l'employeur, le secteur et le descriptif disponible. Les termes clairement incompatibles déclenchent un blocage ; les signaux ambigus ou les informations insuffisantes déclenchent une mise en attente.
+4. **Prévalidation automatique** : une offre sans signal exclu ni ambiguïté dans les champs réellement fournis par la source peut être publiée automatiquement après contrôles techniques. La décision est tracée comme prévalidation automatique, jamais comme certification religieuse.
+5. **Vérification candidat** : rappeler de lire les missions complètes, de vérifier l'activité réelle, les produits et services, et de poser ses questions à l'employeur. Les flux qui ne fournissent pas la description complète doivent l'indiquer clairement.
+6. **Retrait et correction** : permettre de signaler une offre, corriger les règles de mots-clés et retirer rapidement une annonce signalée.
 7. **Fraîcheur et retrait** : synchroniser selon la fréquence autorisée par la source, dédoublonner avec `source_type + source_id`, désactiver les annonces expirées ou retirées et garder la provenance visible.
 
 ## Champs minimums par annonce importée
 
 - `source_type`, `source_name`, `source_id`, `source_url`, `source_updated_at`
 - `company_activity`, `products_services`, `mission_details`
-- `charter_status = pending_review` au moment de l'import
-- `status = pending` au moment de l'import
+- décision de prévalidation enregistrée avec `charter_reviewed_at` et `charter_review_note`
+- les offres ambiguës conservent `charter_status = pending_review` et `status = pending`
 
 ## Garde-fous
 
-- Ne jamais transformer un score de mots-clés en certification halal.
-- Ne jamais auto-approuver une annonce importée.
+- Ne jamais transformer une prévalidation automatique par mots-clés en certification halal.
+- Ne jamais publier un cas contenant un signal ambigu ou des informations insuffisantes.
 - Ne jamais demander ni stocker la religion d'un candidat.
 - Ne jamais laisser un filtre personnel réactiver une activité interdite par la charte.
 - Conserver le lien source et l'attribution exigée par la licence.
