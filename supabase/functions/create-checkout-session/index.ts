@@ -1,0 +1,34 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const appUrl = (Deno.env.get("APP_URL") || "https://wassimmsalmiit-afk.github.io/mizan/").replace(/\/$/, "");
+const cors = { "Access-Control-Allow-Origin": appUrl, "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", "Content-Type": "application/json" };
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
+function getPublishableKey() { const raw=Deno.env.get("SUPABASE_PUBLISHABLE_KEYS"); if(raw){try{return JSON.parse(raw).default}catch{}} return Deno.env.get("SUPABASE_ANON_KEY")||""; }
+Deno.serve(async (req: Request) => {
+  if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
+  if(req.method!=="POST") return json({error:"Méthode non autorisée."},405);
+  const stripeKey=Deno.env.get("STRIPE_SECRET_KEY"), priceId=Deno.env.get("STRIPE_PRICE_ID");
+  if(!stripeKey||!priceId) return json({error:"Le paiement Premium n'est pas encore configuré. Stripe doit être relié et le prix mensuel créé."},503);
+  const auth=req.headers.get("Authorization")||"", token=auth.replace(/^Bearer\s+/i,"");
+  if(!token) return json({error:"Connectez-vous avant de souscrire."},401);
+  const supabase=createClient(Deno.env.get("SUPABASE_URL")!,getPublishableKey(),{global:{headers:{Authorization:auth}},auth:{persistSession:false,autoRefreshToken:false}});
+  const {data:{user},error}=await supabase.auth.getUser(token);
+  if(error||!user) return json({error:"Session invalide. Reconnectez-vous."},401);
+  const {data:sub}=await supabase.from("subscriptions").select("status").eq("user_id",user.id).maybeSingle();
+  if(sub && ["active","trialing"].includes(sub.status)) return json({error:"Votre abonnement Premium est déjà actif."},409);
+  const form=new URLSearchParams();
+  form.set("mode","subscription");
+  form.set("line_items[0][price]",priceId);
+  form.set("line_items[0][quantity]","1");
+  form.set("client_reference_id",user.id);
+  form.set("customer_email",user.email||"");
+  form.set("metadata[supabase_user_id]",user.id);
+  form.set("subscription_data[metadata][supabase_user_id]",user.id);
+  form.set("success_url",appUrl+"/?premium=success");
+  form.set("cancel_url",appUrl+"/?premium=cancel");
+  form.set("allow_promotion_codes","true");
+  const response=await fetch("https://api.stripe.com/v1/checkout/sessions",{method:"POST",headers:{Authorization:"Bearer "+stripeKey,"Content-Type":"application/x-www-form-urlencoded"},body:form});
+  const data=await response.json();
+  if(!response.ok||!data.url) return json({error:"Impossible de créer la session de paiement. Vérifiez la configuration Stripe."},502);
+  return json({url:data.url});
+});
