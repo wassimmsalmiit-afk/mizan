@@ -354,7 +354,6 @@ function bind(){
  const aiDescription=document.querySelector('#ai-job-description');if(aiDescription)aiDescription.addEventListener('input',e=>state.aiJobDescription=e.target.value);
  const mapForm=document.querySelector('#map-location-form');if(mapForm)mapForm.addEventListener('submit',e=>{e.preventDefault();const q=document.querySelector('#map-location-input')?.value.trim();if(q){state.mapLocation=q;centerStreetMap(q)}});
  const consent=document.querySelector('#campaign-consent');if(consent)consent.addEventListener('change',()=>{state.campaignConsent=consent.checked;render()});
- const consent=document.querySelector('#campaign-consent');if(consent)consent.addEventListener('change',()=>{state.campaignConsent=consent.checked;render()});
 }
 function bindJobs(){document.querySelectorAll('[data-detail]').forEach(x=>x.addEventListener('click',()=>{state.detail=x.dataset.detail;state.modal='detail';render()}));document.querySelectorAll('[data-save]').forEach(x=>x.addEventListener('click',()=>toggleSavedJob(x.dataset.save)))}
 function generateBusinessIdeas(){
