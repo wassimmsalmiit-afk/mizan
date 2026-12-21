@@ -420,7 +420,7 @@ function bind(){
  document.querySelectorAll('[data-business-calc]').forEach(x=>x.addEventListener('change',()=>{state.businessCalc[x.dataset.businessCalc]=x.value;localStorage.setItem('mizan-business-calc',JSON.stringify(state.businessCalc));}));
 
 
- document.querySelectorAll('[data-quick]').forEach(x=>x.addEventListener('click',()=>{state.query=x.dataset.quick;render();document.querySelector('#opportunities')?.scrollIntoView({behavior:'smooth',block:'start'})}));
+ document.querySelectorAll('[data-quick]').forEach(x=>x.addEventListener('click',()=>{state.query=x.dataset.quick;liveSearchSeq++;state.liveSearchJobs=[];state.liveSearchPage=1;state.liveSearchHasMore=false;state.liveSearchBusy=true;render();searchYubhubLive(state.query,1,false);document.querySelector('#opportunities')?.scrollIntoView({behavior:'smooth',block:'start'})}));
  document.querySelectorAll('[data-close]').forEach(x=>x.addEventListener('click',e=>{if(e.target===x){state.modal='';render()}}));
  const search=document.querySelector('#job-search');if(search)search.addEventListener('input',e=>{state.query=e.target.value;liveSearchSeq++;state.liveSearchJobs=[];state.liveSearchPage=1;state.liveSearchHasMore=false;clearTimeout(liveSearchTimer);updateLiveResults();if(state.query.trim().length>=2){state.liveSearchBusy=true;updateLiveStatus();liveSearchTimer=setTimeout(()=>searchYubhubLive(state.query,1,false),650)}else{state.liveSearchBusy=false;updateLiveStatus()}});
  document.querySelectorAll('[data-cv]').forEach(x=>x.addEventListener('change',()=>{state.cv[x.dataset.cv]=x.value;save();toast('CV enregistré sur cet appareil.')}));
