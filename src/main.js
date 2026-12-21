@@ -159,7 +159,8 @@ async function generateCvWithAI(){
  const description=state.aiJobDescription||(document.querySelector('#ai-job-description')?.value||'').trim();
  state.aiTargetJobTitle=target;state.aiJobDescription=description;
  state.aiBusy=true;render();
- const cvForAI={...state.cv,experience:[state.cvPdfText?'CONTENU EXTRAIT DU PDF ORIGINAL (à restructurer fidèlement) :\n'+state.cvPdfText:'',state.cv.experience].filter(Boolean).join('\n\n').slice(0,5000)};\n const {data,error}=await supabase.functions.invoke('generate-cv',{body:{cv:cvForAI,targetJob:target,jobDescription:description}});
+ const cvForAI={...state.cv,experience:[state.cvPdfText?'CONTENU EXTRAIT DU PDF ORIGINAL (à restructurer fidèlement) :\n'+state.cvPdfText:'',state.cv.experience].filter(Boolean).join('\n\n').slice(0,5000)};
+ const {data,error}=await supabase.functions.invoke('generate-cv',{body:{cv:cvForAI,targetJob:target,jobDescription:description}});
  state.aiBusy=false;
  if(error||data?.error){render();toast(data?.error||error.message||'Génération IA impossible.');return}
  const result=data.result||{};
