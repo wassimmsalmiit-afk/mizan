@@ -1,50 +1,59 @@
-# MIZAN
+# MIZAN — Emploi, projets et opportunités
 
-**Les opportunités à votre portée.**
+MIZAN rassemble trois espaces complémentaires : **Job Radar**, **CV Studio** et **Business Radar**, avec un espace recruteur de démonstration.
 
-MIZAN est un projet de plateforme dédiée à la découverte d'opportunités professionnelles et entrepreneuriales. Le premier incrément est un prototype front-end du Job Radar.
+## Lancer le projet
 
-## Démarrer en local
-
-Prérequis : Node.js 18 ou supérieur.
+Prérequis : Node.js 20 ou supérieur.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Ouvrir l'URL locale indiquée par Vite.
+Scripts disponibles : `npm run dev`, `npm run build`, `npm run preview`.
 
-## Scripts
+## Fonctionnalités du prototype
 
-- `npm run dev` : serveur de développement
-- `npm run build` : compilation de production
-- `npm run preview` : aperçu de la compilation
+### Job Radar
+- Recherche par métier, entreprise ou ville.
+- Filtres rapides : télétravail, débutant accepté et informations de tenue renseignées.
+- Rayon de recherche, carte illustrative et aperçu détaillé des offres.
+- Favoris et simulations de candidature.
+- **MIZAN Fit** : approche de comparaison explicable fondée sur des critères factuels (conditions, trajet, informations manquantes). Aucun profil religieux ou donnée sensible n'est demandé.
 
-## Inclus dans cette première version
+### CV Studio
+- Formulaire de CV avec aperçu en direct.
+- Export via la fonction d'impression du navigateur (choisir « Enregistrer au format PDF »).
 
-- Interface responsive desktop et mobile
-- Job Radar avec offres de démonstration
-- Recherche par métier, entreprise, ville ou mot-clé
-- Filtres rapides : télétravail, politique vestimentaire renseignée, débutant accepté
-- Favoris conservés pendant la session
-- Navigation de démonstration vers CV Studio, Business Radar et le profil
-- Fenêtre de filtres
+### Business Radar
+- Pistes d'activités à explorer.
+- Méthode de test en petites étapes, avant tout investissement.
+- Idées illustratives, non fondées sur une étude de marché temps réel.
 
-## Important — prototype
+### Espace recruteur
+- Formulaire pour créer une annonce locale de démonstration, visible dans Job Radar.
 
-Les offres, entreprises, chiffres et éléments cartographiques affichés sont fictifs. Ils servent uniquement à tester l'interface. Aucune candidature, géolocalisation, création de compte, génération de CV, source d'offres ou transaction n'est connectée.
+## Prévisualisation
 
-Les indications relatives aux politiques vestimentaires ne constituent ni une certification ni un avis juridique. Elles devront être renseignées par les employeurs, datées et vérifiées.
+Un workflow GitHub Actions construit et publie automatiquement le site sur GitHub Pages à chaque mise à jour de `main`. URL prévue : https://wassimmsalmiit-afk.github.io/mizan/
 
-## Feuille de route
+## Limites importantes
 
-1. **Fondations** : choix de la stack serveur, base PostgreSQL, authentification et profils candidat/employeur.
-2. **Offres** : publication employeur, modération, import de sources autorisées et géolocalisation.
-3. **Candidatures** : suivi des candidatures et CV Studio.
-4. **Business Radar** : idées locales documentées et outils de validation de marché.
-5. **Monétisation** : offre Premium et outils recruteurs, après validation du modèle économique et des obligations légales.
+Ceci est un prototype front-end. Les données de démonstration sont fictives et les modifications sont enregistrées dans le stockage local du navigateur. Il n'y a pas encore de comptes sécurisés, base de données partagée, candidatures réelles, géolocalisation réelle, API d'offres, paiements ou génération de CV par IA. Ne saisissez pas de données personnelles réelles.
 
-## Direction produit
+Les annonces, employeurs, cartes et signaux business sont fictifs. Les indications de tenue et d'équipements ne sont ni une certification ni un avis juridique. Les informations devront être fournies par les employeurs, datées et vérifiables.
 
-Construire un service inclusif, utile et fiable. Les filtres doivent présenter des informations factuelles sur les postes et les politiques des employeurs, sans collecter la religion des candidats ni prétendre décider à leur place de la conformité religieuse d'un emploi.
+## Prochaines étapes techniques
+
+1. Base de données PostgreSQL et authentification (rôles candidat / recruteur).
+2. Profils et candidatures persistants, avec gestion des documents et consentements.
+3. Publication, modération et sources d'offres autorisées.
+4. Géolocalisation et calcul de trajet avec choix de confidentialité.
+5. CV Studio avancé et accompagnement candidature.
+6. Business Radar avec sources de données fiables et tests terrain.
+7. Abonnements et outils recruteurs après validation du modèle économique.
+
+## Principes produit
+
+MIZAN doit rester utile, transparent et inclusif. Les filtres décrivent des caractéristiques du poste et des politiques d'employeur publiées. Ils ne doivent pas collecter la religion des candidats ni automatiser une décision discriminatoire.
