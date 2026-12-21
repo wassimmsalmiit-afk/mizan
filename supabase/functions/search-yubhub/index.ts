@@ -21,6 +21,12 @@ function termsFor(query:string):string[]{
   [/comptable|comptabilite|paie/,["assistant comptable","gestionnaire paie","comptable général","aide comptable","contrôleur de gestion"]],
   [/commercial|vente|vendeur/,["commercial B2B","conseiller clientèle","business developer","vendeur","chargé de clientèle"]],
   [/marketing|communication/,["chargé marketing","community manager","chargé de communication","SEO","marketing digital"]],
+  [/nettoyage|menage|proprete|entretien/,["cleaner","janitor","cleaning operative","housekeeper","agent de nettoyage"]],
+  [/livraison|livreur|chauffeur|coursier/,["delivery driver","courier","truck driver","chauffeur livreur","van driver"]],
+  [/restauration|cuisine|cuisinier|serveur/,["kitchen assistant","cook","waiter","restaurant crew","plongeur"]],
+  [/batiment|chantier|ouvrier|macon|electricien|plombier/,["construction worker","labourer","electrician","plumber","mason"]],
+  [/vente|vendeur|commerce|caissier|caisse/,["retail assistant","sales assistant","cashier","store associate","vendeur"]],
+  [/securite|surveillance/,["security guard","security officer","agent de securite","site security","loss prevention"]],
   [/ressources humaines|rh|recruteur/,["assistant RH","chargé de recrutement","gestionnaire RH","responsable ressources humaines"]],
   [/ingenieur|engineering/,["ingénieur","ingénieur études","ingénieur production","ingénieur qualité","ingénieur méthodes"]],
   [/alternance|apprentissage|apprenti/,["alternance informatique","alternance commerce","alternance gestion","contrat apprentissage","apprenti"]],
@@ -52,26 +58,27 @@ function city(job:any):string{
  const loc=Array.isArray(job.jobLocation)?job.jobLocation[0]:job.jobLocation;
  const a=loc?.address||{};
  const parts=[value(a.addressLocality),value(a.addressRegion)].filter(Boolean);
+ if(value(job.location||job.city))return value(job.location||job.city).slice(0,150);
  if(parts.length)return [...new Set(parts)].join(", ").slice(0,150);
  if(job.jobLocationType==="TELECOMMUTE")return "Télétravail · France";
  return value(a.addressCountry)||"France · localisation à confirmer";
 }
 function mapJob(job:any){
- const url=value(job["x-apply-url"]||job.url||job.applyUrl||job.applicationUrl);
+ const url=value(job.source_url||job["x-apply-url"]||job.url||job.applyUrl||job.applicationUrl);
  const id=value(job.identifier?.value||job.identifier||job["x-job-id"]||job.id||job.jobId||url);
  const title=value(job.title||job.jobTitle);
- const company=value(job.hiringOrganization?.name||job.companyName||job.company)||"Employeur non communiqué";
+ const company=value(job.company||job.hiringOrganization?.name||job.companyName||job.hiringOrganization)||"Employeur non communiqué";
  if(!id||!title||!url)return null;
  try{const u=new URL(url);if(u.protocol!=="https:"||!u.hostname.includes("."))return null;}catch{return null;}
- const industry=value(job.industry||job.occupationalCategory||(Array.isArray(job.jobIndustry)?job.jobIndustry.join(" · "):""));
- const contractLabel=value(job["x-job-type"]||job.employmentType);
- const experience=clean(job["x-experience-level"]);
+ const industry=value(job.industry||job.category||job.occupationalCategory||(Array.isArray(job.jobIndustry)?job.jobIndustry.join(" · "):""));
+ const contractLabel=value(job["x-job-type"]||job.employmentType||job.contract_type||job.contractLabel||title.match(/\\b(CDI|CDD|stage|alternance|intérim|interim|freelance)\\b/i)?.[0]);
+ const experience=clean(job["x-experience-level"]||job.experience_level);
  const date=job.datePosted&&!Number.isNaN(Date.parse(job.datePosted))?new Date(job.datePosted).toISOString():null;
  return {
   id:"yubhub-live:"+id.slice(0,150),company,initials:company.slice(0,1).toUpperCase(),title,city:city(job),
   distance:null,contract:/stage|intern|apprenticeship/.test(clean(contractLabel))?"Stage":/cdd|fixed.?term|temporary/.test(clean(contractLabel))?"CDD":/part.?time/.test(clean(contractLabel))?"Temps partiel":"Autre",
-  contractLabel:contractLabel||"Contrat à vérifier",salary:value(job["x-salary-range"])||"Salaire non communiqué",
-  remote:job.jobLocationType==="TELECOMMUTE"||/remote|hybrid/.test(clean(job["x-work-arrangement"])),
+  contractLabel:contractLabel||"Contrat à vérifier",salary:value(job["x-salary-range"]||job.salary_range)||"Salaire non communiqué",
+  remote:job.jobLocationType==="TELECOMMUTE"||/remote|hybrid/.test(clean(job.work_arrangement||job["x-work-arrangement"])),
   entry:/entry|junior|graduate|intern/.test(experience),activity:industry||"Secteur à vérifier",
   dress:"Non renseignée",description:"Piste externe issue d’un catalogue partenaire. MIZAN ne l’a pas validée selon sa charte. Consultez la fiche complète chez l’employeur pour vérifier l’activité, les missions et les conditions.",
   tasks:[],charterStatus:"unverified",sourceUrl:url,sourceName:"YubHub",sourceUpdatedAt:date,liveSearch:true,externalOnly:true,
@@ -92,13 +99,13 @@ Deno.serve(async(req:Request)=>{
   const page=Math.max(1,Math.min(20,Number(body?.page)||1));
   const responses=await Promise.all(terms.map(async term=>{
    const url=new URL("https://api.yubhub.co/search");
-   url.searchParams.set("q",term);url.searchParams.set("country","France");url.searchParams.set("perPage","100");
+   url.searchParams.set("q",term);url.searchParams.set("country","FR");url.searchParams.set("perPage","30");
    url.searchParams.set("page",String(page));url.searchParams.set("sort","newest");
    try{
     const response=await fetch(url,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
     if(!response.ok)return {term,jobs:[],total:0,error:response.status};
     const payload=await response.json(),jobs=getList(payload);
-    return {term,jobs,total:Number(payload?.total||payload?.totalCount||payload?.pagination?.total||jobs.length),error:0};
+    return {term,jobs,total:Number(payload?.data?.count||payload?.count||payload?.total||payload?.totalCount||payload?.pagination?.total||jobs.length),totalPages:Number(payload?.data?.totalPages||payload?.totalPages||1),error:0};
    }catch{return {term,jobs:[],total:0,error:1};}
   }));
   if(responses.every(x=>x.error))return json({error:"La source YubHub est momentanément indisponible."},502);
@@ -114,7 +121,7 @@ Deno.serve(async(req:Request)=>{
   }
   return json({
    query,jobs:rows,received:source.length,returned:rows.length,
-   totalSourceResults:responses.reduce((sum,x)=>sum+x.total,0),page,perPage:100,hasMore:page<20&&responses.some(x=>x.jobs.length>=100),searches:terms,held,
+   totalSourceResults:responses.reduce((sum,x)=>sum+x.total,0),page,perPage:100,hasMore:page<20&&responses.some(x=>x.totalPages>page||x.jobs.length>=30),searches:terms,held,
    source:"YubHub",attribution:"Data by YubHub (https://yubhub.co)",
    notice:"Ces résultats sont des pistes externes non validées par MIZAN. Les annonces restent hébergées par leurs sources. Vérifiez l'activité réelle, les produits/services et les missions avant toute candidature."
   });
