@@ -28,11 +28,14 @@ function reviewFlags(job: any): string[] {
   ].filter(Boolean).join(" "));
 
   const flags: string[] = [];
-  const explicitBankOrRiba = /\b(bank|banking|banque|riba)\b|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance|pret[s]? a interet[s]?|credit[s]? a interet[s]?|consumer lending|mortgage lending|loan provider|\blender\b/;
-  const knownConventionalBanks = /\b(barclays|hsbc|jpmorgan|deutsche bank|santander|bnpparibas|bnp paribas|societe generale|credit agricole|natwest|lloyds|citigroup|bank of america|wells fargo)\b/;
-  const explicitRibaInDuties = /interest[ -]based|interest[ -]bearing|conventional banking|conventional finance|pret[s]? a interet[s]?|credit[s]? a interet[s]?|consumer lending|mortgage lending|loan provider|\blender\b/;
-  if (explicitBankOrRiba.test(companyAndSector) || knownConventionalBanks.test(companyAndSector) || explicitRibaInDuties.test(allText)) {
-    flags.push("BLOCAGE CHARTE — banque conventionnelle, prêt/crédit à intérêts ou riba détecté");
+  // Les banques conventionnelles et les métiers de crédit/prêt sont exclus.
+  const explicitBankOrRiba = /\b(bank|banking|banque|banquier|riba|credit|loan|lending|mortgage|pret|emprunt|credit union)\b|courtier en (credit|pret)|consumer finance|consumer lending|mortgage lending|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance/;
+  const knownConventionalBanks = /\b(barclays|hsbc|jpmorgan|deutsche bank|santander|bnpparibas|bnp paribas|societe generale|credit agricole|natwest|lloyds|citigroup|bank of america|wells fargo|la banque postale|caisse d.epargne|banque populaire|credit mutuel|lcl|boursobank|fortuneo|bforbank|monabanq|hello bank)\b/;
+  const bankingContext = clean([
+    job.jobTitle, job.title, companyAndSector, job.industry, job.occupationalCategory, job.category,
+  ].filter(Boolean).join(" "));
+  if (explicitBankOrRiba.test(bankingContext) || knownConventionalBanks.test(bankingContext)) {
+    flags.push("BLOCAGE CHARTE — banque, crédit, prêt à intérêts ou riba détecté");
   }
   const hardChecks: Array<[string, RegExp]> = [
     ["alcool", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery)\b|\b(alcool|biere|vin|spiritueux)\b/],
@@ -64,9 +67,11 @@ function reviewFlags(job: any): string[] {
     job.industry, job.occupationalCategory, job.category,
   ].filter(Boolean).join(" "));
   for (const [label, pattern] of checks) {
-    const haystack = label.startsWith("Finance") || label.startsWith("Armement")
-      ? companyAndTitle
-      : companyAndSector + " " + allText;
+    const haystack = label.startsWith("Finance")
+      ? companyAndTitle + " " + companyAndSector
+      : label.startsWith("Armement")
+        ? companyAndTitle
+        : companyAndSector + " " + allText;
     if (pattern.test(haystack) && !flags.includes(label)) flags.push(label);
   }
   return flags;
