@@ -45,13 +45,15 @@ function reviewFlags(job: any): string[] {
 
   const flags: string[] = [];
   const explicitBankOrRiba = /\b(bank|banking|banque|riba)\b|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance|pret[s]? a interet[s]?|credit[s]? a interet[s]?|consumer lending|mortgage lending|loan provider|\blender\b/;
-  if (explicitBankOrRiba.test(companyAndSector) || explicitBankOrRiba.test(allText)) {
+  const knownConventionalBanks = /\b(barclays|hsbc|jpmorgan|deutsche bank|santander|bnpparibas|bnp paribas|societe generale|credit agricole|natwest|lloyds|citigroup|bank of america|wells fargo)\b/;
+  const explicitRibaInDuties = /interest[ -]based|interest[ -]bearing|conventional banking|conventional finance|pret[s]? a interet[s]?|credit[s]? a interet[s]?|consumer lending|mortgage lending|loan provider|\blender\b/;
+  if (explicitBankOrRiba.test(companyAndSector) || knownConventionalBanks.test(companyAndSector) || explicitRibaInDuties.test(allText)) {
     flags.push("BLOCAGE CHARTE — banque conventionnelle, prêt/crédit à intérêts ou riba détecté");
   }
   const hardChecks: Array<[string, RegExp]> = [
     ["alcool", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery)\b|\b(alcool|biere|vin|spiritueux)\b/],
     ["tabac / nicotine", /\b(tobacco|cigarette|vape|vaping|nicotine)\b|\b(tabac|vapoteuse)\b/],
-    ["jeux d'argent", /\b(casino|gambling|betting|sportsbook|wager|lottery)\b|pari[s]? sportifs|jeux d'argent/],
+    ["jeux d'argent", /\b(igaming|casino|gambling|betting|sportsbook|wager|lottery)\b|online gambling|online casino|gambling domain|pari[s]? sportifs|jeux d'argent/],
     ["armement", /\b(weapon|firearm|ammunition|arms manufacturer|military weapons)\b|\b(armement|armes|munitions)\b/],
     ["porc", /\b(pork|bacon|ham|pork products)\b|\b(porc)\b/],
     ["contenu adulte", /\b(porn|pornography|adult content|escort service)\b|\b(pornographie|contenu adulte)\b/],
@@ -71,8 +73,17 @@ function reviewFlags(job: any): string[] {
     ["Porc à examiner", /\b(pork|bacon|ham|pork products|porc|charcuterie)\b/],
     ["Contenu adulte à examiner", /\b(porn|pornography|adult content|escort service|pornographie|contenu adulte)\b/],
   ];
+  const companyAndTitle = clean([
+    job.jobTitle, job.title,
+    job.companyName || job.company || job.hiringOrganization?.name,
+    ...(Array.isArray(job.jobIndustry) ? job.jobIndustry : []),
+    job.industry, job.occupationalCategory, job.category,
+  ].filter(Boolean).join(" "));
   for (const [label, pattern] of checks) {
-    if (pattern.test(companyAndSector + " " + allText) && !flags.includes(label)) flags.push(label);
+    const haystack = label.startsWith("Finance") || label.startsWith("Armement")
+      ? companyAndTitle
+      : companyAndSector + " " + allText;
+    if (pattern.test(haystack) && !flags.includes(label)) flags.push(label);
   }
   return flags;
 }
