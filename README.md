@@ -17,13 +17,13 @@ Scripts : `npm run dev`, `npm run build`, `npm run preview`.
 
 ## Fonctionnalités actuelles du prototype
 
-- **Job Radar** : recherche, filtres, rayon, carte illustrative, détails, favoris et candidatures simulées.
+- **Job Radar** : recherche et filtres sur les annonces actives de Supabase ; seules les offres approuvées par la charte MIZAN sont affichées. Le radar reste vide tant qu'aucune annonce n'a été validée.
 - **Repères d'activité** : secteur déclaré de l'entreprise pour aider chacun à examiner le type d'activité.
 - **Transparence vestimentaire** : informations publiées par l'employeur sur la tenue et les équipements, notamment utiles aux personnes portant le hijab.
 - **MIZAN Fit** : approche explicable fondée sur des critères factuels, pas un score religieux ni un classement des personnes.
 - **CV Studio** : édition avec aperçu et impression / export PDF.
 - **Business Radar** : pistes exploratoires et plan de test à petite échelle.
-- **Espace recruteur** : création locale d'annonces de démonstration et engagement de publication objective.
+- **Espace recruteur** : formulaire de préparation d'annonce ; la publication réelle nécessite un compte employeur vérifié et une revue de la charte.
 - **Notre approche** : présentation des valeurs musulmanes, ouverture à tous et FAQ sur l'inclusion.
 
 ## Prévisualisation
@@ -34,7 +34,7 @@ Le dépôt comprend un workflow de build et un workflow de publication Pages. Po
 
 ## Base de données — préparation Supabase
 
-Le schéma initial se trouve dans `supabase/migrations/202612210001_initial_schema.sql`. Il définit :
+Les migrations se trouvent dans `supabase/migrations/`. La migration `202612210004_halal_charter_and_source_provenance.sql` ajoute la provenance des annonces et une barrière en base : une offre ne peut pas devenir active sans validation MIZAN. Il définit :
 - profils candidats ;
 - profils employeurs avec validation de l'employeur ;
 - offres et statut de modération ;
@@ -45,11 +45,11 @@ Le schéma initial se trouve dans `supabase/migrations/202612210001_initial_sche
 
 Le schéma ne contient aucun champ religion / croyance. Les offres publiées ne sont visibles publiquement que lorsqu'elles sont activées par la modération. Les employeurs doivent être approuvés avant de publier.
 
-Pour préparer la configuration locale, copier `.env.example` vers `.env.local` puis renseigner l'URL et la clé publique anon d'un projet Supabase. Ne jamais placer une clé service-role dans le navigateur. Le backend n'est pas encore connecté à un projet Supabase réel : aucune authentification ni donnée partagée n'est active dans la prévisualisation.
+Pour préparer la configuration locale, copier `.env.example` vers `.env.local` puis renseigner l'URL et la clé publique anon d'un projet Supabase. Ne jamais placer une clé service-role dans le navigateur. Le client Supabase est relié au projet MIZAN. L'interface comprend l'inscription/connexion e-mail, la lecture du profil, les favoris synchronisés, la lecture des offres actives et l'envoi de candidatures pour les offres MIZAN. La configuration des URL de redirection e-mail et les tests de bout en bout restent à finaliser avant ouverture publique.
 
 ## Important : limites et honnêteté produit
 
-Les annonces, entreprises, distances et cartes du prototype sont fictives. Les favoris, profils, CV et annonces de démonstration sont conservés dans le stockage local du navigateur. Les candidatures ne sont pas envoyées.
+Aucune annonce réelle n'est encore intégrée. Le radar ne doit afficher que des annonces réelles passées par la revue MIZAN. Le CV Studio conserve encore son contenu local ; le dépôt sécurisé de CV et l'espace recruteur complet restent à terminer.
 
 MIZAN ne délivre pas de certification halal. La plateforme expose des informations factuelles sur les secteurs, missions et conditions afin que chaque personne puisse faire ses propres vérifications. Les indications de tenue ne garantissent pas qu'un poste accepte le hijab : elles doivent être renseignées par l'employeur et confirmées directement.
 
