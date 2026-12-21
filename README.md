@@ -21,9 +21,9 @@ Scripts : `npm run dev`, `npm run build`, `npm run preview`.
 - **Repères d'activité** : secteur déclaré de l'entreprise pour aider chacun à examiner le type d'activité.
 - **Transparence vestimentaire** : informations publiées par l'employeur sur la tenue et les équipements, notamment utiles aux personnes portant le hijab.
 - **MIZAN Fit** : approche explicable fondée sur des critères factuels, pas un score religieux ni un classement des personnes.
-- **CV Studio** : édition avec aperçu et impression / export PDF.
+- **CV Studio** : édition avec aperçu, export PDF et import privé d'un CV PDF (10 Mo maximum) pour les comptes connectés.
 - **Business Radar** : pistes exploratoires et plan de test à petite échelle.
-- **Espace recruteur** : formulaire de préparation d'annonce ; la publication réelle nécessite un compte employeur vérifié et une revue de la charte.
+- **Espace recruteur** : dépôt d'annonces dans la file privée de modération ; les offres ne sont jamais visibles avant validation de l'employeur et de la charte.
 - **Notre approche** : présentation des valeurs musulmanes, ouverture à tous et FAQ sur l'inclusion.
 
 ## Prévisualisation
@@ -49,7 +49,7 @@ Pour préparer la configuration locale, copier `.env.example` vers `.env.local` 
 
 ## Important : limites et honnêteté produit
 
-Aucune annonce réelle n'est encore intégrée. Le radar ne doit afficher que des annonces réelles passées par la revue MIZAN. Le CV Studio conserve encore son contenu local ; le dépôt sécurisé de CV et l'espace recruteur complet restent à terminer.
+Aucune annonce réelle n'est encore intégrée. Le radar ne doit afficher que des annonces réelles passées par la revue MIZAN. Le contenu éditorial du CV Studio est encore local ; le fichier PDF est stocké dans un bucket privé Supabase. Le dépôt d'annonces écrit en base avec le statut `pending` ; le tableau de bord de modération et la validation employeur restent à construire.
 
 MIZAN ne délivre pas de certification halal. La plateforme expose des informations factuelles sur les secteurs, missions et conditions afin que chaque personne puisse faire ses propres vérifications. Les indications de tenue ne garantissent pas qu'un poste accepte le hijab : elles doivent être renseignées par l'employeur et confirmées directement.
 
