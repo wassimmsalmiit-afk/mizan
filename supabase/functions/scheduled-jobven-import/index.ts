@@ -199,31 +199,45 @@ Deno.serve(async(req:Request)=>{
   const {data:authorized,error:authorizationError}=await supabaseAdmin.rpc("validate_mizan_import_token",{p_token:token});
   if(authorizationError||authorized!==true)return json({error:"Accès refusé."},401);
   const apiKey = Deno.env.get("JOBVEN_API_KEY");
-  if (!apiKey) return json({error:"Clé JOBVEN_API_KEY absente. Crée une clé API Jobven gratuite puis ajoute-la aux secrets Supabase."},503);
-  const maxPages = Math.max(1,Math.min(25,Number(payload?.maxPages)||5));
-  const limit = 100;
+  if (!apiKey) return json({source:"Jobven",configured:false,message:"En attente de la clé JOBVEN_API_KEY dans les secrets Supabase."});
+  const maxPages = 10;
   const all:any[]=[];
   let cursor:string|null=null, pages=0, totalAvailable:number|null=null;
+  const {data:latestJob,error:latestError}=await supabaseAdmin.from("jobs")
+    .select("source_updated_at").eq("source_name","Jobven").not("source_updated_at","is",null)
+    .order("source_updated_at",{ascending:false}).limit(1).maybeSingle();
+  if(latestError)return json({error:"Impossible de lire le dernier point de synchronisation Jobven.",detail:latestError.message},500);
+  const listedAfter=latestJob?.source_updated_at?Math.floor(new Date(latestJob.source_updated_at).getTime()/1000):null;
+  let budget=1,pageSize=25;
   for(let page=0;page<maxPages;page++){
     const url=new URL("https://api.jobven.com/v1/public/jobs");
     url.searchParams.set("country","FR");
     url.searchParams.set("status","active");
     url.searchParams.set("sortBy","listedAt");
-    url.searchParams.set("order","DESC");
+    url.searchParams.set("order","ASC");
     url.searchParams.set("descriptionFormat","plain");
-    url.searchParams.set("limit",String(limit));
-    if(page===0)url.searchParams.set("includeTotal","true");
+    if(listedAfter!==null)url.searchParams.set("listedAfter",String(listedAfter));
+    const remainingBudget=Math.max(1,budget-all.length);
+    const requestedLimit=page===0?1:Math.min(pageSize,remainingBudget);
+    url.searchParams.set("limit",String(requestedLimit));
     if(cursor)url.searchParams.set("cursor",cursor);
     const response=await fetch(url,{headers:{"X-API-Key":apiKey,Accept:"application/json"},signal:AbortSignal.timeout(25000)});
-    if(response.status===429)return json({error:"Quota Jobven atteint.",pages,received:all.length,retryAfter:response.headers.get("retry-after")},429);
+    if(response.status===429)return json({error:"Quota Jobven atteint. La synchronisation reprendra après le renouvellement du quota.",pages,received:all.length,retryAfter:response.headers.get("retry-after")},429);
     if(!response.ok)return json({error:"Jobven a refusé la requête.",status:response.status,detail:(await response.text()).slice(0,500)},502);
     const result=await response.json();
     if(!Array.isArray(result.data))return json({error:"Réponse Jobven inattendue."},502);
     all.push(...result.data);
-    totalAvailable=typeof result.meta?.total==="number"?result.meta.total:totalAvailable;
     pages++;
     cursor=result.meta?.nextCursor||null;
-    if(!cursor || result.meta?.hasMore===false)break;
+    if(page===0){
+      const monthlyLimit=Number(response.headers.get("x-ratelimit-limit"))||300;
+      const remaining=Number(response.headers.get("x-ratelimit-remaining"))||0;
+      const resetAt=Number(response.headers.get("x-ratelimit-reset"))||Math.floor(Date.now()/1000)+30*86400;
+      const runsRemaining=Math.max(1,Math.ceil((resetAt*1000-Date.now())/(6*60*60*1000)));
+      pageSize=monthlyLimit<=2500?25:monthlyLimit<=10000?50:100;
+      budget=Math.max(1,Math.min(pageSize*(maxPages-1)+1,Math.floor((remaining+1)/runsRemaining)));
+    }
+    if(!cursor||result.meta?.hasMore===false||all.length>=budget)break;
   }
   const unique=new Map<string,any>();
   for(const job of all){if(job?.id)unique.set(String(job.id),job);}
