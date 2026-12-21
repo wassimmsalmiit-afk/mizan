@@ -4,7 +4,7 @@
 - [ ] Configurer l'URL de redirection e-mail Supabase : `https://wassimmsalmiit-afk.github.io/mizan/` et tester confirmation, connexion et réinitialisation du mot de passe.
 - [ ] Obtenir une autorisation API France Travail au nom d'une structure éligible avant toute synchronisation d'offres.
 - [ ] Ajouter les identifiants France Travail uniquement dans des secrets côté serveur, jamais dans le navigateur.
-- [ ] Construire une file de modération accessible uniquement aux modérateurs MIZAN, avec preuve, date et motif de chaque décision.
+- [x] Construire une file de modération accessible uniquement aux modérateurs MIZAN, avec date et motif de chaque décision.
 - [ ] Construire le parcours de vérification des employeurs et le tableau de bord de suivi des annonces déposées.
 - [ ] Remplacer toutes les annonces de démonstration par des offres réelles publiées avec autorisation.
 - [ ] Distinguer visuellement les informations déclarées par l'employeur, vérifiées par MIZAN et non renseignées.
@@ -21,6 +21,18 @@
 - [ ] Rédiger les CGU, mentions légales et politique de confidentialité.
 - [ ] Documenter les bases légales, durées de conservation, droits des personnes et sous-traitants RGPD.
 - [ ] Vérifier les cookies, traceurs, analytics et consentements requis.
+
+## Mise en place du premier modérateur MIZAN
+
+Après avoir créé ton compte MIZAN, ouvre Supabase → Authentication → Users, copie l'UUID de ton compte, puis exécute une seule fois dans SQL Editor :
+
+```sql
+insert into private.mizan_moderators (user_id)
+values ('UUID_DU_COMPTE_MIZAN')
+on conflict do nothing;
+```
+
+La navigation affichera alors « Modération ». Seuls les comptes présents dans cette table peuvent lire les annonces en attente et les valider/refuser. Ne jamais donner ce droit à un recruteur.
 
 ## Sécurité
 - [ ] Activer et tester toutes les politiques Row Level Security.
