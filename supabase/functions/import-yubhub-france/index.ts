@@ -179,7 +179,7 @@ const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
 
   const rows = payload.jobs.map(mapJob).filter(Boolean);
   if (!rows.length) {
-    return json({ source: "YubHub", received: payload.jobs.length, prepared: 0, inserted: 0, message: "Aucune annonce exploitable dans le flux France." });
+    return json({ source: "YubHub", received: countryFeed.jobs.length, prepared: 0, inserted: 0, message: "Aucune annonce exploitable dans le flux France." });
   }
 
   const { data: inserted, error } = await ctx.supabaseAdmin
