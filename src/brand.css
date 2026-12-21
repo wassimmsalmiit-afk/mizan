@@ -186,3 +186,10 @@
 
 .zone-pos-5{left:18%;top:50%}.zone-pos-6{right:18%;top:50%}.zone-pos-7{left:50%;bottom:5%;transform:translateX(-50%)}.zone-pos-7:hover{transform:translateX(-50%) translateY(-3px)}
 @media(max-width:600px){.zone-pos-5{left:1%;top:50%}.zone-pos-6{right:1%;top:50%}.zone-pos-7{left:50%;bottom:3%}}
+
+.job-ai-link{display:block;margin-top:8px;padding:7px 9px;border:1px solid #e4e9e1;border-radius:7px;background:#f8faf6;color:#45644b;font-size:8px;font-weight:800;white-space:nowrap;cursor:pointer}
+.job-ai-link:hover{border-color:#b9c9b8;background:#edf3eb}
+.external-search-link{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid #e6e9e2;border-radius:20px;background:#fff;color:#6b786c;font-size:8px;font-weight:700;text-decoration:none}
+.external-search-link:hover{border-color:#c9d4c7;color:#315d45}
+.moderation-import-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}
+@media(max-width:700px){.moderation-import-actions{justify-content:flex-start}.job-ai-link{font-size:7px;padding:6px 7px}}
