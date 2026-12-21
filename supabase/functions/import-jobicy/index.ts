@@ -49,12 +49,12 @@ function reviewFlags(job: any): string[] {
     flags.push("BLOCAGE CHARTE — banque conventionnelle, prêt/crédit à intérêts ou riba détecté");
   }
   const hardChecks: Array<[string, RegExp]> = [
-    ["alcool", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery)\b|alcool|biere|vin|spiritueux/],
-    ["tabac / nicotine", /\b(tobacco|cigarette|vape|vaping|nicotine)\b|tabac|vapoteuse/],
+    ["alcool", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery)\b|\\b(alcool|biere|vin|spiritueux)\\b/],
+    ["tabac / nicotine", /\b(tobacco|cigarette|vape|vaping|nicotine)\b|\\b(tabac|vapoteuse)\\b/],
     ["jeux d'argent", /\b(casino|gambling|betting|sportsbook|wager|lottery)\b|pari[s]? sportifs|jeux d'argent/],
-    ["armement", /\b(weapon|firearm|ammunition|arms manufacturer|military weapons)\b|armement|armes|munitions/],
-    ["porc", /\b(pork|bacon|ham|pork products)\b|porc/],
-    ["contenu adulte", /\b(porn|pornography|adult content|escort service)\b|pornographie|contenu adulte/],
+    ["armement", /\b(weapon|firearm|ammunition|arms manufacturer|military weapons)\b|\\b(armement|armes|munitions)\\b/],
+    ["porc", /\b(pork|bacon|ham|pork products)\b|\\b(porc)\\b/],
+    ["contenu adulte", /\b(porn|pornography|adult content|escort service)\b|\\b(pornographie|contenu adulte)\\b/],
   ];
   for (const [label, pattern] of hardChecks) {
     if (pattern.test(companyAndSector) || pattern.test(allText)) {
