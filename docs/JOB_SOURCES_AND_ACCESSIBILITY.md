@@ -28,7 +28,7 @@ Ne pas contourner les protections techniques, les connexions, les CAPTCHA, les l
 
 ## Repères d'activité / halal
 
-Le filtre est personnel et fondé sur les critères que la personne choisit. MIZAN ne certifie pas qu'un poste est halal et ne déduit jamais la religion d'un candidat. Le secteur de l'entreprise ne suffit pas : il faut afficher l'activité réelle, les missions, les produits/services concernés et, si possible, la part d'activité concernée. Les informations inconnues sont affichées « À vérifier », jamais comme une garantie.
+La charte halal est une règle de base de MIZAN, pas un simple filtre facultatif : les activités clairement incompatibles sont exclues pour tous les utilisateurs. Les annonces dont l'activité, les produits/services ou les missions sont ambigus restent en attente d'une revue humaine. Le secteur seul ne suffit pas ; il faut examiner l'activité réelle, les missions et les produits/services concernés. Les informations inconnues sont affichées « À vérifier » et ne doivent pas être publiées comme des offres admissibles.
 
 Les employeurs ne peuvent pas utiliser les préférences d'activité pour discriminer les candidats. Les préférences sont privées et servent uniquement à personnaliser les résultats visibles par le candidat.
 
