@@ -67,6 +67,29 @@ function modal(){if(!state.modal)return '';if(state.modal==='auth')return '<div 
  '</section></div>';
 }if(state.modal==='idea')return '<div class="modal-backdrop" data-close><section class="modal-card idea-modal" role="dialog" aria-modal="true"><button class="modal-close" data-action="close">×</button><span class="eyebrow">MIZAN IDEA LAB · PISTE GÉNÉRÉE</span><h2>Un service de présence numérique pour petits commerces.</h2><p class="idea-lead">Aidez quelques commerces indépendants à mettre à jour leurs horaires, photos et informations pratiques.</p><div class="idea-steps"><div><b>01 · Observer</b><span>Repérez 10 commerces avec des informations en ligne incomplètes.</span></div><div><b>02 · Tester</b><span>Proposez un mini-diagnostic à 3 commerçants.</span></div><div><b>03 · Mesurer</b><span>Vérifiez si le service leur fait gagner du temps et s’ils paieraient.</span></div><div><b>04 · Décider</b><span>Ne dépensez rien d’important avant d’avoir des retours concrets.</span></div></div><div class="idea-warning">Suggestion créative, pas une preuve de demande ni une promesse de revenu.</div><button class="button button-dark full-width" data-action="close">J’ai compris</button></section></div>';if(state.modal==='fit')return '<div class="modal-backdrop" data-close><section class="modal-card idea-modal" role="dialog" aria-modal="true"><button class="modal-close" data-action="close">×</button><span class="eyebrow">MIZAN FIT · TRANSPARENCE</span><h2>Un repère explicable, jamais un verdict.</h2><p class="idea-lead">MIZAN Fit compare les informations vérifiables d’une annonce avec les préférences choisies par le candidat, y compris les secteurs qu’il souhaite masquer.</p><div class="idea-steps"><div><b>Conditions</b><span>Horaires, contrat, télétravail et équipements publiés.</span></div><div><b>Trajet</b><span>Distance estimée et accessibilité.</span></div><div><b>Transparence</b><span>Informations manquantes signalées comme « à vérifier ».</span></div><div><b>Contrôle candidat</b><span>Les priorités sont définies par la personne.</span></div></div><div class="idea-warning">MIZAN exclut les activités incompatibles avec sa charte. Les préférences personnelles peuvent affiner les résultats, mais ne permettent jamais de réafficher une activité exclue. Aucune information religieuse n’est demandée aux candidats.</div><button class="button button-dark full-width" data-action="close">Compris</button></section></div>';if(state.modal==='filters')return '<div class="modal-backdrop" data-close><section class="modal-card filters-modal" role="dialog" aria-modal="true"><button class="modal-close" data-action="close">×</button><span class="eyebrow">VOTRE RECHERCHE</span><h2>Affiner les opportunités</h2><label class="field">Contrat<select id="modal-contract">'+['Tous les contrats','CDI','CDD','Alternance','Intérim','Stage','Temps partiel','Freelance','Autre'].map(c=>'<option '+(state.contract===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label><label class="field">Activité de l’entreprise<select id="modal-sector">'+['Tous les secteurs','Commerce','Conseil et services','Énergie','Finance conventionnelle à intérêt','Industrie','Logistique','Communication et numérique','Santé','Autre / à préciser'].map(c=>'<option '+(state.sector===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label><div class="activity-filter-box"><strong>Charte MIZAN · activités exclues</strong><p>Ces activités ne sont pas proposées sur MIZAN. Ce blocage s’applique à toutes les recherches ; vos autres préférences restent personnalisables. Chaque annonce doit aussi être examinée selon ses missions réelles.</p><ul>'+ACTIVITY_OPTIONS.map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul></div><label class="field">Rayon<select id="modal-radius">'+[5,10,20,50].map(n=>'<option value="'+n+'" '+(state.radius===n?'selected':'')+'>'+n+' km</option>').join('')+'</select></label><div class="modal-actions"><button class="button button-light" data-action="close">Annuler</button><button class="button button-dark" data-action="apply-filters">Appliquer</button></div></section></div>';return ''}
 
+async function autoImportSources(){
+  const now=Date.now();
+  const due=(key,interval)=>now-Number(localStorage.getItem(key)||0)>interval;
+  const tasks=[];
+  if(due('mizan-yubhub-last-sync',12*60*60*1000)){
+    localStorage.setItem('mizan-yubhub-last-sync',String(now));
+    tasks.push(supabase.functions.invoke('import-yubhub-france').then(({error,data})=>{
+      if(error) throw error;
+      return data;
+    }).catch(error=>{localStorage.removeItem('mizan-yubhub-last-sync');console.warn('Import YubHub:',error.message||error)}));
+  }
+  if(due('mizan-jobicy-last-sync',60*60*1000)){
+    localStorage.setItem('mizan-jobicy-last-sync',String(now));
+    tasks.push(supabase.functions.invoke('import-jobicy').then(({error,data})=>{
+      if(error) throw error;
+      return data;
+    }).catch(error=>{localStorage.removeItem('mizan-jobicy-last-sync');console.warn('Import Jobicy:',error.message||error)}));
+  }
+  if(!tasks.length)return;
+  await Promise.all(tasks);
+  await loadRemoteJobs();
+  render();
+}
 async function initAuth(){
   const {data,error}=await supabase.auth.getSession();
   if(error) console.warn('MIZAN auth:',error.message);
@@ -74,6 +97,7 @@ async function initAuth(){
   if(state.user){await loadProfile();await checkModerator()}
   await loadRemoteJobs();
   render();
+  if(state.user && state.isModerator) autoImportSources();
   supabase.auth.onAuthStateChange((_event,session)=>{
     state.user=session?.user||null;
     if(state.user){Promise.all([loadProfile(),checkModerator()]).then(()=>render())}
