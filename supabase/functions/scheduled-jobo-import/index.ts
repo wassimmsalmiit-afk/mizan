@@ -174,7 +174,7 @@ Deno.serve(async(req:Request)=>{
   let cursor:string|null=syncState.cursor||null;
   let pages=0,received=0,inserted=0,approved=0,rejected=0,pendingReview=0;
   let hasMore=false;
-  for(let page=0;page<5;page++){
+  for(let page=0;page<2;page++){
    const body:any={locations:[{country:"France"}],batch_size:1000,description_format:"markdown"};
    if(cursor)body.cursor=cursor;
    if(!backfill&&lastRun)body.updated_after=lastRun;
