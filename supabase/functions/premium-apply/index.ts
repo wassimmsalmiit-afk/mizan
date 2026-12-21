@@ -19,7 +19,8 @@ Deno.serve(async(req:Request)=>{
  let body:any;try{body=await req.json()}catch{return json({error:"Requête invalide."},400)}
  const ids=Array.isArray(body.jobIds)?[...new Set(body.jobIds.map((x:any)=>String(x)))].slice(0,8):[];
  if(!ids.length)return json({error:"Sélectionnez au moins une offre."},400);
- if(body.consent!==true)return json({error:"Le consentement à l’envoi des candidatures est requis."},400);\n const cv=body.cv||{};
+ if(body.consent!==true)return json({error:"Le consentement à l’envoi des candidatures est requis."},400);
+ const cv=body.cv||{};
  const cvText=["Nom : "+String(cv.name||"").slice(0,120),"Profil : "+String(cv.role||"").slice(0,180),"Présentation : "+String(cv.summary||"").slice(0,1500),"Expériences : "+String(cv.experience||"").slice(0,3500),"Formation : "+String(cv.education||"").slice(0,1800),"Compétences : "+String(cv.skills||"").slice(0,1200)].join("\n");
  const {data:jobs,error:jobsError}=await supabase.from("jobs").select("id,title,description,source_url,company_name,city").in("id",ids).eq("status","active").eq("charter_status","approved");
  if(jobsError)return json({error:"Impossible de charger les offres sélectionnées."},400);
