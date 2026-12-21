@@ -31,8 +31,8 @@ function reviewFlags(job: any): string[] {
   const companyKey = clean(job.company || job.companyName || job.hiringOrganization?.name);
   const titleKey = clean(job.title || job.jobTitle);
   const isEmployerPageTitle = companyKey && titleKey.includes(companyKey)
-    && /\\b(benefits|about us|company overview|life at|careers page|our culture)\\b/.test(titleKey)
-    && !/\\b(specialist|manager|analyst|officer|director|assistant|lead|coordinator|partner|advisor|consultant|engineer)\\b/.test(titleKey);
+    && /\b(benefits|about us|company overview|life at|careers page|our culture)\b/.test(titleKey)
+    && !/\b(specialist|manager|analyst|officer|director|assistant|lead|coordinator|partner|advisor|consultant|engineer)\b/.test(titleKey);
   if (isEmployerPageTitle) flags.push("Titre à vérifier — page de présentation employeur, pas un intitulé de poste clair");
   const explicitBankOrRiba = /\b(bank|banking|banque|riba)\b|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance|pret[s]? a interet[s]?|credit[s]? a interet[s]?|consumer lending|mortgage lending|loan provider|\blender\b/;
   const knownConventionalBanks = /\b(barclays|hsbc|jpmorgan|deutsche bank|santander|bnpparibas|bnp paribas|societe generale|credit agricole|natwest|lloyds|citigroup|bank of america|wells fargo)\b/;
@@ -41,7 +41,7 @@ function reviewFlags(job: any): string[] {
     flags.push("BLOCAGE CHARTE — banque conventionnelle, prêt/crédit à intérêts ou riba détecté");
   }
   const hardChecks: Array<[string, RegExp]> = [
-    ["alcool", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery)\b|\b(alcool|biere|vin|spiritueux)\b/],
+    ["alcool", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery|diageo|pernod ricard|heineken|carlsberg|ab inbev|bacardi|brown forman|constellation brands|campari|castel|moet hennessy)\b|\b(alcool|biere|vin|spiritueux)\b/],
     ["tabac / nicotine", /\b(tobacco|cigarette|vape|vaping|nicotine)\b|\b(tabac|vapoteuse)\b/],
     ["jeux d'argent", /\b(igaming|casino|gambling|betting|sportsbook|wager|lottery)\b|online gambling|online casino|gambling domain|pari[s]? sportifs|jeux d'argent/],
     ["armement", /\b(weapon|firearm|ammunition|arms manufacturer|military weapons)\b|\b(armement|armes|munitions)\b/],
@@ -55,8 +55,8 @@ function reviewFlags(job: any): string[] {
   }
 
   const checks: Array<[string, RegExp]> = [
-    ["Finance / fintech à examiner", /\b(finance|financial|fintech|credit|credit|assurance)\b/],
-    ["Alcool à examiner", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery|beverages|boissons|alcool|biere|vin|spiritueux)\b/],
+    ["Finance / fintech à examiner", /\b(finance|financial|fintech|credit|assurance|bank|banking|loan|lending|investment|crypto|cryptocurrency|payment processor|payments)\b|\b(visa|mastercard|paypal|stripe|mollie|airwallex|tide|bunq|gocardless|wise|revolut|klarna|adyen|worldpay|american express)\b/],
+    ["Alcool à examiner", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery|diageo|pernod ricard|heineken|carlsberg|ab inbev|bacardi|brown forman|constellation brands|campari|castel|moet hennessy|alcool|biere|vin|spiritueux)\b/],
     ["Tabac / vapotage à examiner", /\b(tobacco|cigarette|vape|vaping|nicotine|tabac|vapoteuse)\b/],
     ["Jeux d'argent à examiner", /\b(casino|gambling|betting|sportsbook|wager|pari|paris sportifs|jeux d'argent)\b/],
     ["Armement / défense à examiner", /\b(weapon|firearm|ammunition|arms manufacturer|military weapons|defen[cs]e|armement|armes|munitions)\b/],
@@ -70,9 +70,11 @@ function reviewFlags(job: any): string[] {
     job.industry, job.occupationalCategory, job.category,
   ].filter(Boolean).join(" "));
   for (const [label, pattern] of checks) {
-    const haystack = label.startsWith("Finance") || label.startsWith("Armement")
-      ? companyAndTitle
-      : companyAndSector + " " + allText;
+    const haystack = label.startsWith("Finance")
+      ? clean([job.jobTitle, job.title, job.companyName || job.company || job.hiringOrganization?.name].filter(Boolean).join(" "))
+      : label.startsWith("Armement")
+        ? companyAndTitle
+        : companyAndSector + " " + allText;
     if (pattern.test(haystack) && !flags.includes(label)) flags.push(label);
   }
   return flags;
@@ -259,8 +261,13 @@ const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
     const outcomes = await Promise.all(batch.map(async (item: any) => {
       const row = bySource.get(item.source_id);
       if (!row) return { status: "skipped" };
+      const { error: flagsUpdateError } = await ctx.supabaseAdmin.from("jobs")
+        .update({ moderation_flags: row.moderation_flags })
+        .eq("id", item.id);
+      if (flagsUpdateError) return { status: "error", message: flagsUpdateError.message };
       const blocked = row.moderation_flags.some((flag: string) => flag.startsWith("BLOCAGE CHARTE"));
-      if (!blocked && row.moderation_flags.length > 0) return { status: "pending" };
+      const qualityReview = row.moderation_flags.some((flag: string) => flag.includes("page de présentation employeur"));
+      if (qualityReview && !blocked) return { status: "pending" };
       const decision = blocked ? "rejected" : "approved";
       const note = blocked
         ? "Refus automatique : activité explicitement exclue détectée dans les métadonnées YubHub. Contrôle automatisé MIZAN, contestable auprès de la modération."
