@@ -11,7 +11,8 @@ function getList(p:any):any[]{if(Array.isArray(p?.jobs))return p.jobs;if(Array.i
 function termsFor(query:string):string[]{
  const q=clean(query);
  const groups:Array<[RegExp,string[]]>=[
-  [/informatique|informaticien|\bit\b|systeme|reseau|cybersecurite/,["technicien informatique","support informatique","développeur informatique","administrateur systèmes","technicien réseau"]],
+  [/technicien support|support informatique|helpdesk|help desk|support utilisateur|support utilisateurs|technicien de proximite|technicien informatique/,["technicien support informatique","technicien helpdesk","technicien de proximité","support utilisateurs","technicien support N1","technicien support N2"]],
+  [/informatique|informaticien|\bit\b|systeme|reseau|cybersecurite/,["technicien support informatique","support informatique","technicien helpdesk","technicien de proximité","développeur informatique","administrateur systèmes","technicien réseau"]],
   [/developpeur|developer|software|ingenieur logiciel|web|full.?stack/,["développeur web","software developer","ingénieur logiciel","développeur full stack","développeur mobile"]],
   [/cyber|securite informatique|soc analyst|pentest/,["cybersécurité","analyste SOC","technicien sécurité informatique","ingénieur cybersécurité","pentester"]],
   [/systeme|reseau|administrateur/,["administrateur systèmes","technicien réseau","ingénieur réseau","support IT","helpdesk"]],
@@ -21,7 +22,7 @@ function termsFor(query:string):string[]{
   [/comptable|comptabilite|paie/,["assistant comptable","gestionnaire paie","comptable général","aide comptable","contrôleur de gestion"]],
   [/commercial|vente|vendeur/,["commercial B2B","conseiller clientèle","business developer","vendeur","chargé de clientèle"]],
   [/marketing|communication/,["chargé marketing","community manager","chargé de communication","SEO","marketing digital"]],
-  [/nettoyage|menage|proprete|entretien/,["cleaner","janitor","cleaning operative","housekeeper","agent de nettoyage"]],
+  [/femme de menage|aide menagere|employe de menage|agent de proprete|nettoyage bureaux|nettoyage|menage|proprete|entretien/,["femme de ménage","aide ménagère","employé de ménage","agent de propreté","agent d'entretien","nettoyage de bureaux","cleaner","janitor","cleaning operative","housekeeper","agent de nettoyage"]],
   [/livraison|livreur|chauffeur|coursier/,["delivery driver","courier","truck driver","chauffeur livreur","van driver"]],
   [/restauration|cuisine|cuisinier|serveur/,["kitchen assistant","cook","waiter","restaurant crew","plongeur"]],
   [/batiment|chantier|ouvrier|macon|electricien|plombier/,["construction worker","labourer","electrician","plumber","mason"]],
