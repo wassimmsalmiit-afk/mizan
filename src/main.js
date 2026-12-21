@@ -280,9 +280,10 @@ function startAiApplication(jobId){
  const job=state.jobs.find(x=>String(x.id)===String(jobId))||state.liveSearchJobs.find(x=>String(x.id)===String(jobId));if(!job)return;
  state.aiTargetJobId=String(job.id);state.aiTargetJobTitle=job.title;state.aiJobDescription=job.description||'';
  const savedVersion=state.cvVersions[String(job.id)];state.cvCurrentVersionId=savedVersion?String(job.id):'';state.cv=savedVersion?{...savedVersion.cvData}:{...state.cvBase};state.aiCoverLetter=savedVersion?.coverLetter||'';
+ state.page='cv';
  if(!state.user){state.modal='auth';render();toast('Connectez-vous pour accéder au CV IA.');return}
  if(!premiumIsActive()){state.modal='premium-gate';render();return}
- state.page='cv';state.modal='';render();window.scrollTo({top:0,behavior:'smooth'});
+ state.modal='';render();window.scrollTo({top:0,behavior:'smooth'});
 }
 async function generateCvWithAI(){
  if(!state.user){state.modal='auth';render();toast('Connectez-vous pour utiliser le créateur IA.');return}
