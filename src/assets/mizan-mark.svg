@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+<title id="title">MIZAN — équilibre et opportunités</title>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#173f31"/><stop offset="1" stop-color="#285d45"/></linearGradient></defs>
+<rect x="3" y="3" width="122" height="122" rx="34" fill="url(#g)"/>
+<path d="M64 15 75 26 91 26 91 42 102 53 91 64 91 80 75 80 64 91 53 80 37 80 37 64 26 53 37 42 37 26 53 26Z" fill="none" stroke="#d7bb78" stroke-width="2.5" opacity=".72"/>
+<path d="M64 34V85M39 47H89M48 47 39 68H57L48 47Zm32 0L71 68H89L80 47Z" fill="none" stroke="#f7f4e9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M54 88H74" stroke="#d7bb78" stroke-width="4" stroke-linecap="round"/>
+</svg>
