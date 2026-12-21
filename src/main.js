@@ -326,8 +326,7 @@ function bind(){
  const form=document.querySelector('#employer-form');if(form)form.addEventListener('submit',submitJob);const authForm=document.querySelector('#auth-form');if(authForm)authForm.addEventListener('submit',handleAuth);document.querySelectorAll('[data-review]').forEach(x=>x.addEventListener('click',()=>reviewJob(x.dataset.jobId,x.dataset.review)));const cvUpload=document.querySelector('#cv-upload');if(cvUpload)cvUpload.addEventListener('change',uploadCV);
  const aiTarget=document.querySelector('#ai-target-job');if(aiTarget)aiTarget.addEventListener('input',e=>state.aiTargetJobTitle=e.target.value);
  const aiDescription=document.querySelector('#ai-job-description');if(aiDescription)aiDescription.addEventListener('input',e=>state.aiJobDescription=e.target.value);
- const mapForm=document.querySelector('#map-location-form');if(mapForm)mapForm.addEventListener('submit',e=>{e.preventDefault();const q=document.querySelector('#map-location-input')?.value.trim();if(q){state.mapLocation=q;centerStreetMap(q)}});
- const consent=document.querySelector('#campaign-consent');if(consent)consent.addEventListener('change',()=>{state.campaignConsent=consent.checked;render()});
+ document.querySelectorAll('[data-radar-zone]').forEach(x=>x.addEventListener('click',()=>{state.query=x.dataset.radarZone;render();document.querySelector('#opportunities')?.scrollIntoView({behavior:'smooth',block:'start'})})); const consent=document.querySelector('#campaign-consent');if(consent)consent.addEventListener('change',()=>{state.campaignConsent=consent.checked;render()});
 }
 function bindJobs(){document.querySelectorAll('[data-detail]').forEach(x=>x.addEventListener('click',()=>{state.detail=x.dataset.detail;state.modal='detail';render()}));document.querySelectorAll('[data-save]').forEach(x=>x.addEventListener('click',()=>toggleSavedJob(x.dataset.save)))}
 function generateBusinessIdeas(){
