@@ -1,6 +1,7 @@
 # MIZAN — checklist avant ouverture publique
 
 ## Produit et données
+- [ ] Premier modérateur : dans Supabase SQL Editor, exécuter `insert into private.mizan_moderators (user_id) select id from auth.users where email = 'TON_EMAIL_MIZAN' on conflict do nothing;` après création du compte MIZAN. Cette méthode évite de rechercher l'UUID manuellement.
 - [ ] Configurer l'URL de redirection e-mail Supabase : `https://wassimmsalmiit-afk.github.io/mizan/` et tester confirmation, connexion et réinitialisation du mot de passe.
 - [ ] Obtenir une autorisation API France Travail au nom d'une structure éligible avant toute synchronisation d'offres.
 - [x] Déployer un import manuel Jobicy (offres à distance accessibles en France), limité à la file privée de modération et avec attribution de la source.
