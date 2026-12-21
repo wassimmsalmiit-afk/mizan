@@ -44,13 +44,13 @@ function reviewFlags(job: any): string[] {
   ].filter(Boolean).join(" "));
 
   const flags: string[] = [];
-  const explicitBankOrRiba = /\b(bank|banking|banque|riba)\b|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance|pr[eê]t[s]? [aà] int[eé]r[eê]t[s]?|cr[eé]dit[s]? [aà] int[eé]r[eê]t[s]?|consumer lending|mortgage lending|loan provider|\blender\b/;
+  const explicitBankOrRiba = /\b(bank|banking|banque|riba)\b|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance|pret[s]? a interet[s]?|credit[s]? a interet[s]?|consumer lending|mortgage lending|loan provider|\blender\b/;
   if (explicitBankOrRiba.test(companyAndSector) || explicitBankOrRiba.test(allText)) {
     flags.push("BLOCAGE CHARTE — banque conventionnelle, prêt/crédit à intérêts ou riba détecté");
   }
   const checks: Array<[string, RegExp]> = [
-    ["Finance / fintech à examiner", /\b(finance|financial|fintech|credit|cr[eé]dit|assurance)\b/],
-    ["Alcool à examiner", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery|beverages|boissons|alcool|bi[eè]re|vin|spiritueux)\b/],
+    ["Finance / fintech à examiner", /\b(finance|financial|fintech|credit|credit|assurance)\b/],
+    ["Alcool à examiner", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery|beverages|boissons|alcool|biere|vin|spiritueux)\b/],
     ["Tabac / vapotage à examiner", /\b(tobacco|cigarette|vape|vaping|nicotine|tabac|vapoteuse)\b/],
     ["Jeux d'argent à examiner", /\b(casino|gambling|betting|sportsbook|wager|pari|paris sportifs|jeux d'argent)\b/],
     ["Armement / défense à examiner", /\b(weapon|firearm|ammunition|arms manufacturer|military weapons|defen[cs]e|armement|armes|munitions)\b/],
