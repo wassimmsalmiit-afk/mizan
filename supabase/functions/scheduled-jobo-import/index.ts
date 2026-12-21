@@ -129,7 +129,7 @@ async function closeExpiredJobs(apiKey:string,state:any,runStartedAt:string){
  url.searchParams.set("expired_since",expiredSince);
  url.searchParams.set("batch_size","10000");
  if(state.expired_cursor)url.searchParams.set("cursor",state.expired_cursor);
- const response=await fetch(url,{headers:{"X-Api-Key":apiKey,Accept:"application/json"},signal:AbortSignal.timeout(25000)});
+ const response=await fetch(url,{headers:{"X-Api-Key":apiKey,Accept:"application/json"},signal:AbortSignal.timeout(30000)});
  if(!response.ok)return {error:"Expired jobs endpoint",status:response.status,detail:(await response.text()).slice(0,300)};
  const result=await response.json();
  const ids=Array.isArray(result.job_ids)?result.job_ids.map((id:string)=>"jobo:"+id):[];
@@ -141,9 +141,11 @@ async function closeExpiredJobs(apiKey:string,state:any,runStartedAt:string){
  }
  const hasMore=Boolean(result.has_more);
  const nextCursor=result.next_cursor||null;
+ if(hasMore&&!nextCursor)return {error:"Curseur manquant pour poursuivre le nettoyage des offres expirées."};
+ if(!hasMore&&!result.synced_through)return {error:"Checkpoint synced_through absent de la réponse Jobo."};
  const patch=hasMore
   ?{expired_cursor:nextCursor,last_expired_sync_at:expiredSince,updated_at:new Date().toISOString()}
-  :{expired_cursor:null,last_expired_sync_at:runStartedAt,updated_at:new Date().toISOString()};
+  :{expired_cursor:null,last_expired_sync_at:result.synced_through,updated_at:new Date().toISOString()};
  const {error:updateError}=await supabaseAdmin.from("mizan_source_sync_state").update(patch).eq("source_name","Jobo");
  if(updateError)return {error:"État de synchronisation des expirations impossible à enregistrer",detail:updateError.message};
  return {closed,hasMore};
@@ -175,9 +177,8 @@ Deno.serve(async(req:Request)=>{
   let pages=0,received=0,inserted=0,approved=0,rejected=0,pendingReview=0;
   let hasMore=false;
   for(let page=0;page<1;page++){
-   const body:any={locations:[{country:"France"}],batch_size:1000,description_format:"markdown"};
-   if(cursor)body.cursor=cursor;
-   if(!backfill&&lastRun)body.updated_after=lastRun;
+   const body:any=cursor?{cursor}:{locations:[{country:"France"}],batch_size:1000,description_format:"markdown",stable_scan:true};
+   if(!cursor&&!backfill&&lastRun)body.updated_after=lastRun;
    const response=await fetch("https://connect.jobo.world/api/jobs/feed",{
     method:"POST",headers:{"X-Api-Key":apiKey,"Content-Type":"application/json",Accept:"application/json"},
     body:JSON.stringify(body),signal:AbortSignal.timeout(120000)
