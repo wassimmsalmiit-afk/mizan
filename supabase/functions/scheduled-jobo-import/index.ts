@@ -177,7 +177,7 @@ Deno.serve(async(req:Request)=>{
   let pages=0,received=0,inserted=0,approved=0,rejected=0,pendingReview=0;
   let hasMore=false;
   for(let page=0;page<1;page++){
-   const body:any=cursor?{cursor}:{locations:[{country:"France"}],batch_size:1000,description_format:"markdown",stable_scan:true};
+   const body:any=cursor?{cursor}:{locations:[{country:"France"}],batch_size:500,description_format:"markdown",stable_scan:true};
    if(!cursor&&!backfill&&lastRun)body.updated_after=lastRun;
    const response=await fetch("https://connect.jobo.world/api/jobs/feed",{
     method:"POST",headers:{"X-Api-Key":apiKey,"Content-Type":"application/json",Accept:"application/json"},
