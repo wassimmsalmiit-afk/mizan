@@ -1,8 +1,10 @@
 # MIZAN — Emploi, projets et opportunités
 
-MIZAN rassemble trois espaces complémentaires : **Job Radar**, **CV Studio** et **Business Radar**, avec un espace recruteur de démonstration.
+**Inspiré par des valeurs musulmanes. Ouvert à toutes et tous.**
 
-## Lancer le projet
+MIZAN rassemble Job Radar, CV Studio, Business Radar et un espace recruteur. Le produit est pensé autour de l'intégrité, du respect, de la transparence et de l'entraide, sans demander la religion des candidats ni discriminer les personnes qui postulent.
+
+## Démarrer en local
 
 Prérequis : Node.js 20 ou supérieur.
 
@@ -11,49 +13,48 @@ npm install
 npm run dev
 ```
 
-Scripts disponibles : `npm run dev`, `npm run build`, `npm run preview`.
+Scripts : `npm run dev`, `npm run build`, `npm run preview`.
 
-## Fonctionnalités du prototype
+## Fonctionnalités actuelles du prototype
 
-### Job Radar
-- Recherche par métier, entreprise ou ville.
-- Filtres rapides : télétravail, débutant accepté et informations de tenue renseignées.
-- Rayon de recherche, carte illustrative et aperçu détaillé des offres.
-- Favoris et simulations de candidature.
-- **MIZAN Fit** : approche de comparaison explicable fondée sur des critères factuels (conditions, trajet, informations manquantes). Aucun profil religieux ou donnée sensible n'est demandé.
-
-### CV Studio
-- Formulaire de CV avec aperçu en direct.
-- Export via la fonction d'impression du navigateur (choisir « Enregistrer au format PDF »).
-
-### Business Radar
-- Pistes d'activités à explorer.
-- Méthode de test en petites étapes, avant tout investissement.
-- Idées illustratives, non fondées sur une étude de marché temps réel.
-
-### Espace recruteur
-- Formulaire pour créer une annonce locale de démonstration, visible dans Job Radar.
+- **Job Radar** : recherche, filtres, rayon, carte illustrative, détails, favoris et candidatures simulées.
+- **Repères d'activité** : secteur déclaré de l'entreprise pour aider chacun à examiner le type d'activité.
+- **Transparence vestimentaire** : informations publiées par l'employeur sur la tenue et les équipements, notamment utiles aux personnes portant le hijab.
+- **MIZAN Fit** : approche explicable fondée sur des critères factuels, pas un score religieux ni un classement des personnes.
+- **CV Studio** : édition avec aperçu et impression / export PDF.
+- **Business Radar** : pistes exploratoires et plan de test à petite échelle.
+- **Espace recruteur** : création locale d'annonces de démonstration et engagement de publication objective.
+- **Notre approche** : présentation des valeurs musulmanes, ouverture à tous et FAQ sur l'inclusion.
 
 ## Prévisualisation
 
-Un workflow GitHub Actions construit et publie automatiquement le site sur GitHub Pages à chaque mise à jour de `main`. URL prévue : https://wassimmsalmiit-afk.github.io/mizan/
+URL GitHub Pages prévue : https://wassimmsalmiit-afk.github.io/mizan/
 
-## Limites importantes
+Le dépôt comprend un workflow de build et un workflow de publication Pages. Pour activer la publication, ouvrir **Settings → Pages** sur GitHub et choisir **GitHub Actions** comme source. Le connecteur GitHub ne peut pas activer ce paramètre d'administration à ta place. Les exécutions et leurs résultats sont visibles dans l'onglet Actions.
 
-Ceci est un prototype front-end. Les données de démonstration sont fictives et les modifications sont enregistrées dans le stockage local du navigateur. Il n'y a pas encore de comptes sécurisés, base de données partagée, candidatures réelles, géolocalisation réelle, API d'offres, paiements ou génération de CV par IA. Ne saisissez pas de données personnelles réelles.
+## Base de données — préparation Supabase
 
-Les annonces, employeurs, cartes et signaux business sont fictifs. Les indications de tenue et d'équipements ne sont ni une certification ni un avis juridique. Les informations devront être fournies par les employeurs, datées et vérifiables.
+Le schéma initial se trouve dans `supabase/migrations/202612210001_initial_schema.sql`. Il définit :
+- profils candidats ;
+- profils employeurs avec validation de l'employeur ;
+- offres et statut de modération ;
+- candidatures ;
+- favoris ;
+- signalements ;
+- politiques Row Level Security pour limiter l'accès aux données.
 
-## Prochaines étapes techniques
+Le schéma ne contient aucun champ religion / croyance. Les offres publiées ne sont visibles publiquement que lorsqu'elles sont activées par la modération. Les employeurs doivent être approuvés avant de publier.
 
-1. Base de données PostgreSQL et authentification (rôles candidat / recruteur).
-2. Profils et candidatures persistants, avec gestion des documents et consentements.
-3. Publication, modération et sources d'offres autorisées.
-4. Géolocalisation et calcul de trajet avec choix de confidentialité.
-5. CV Studio avancé et accompagnement candidature.
-6. Business Radar avec sources de données fiables et tests terrain.
-7. Abonnements et outils recruteurs après validation du modèle économique.
+Pour préparer la configuration locale, copier `.env.example` vers `.env.local` puis renseigner l'URL et la clé publique anon d'un projet Supabase. Ne jamais placer une clé service-role dans le navigateur. Le backend n'est pas encore connecté à un projet Supabase réel : aucune authentification ni donnée partagée n'est active dans la prévisualisation.
+
+## Important : limites et honnêteté produit
+
+Les annonces, entreprises, distances et cartes du prototype sont fictives. Les favoris, profils, CV et annonces de démonstration sont conservés dans le stockage local du navigateur. Les candidatures ne sont pas envoyées.
+
+MIZAN ne délivre pas de certification halal. La plateforme expose des informations factuelles sur les secteurs, missions et conditions afin que chaque personne puisse faire ses propres vérifications. Les indications de tenue ne garantissent pas qu'un poste accepte le hijab : elles doivent être renseignées par l'employeur et confirmées directement.
+
+Les annonces doivent être ouvertes aux candidats sans distinction de religion. Les critères de sélection doivent porter sur les compétences et les exigences objectives du poste. Les règles vestimentaires doivent être revues juridiquement avant lancement commercial.
 
 ## Principes produit
 
-MIZAN doit rester utile, transparent et inclusif. Les filtres décrivent des caractéristiques du poste et des politiques d'employeur publiées. Ils ne doivent pas collecter la religion des candidats ni automatiser une décision discriminatoire.
+Voir [docs/PRODUCT_PRINCIPLES.md](docs/PRODUCT_PRINCIPLES.md).
