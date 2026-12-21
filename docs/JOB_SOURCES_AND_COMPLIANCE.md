@@ -6,7 +6,21 @@ MIZAN ne doit pas aspirer les pages d'Indeed, LinkedIn, HelloWork ou d'autres jo
 
 ## Sources identifiées
 
-## 1. Adzuna — évalué, non activé pour l'instant
+## 1. YubHub — deuxième source à intégrer après test du flux France
+
+- API développeur : https://yubhub.co/api/
+- API de recherche : `https://api.yubhub.co/search` ; paramètres documentés : `q`, `country`, `city`, `arrangement`, `level`, `category`, `page`, `perPage`.
+- Les lectures sont publiques sans clé et le CORS est ouvert ; la recherche est limitée à 30 requêtes par minute et les flux sont mis en cache pendant une heure.
+- La page des flux propose une source France (environ 1 000 annonces actives au moment de la vérification) et indique 100 annonces récentes par flux pays.
+- Licence annoncée : CC BY 4.0, réutilisation commerciale autorisée avec crédit visible « Data by YubHub » et lien vers https://yubhub.co.
+- Les annonces renvoient vers la page de candidature de l'employeur ; les offres fermées sont retirées et les annonces non revues sur le site employeur depuis 60 jours expirent du flux.
+- Décision : source très prometteuse pour compléter Jobicy et France Travail. Ne pas l'activer en production avant d'avoir testé le flux France, vérifié le schéma complet des descriptions et ajouté l'attribution visible sur les fiches MIZAN.
+
+Documentation :
+- https://yubhub.co/developers/api-reference/
+- https://yubhub.co/free-job-feeds
+
+## 2. Adzuna — évalué, non activé pour l'instant
 
 Adzuna propose une API avec identifiants développeur et un accès gratuit d'évaluation. Toutefois, ses conditions indiquent qu'une organisation commerciale peut l'utiliser pour valider la couverture et la qualité pendant 14 jours, puis doit obtenir une licence écrite pour un service ou produit générant des revenus ou des prospects. MIZAN ne doit donc pas dépendre de ce flux pour une exploitation commerciale continue sans accord écrit préalable. Les annonces Adzuna exigent également une attribution visuelle et un lien vers Adzuna.
 
