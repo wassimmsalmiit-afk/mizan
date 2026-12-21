@@ -1,0 +1,176 @@
+import { withSupabase } from "npm:@supabase/server@^1";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
+function reviewFlags(job: any): string[] {
+  const text = [
+    job.title,
+    job.company,
+    job.industry,
+    job.occupationalCategory,
+    job.category,
+    job.skills,
+  ].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+  const checks: Array<[string, RegExp]> = [
+    ["Finance / crédit à examiner", /\b(bank|banking|lending|loan|interest rate|credit institution|banque|crédit|assurance-vie)\b/],
+    ["Alcool à examiner", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery|alcool|bière|vin|spiritueux)\b/],
+    ["Tabac / vapotage à examiner", /\b(tobacco|cigarette|vape|vaping|nicotine|tabac|cigarette|vapoteuse)\b/],
+    ["Jeux d'argent à examiner", /\b(casino|gambling|betting|sportsbook|wager|pari|paris sportifs|jeux d'argent)\b/],
+    ["Armement / défense à examiner", /\b(weapon|firearm|ammunition|arms manufacturer|military weapons|armement|armes|munitions)\b/],
+    ["Porc à examiner", /\b(pork|bacon|ham|pork products|porc|charcuterie)\b/],
+    ["Contenu adulte à examiner", /\b(porn|pornography|adult content|escort service|pornographie|contenu adulte)\b/],
+  ];
+  return checks.filter(([, pattern]) => pattern.test(text)).map(([label]) => label);
+}
+
+function textValue(value: unknown): string {
+  if (Array.isArray(value)) return value.map(textValue).filter(Boolean).join(" · ");
+  if (value == null) return "";
+  if (typeof value === "object") return "";
+  return String(value).trim();
+}
+
+function contractType(label: string): string {
+  const value = label.toLowerCase();
+  if (/internship|intern|stage|apprenticeship/.test(value)) return "Stage";
+  if (/part.?time|temps partiel/.test(value)) return "Temps partiel";
+  if (/fixed.?term|temporary|cdd/.test(value)) return "CDD";
+  if (/freelance|self.?employed|contractor/.test(value)) return "Freelance";
+  // "FULL_TIME" is a work schedule, not proof of a permanent CDI.
+  return "Autre";
+}
+
+function cityLabel(job: any): string {
+  const location = Array.isArray(job.jobLocation) ? job.jobLocation[0] : job.jobLocation;
+  const address = location?.address || {};
+  const locality = textValue(address.addressLocality);
+  const region = textValue(address.addressRegion);
+  const country = textValue(address.addressCountry);
+  const parts = [locality, region].filter(Boolean);
+  if (parts.length) return [...new Set(parts)].join(", ").slice(0, 160);
+  if (job.jobLocationType === "TELECOMMUTE") return "Télétravail · France";
+  return country ? country.slice(0, 160) : "France · localisation à confirmer";
+}
+
+function mapJob(job: any) {
+  const identifier = job.identifier?.value || job.identifier || job["x-job-id"];
+  const title = textValue(job.title);
+  const company = textValue(job.hiringOrganization?.name || job.hiringOrganization);
+  const applicationUrl = textValue(job["x-apply-url"] || job.url);
+  if (!identifier || !title || !company || !applicationUrl) return null;
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(applicationUrl);
+    if (parsedUrl.protocol !== "https:") return null;
+  } catch {
+    return null;
+  }
+
+  const contractLabel = textValue(job["x-job-type"] || job.employmentType);
+  const industry = textValue(job.industry);
+  const category = textValue(job.occupationalCategory);
+  const datePosted = job.datePosted && !Number.isNaN(Date.parse(job.datePosted))
+    ? new Date(job.datePosted).toISOString()
+    : null;
+  const remote = job.jobLocationType === "TELECOMMUTE" ||
+    ["remote", "hybrid"].includes(textValue(job["x-work-arrangement"]).toLowerCase());
+  const experience = textValue(job["x-experience-level"]).toLowerCase();
+  const salary = textValue(job["x-salary-range"]) || "Non communiqué";
+
+  return {
+    employer_id: null,
+    company_name: company.slice(0, 240),
+    title: title.slice(0, 240),
+    // The YubHub CC BY 4.0 licence covers its data, not the employer's original advert text.
+    // Keep only our own notice and send candidates/moderators to the employer's source page.
+    description: "Annonce externe importée. Consultez la fiche de l’employeur pour le descriptif complet des missions.",
+    city: cityLabel(job),
+    contract_type: contractType(contractLabel),
+    contract_label: contractLabel.slice(0, 120),
+    salary_text: salary.slice(0, 120),
+    activity_sector: (industry || category || "Activité à examiner").slice(0, 160),
+    remote_possible: remote,
+    entry_level: /entry|junior|graduate|intern/.test(experience),
+    dress_code_policy: "",
+    dress_code_status: "not_provided",
+    status: "pending",
+    source_type: "partner",
+    source_name: "YubHub",
+    source_id: "yubhub:" + String(identifier).slice(0, 180),
+    source_url: parsedUrl.toString(),
+    source_updated_at: datePosted,
+    company_activity: industry || category || "",
+    products_services: "",
+    mission_details: "À examiner sur la fiche de poste publiée par l’employeur.",
+    moderation_flags: reviewFlags({ ...job, title, company, industry, category }),
+    charter_status: "pending_review",
+  };
+}
+
+const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
+  const { data: moderator, error: moderatorError } = await ctx.supabase.rpc("is_mizan_moderator");
+  if (moderatorError || moderator !== true) {
+    return json({ error: "Import réservé à la modération MIZAN." }, 403);
+  }
+
+  const response = await fetch("https://feeds.yubhub.co/facet/country/france.json", {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(25000),
+  });
+  if (!response.ok) return json({ error: `YubHub a répondu HTTP ${response.status}.` }, 502);
+
+  const payload = await response.json();
+  if (!Array.isArray(payload?.jobs)) {
+    return json({ error: "Flux YubHub invalide : tableau jobs absent." }, 502);
+  }
+
+  const rows = payload.jobs.map(mapJob).filter(Boolean);
+  if (!rows.length) {
+    return json({ source: "YubHub", received: payload.jobs.length, prepared: 0, inserted: 0, message: "Aucune annonce exploitable dans le flux France." });
+  }
+
+  const { data: inserted, error } = await ctx.supabaseAdmin
+    .from("jobs")
+    .upsert(rows, { onConflict: "source_type,source_id", ignoreDuplicates: true })
+    .select("id");
+
+  if (error) {
+    return json({ error: "Échec de l'enregistrement des annonces YubHub.", detail: error.message }, 500);
+  }
+
+  return json({
+    source: "YubHub",
+    feedCount: payload.jobs.length,
+    received: payload.jobs.length,
+    prepared: rows.length,
+    inserted: inserted?.length || 0,
+    pendingReview: true,
+    attribution: "Data by YubHub (https://yubhub.co)",
+    message: "Les annonces restent privées jusqu'à leur examen humain et leur validation selon la charte MIZAN.",
+  });
+});
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
+  try {
+    const response = await handler(req);
+    const headers = new Headers(response.headers);
+    for (const [key, value] of Object.entries(corsHeaders)) headers.set(key, value);
+    return new Response(response.body, { status: response.status, headers });
+  } catch (error) {
+    return json({ error: error instanceof Error ? error.message : "Erreur inattendue." }, 500);
+  }
+});
