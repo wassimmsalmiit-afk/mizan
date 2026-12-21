@@ -371,7 +371,7 @@ async function loadRemoteJobs(searchQuery='',append=false){
   const searchText=String(searchQuery||'').trim();
   if(searchText.length>=2){
     const groupTerms=JOB_SEARCH_GROUPS.filter(group=>group.re.test(normalizeJobSearch(searchText))).flatMap(group=>group.terms);
-    const terms=[searchText,...groupTerms.slice(0,12),...romeTermsForQuery(searchText).slice(0,8)];
+    const terms=[searchText,...groupTerms.slice(0,8),...romeTermsForQuery(searchText).slice(0,4)];
     const filters=[];
     for(const term of [...new Set(terms)]){
       const safe=String(term||'').replace(/[,%()]/g,' ').replace(/\s+/g,' ').trim();
