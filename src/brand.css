@@ -21,3 +21,9 @@
 .review-flags strong{font-size:9px;color:#7a6941;letter-spacing:.35px}
 .review-flags p{margin:5px 0 0;font-size:10px;line-height:1.5;color:#7d765f}
 @media(max-width:620px){.moderation-toolbar{align-items:flex-start;flex-direction:column}.moderation-toolbar button{width:100%}}
+
+.moderation-import-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.moderation-import-actions .button{white-space:nowrap}
+.job-side small a{color:inherit;text-decoration:underline;text-decoration-color:#9aa99b;text-underline-offset:2px}
+.source-link a{color:#315d45;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:620px){.moderation-import-actions{width:100%;flex-direction:column}.moderation-import-actions .button{width:100%}}
