@@ -337,3 +337,14 @@
 .radar-static-cities>small{color:#929d92;font-size:8px}
 @media(max-width:900px){.radar-static-layout{grid-template-columns:1fr}.radar-static-illustration{min-height:235px}.radar-static-summary{padding:14px}.radar-static-summary h3{font-size:19px}}
 @media(max-width:600px){.radar-artboard.radar-static{padding:12px}.radar-static-illustration{min-height:220px}.radar-static-orbit-a{width:155px;height:155px}.radar-static-orbit-b{width:245px;height:245px}.radar-static-center{width:104px;height:104px}.radar-static-node{padding:5px 6px}.radar-static-node b{font-size:7px}.radar-static-node-0{left:3%;top:12%}.radar-static-node-1{right:2%;top:14%}.radar-static-node-2{left:3%;bottom:9%}.radar-static-node-3{right:2%;bottom:9%}.radar-static-metrics{margin:12px 0}.radar-static-cities{gap:5px}.radar-static-cities>span:first-child{flex-basis:100%}}
+
+
+/* MIZAN · missions du quotidien */
+.jobbing-shortcuts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 8px;padding:12px 14px;border:1px solid #e3e9df;border-radius:14px;background:#fbfcf8}
+.jobbing-shortcuts-head{display:flex;flex-direction:column;gap:3px;flex-basis:100%}
+.jobbing-shortcuts-head strong{font-size:12px;color:#294735}
+.jobbing-shortcuts-head small{font-size:11px;color:#778477}
+.jobbing-shortcuts>a{display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #dfe8dc;border-radius:999px;background:#fff;color:#315d42;text-decoration:none;font-size:11px;font-weight:650}
+.jobbing-shortcuts>a span{color:#7a987e}
+.jobbing-shortcuts>a:hover{background:#edf5eb;border-color:#bdd0b9}
+@media(max-width:600px){.jobbing-shortcuts{gap:6px;padding:10px}.jobbing-shortcuts>a{font-size:10px;padding:7px 8px}}
