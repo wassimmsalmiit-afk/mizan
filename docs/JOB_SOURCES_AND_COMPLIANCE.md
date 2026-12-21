@@ -6,7 +6,7 @@ MIZAN ne doit pas aspirer les pages d'Indeed, LinkedIn, HelloWork ou d'autres jo
 
 ## Sources identifiées
 
-## 1. YubHub — deuxième source à intégrer après test du flux France
+## 1. YubHub — deuxième source, importeur déployé à tester
 
 - API développeur : https://yubhub.co/api/
 - API de recherche : `https://api.yubhub.co/search` ; paramètres documentés : `q`, `country`, `city`, `arrangement`, `level`, `category`, `page`, `perPage`.
@@ -14,7 +14,8 @@ MIZAN ne doit pas aspirer les pages d'Indeed, LinkedIn, HelloWork ou d'autres jo
 - La page des flux propose une source France (environ 1 000 annonces actives au moment de la vérification) et indique 100 annonces récentes par flux pays.
 - Licence annoncée : CC BY 4.0, réutilisation commerciale autorisée avec crédit visible « Data by YubHub » et lien vers https://yubhub.co.
 - Les annonces renvoient vers la page de candidature de l'employeur ; les offres fermées sont retirées et les annonces non revues sur le site employeur depuis 60 jours expirent du flux.
-- Décision : source très prometteuse pour compléter Jobicy et France Travail. Ne pas l'activer en production avant d'avoir testé le flux France, vérifié le schéma complet des descriptions et ajouté l'attribution visible sur les fiches MIZAN.
+- Intégration : la fonction serveur `import-yubhub-france` est déployée et accessible depuis l'espace de modération. Elle importe le flux France de 100 annonces maximum dans la file privée, sans recopier les descriptions originales des employeurs. Les fiches MIZAN conservent le lien de candidature employeur et affichent l'attribution « Data by YubHub ».
+- Contrôle restant : effectuer le premier import depuis l'espace de modération et vérifier les annonces reçues avant toute validation. Le code ne publie jamais automatiquement.
 
 Documentation :
 - https://yubhub.co/developers/api-reference/
