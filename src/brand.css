@@ -193,3 +193,12 @@
 .external-search-link:hover{border-color:#c9d4c7;color:#315d45}
 .moderation-import-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}
 @media(max-width:700px){.moderation-import-actions{justify-content:flex-start}.job-ai-link{font-size:7px;padding:6px 7px}}
+
+.external-search-panel{flex-basis:100%;margin-top:7px;padding:12px 13px;border:1px solid #e8ece5;border-radius:12px;background:rgba(255,255,255,.82)}
+.external-search-heading{display:flex;flex-direction:column;gap:4px;margin-bottom:9px}
+.external-search-heading strong{color:#455747;font-size:9px;font-weight:800}
+.external-search-heading small{color:#899389;font-size:8px;line-height:1.5}
+.external-search-grid{display:flex;flex-wrap:wrap;gap:6px}
+.external-search-link{display:inline-flex;align-items:center;padding:6px 9px;border:1px solid #e6e9e2;border-radius:20px;background:#fff;color:#5e705f;font-size:8px;font-weight:750;text-decoration:none}
+.external-search-link:hover{border-color:#b9c9b8;background:#f4f7f1;color:#315d45}
+@media(max-width:700px){.external-search-panel{padding:10px}.external-search-link{font-size:7px;padding:6px 8px}}
