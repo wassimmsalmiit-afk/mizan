@@ -389,7 +389,7 @@ async function submitApplication(jobId){
   const job=state.jobs.find(j=>String(j.id)===String(jobId))||state.liveSearchJobs.find(j=>String(j.id)===String(jobId));
   if(!job)return;
   if(!state.user){state.modal='auth';render();toast('Connecte-toi pour postuler.');return}
-  if(job.sourceUrl){toast("La candidature directe MIZAN n’est pas encore disponible pour cette annonce. Nous ne vous redirigeons pas vers un autre site.");return}
+  if(job.liveSearch){toast("Cette piste externe n’est pas encore intégrée à la base MIZAN : aucune redirection ne sera ouverte.");return}
   const {error}=await supabase.from('applications').insert({job_id:job.id,candidate_id:state.user.id,cv_path:state.profile.cv_path||null,cover_letter:state.aiCoverLetter||''});
   if(error){toast(error.code==='23505'?'Tu as déjà postulé à cette offre.':error.message);return}
   state.applied.add(job.id);await loadMyApplications();save();state.modal='';render();toast('Candidature envoyée à l’employeur.');
