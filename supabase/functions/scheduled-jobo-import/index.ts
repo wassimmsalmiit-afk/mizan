@@ -36,7 +36,7 @@ function reviewFlags(job: any): string[] {
   if (isEmployerPageTitle) flags.push("Titre à vérifier — page de présentation employeur, pas un intitulé de poste clair");
   // Les banques conventionnelles et les métiers de crédit/prêt sont exclus sans validation manuelle.
   // Les accents sont déjà normalisés dans les champs analysés.
-  const explicitBankOrRiba = /\b(bank|banking|banque|banquier|riba|credit|loan|lending|mortgage|pret|emprunt|credit union)\b|courtier en (credit|pret)|consumer finance|consumer lending|mortgage lending|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance/;
+  const explicitBankOrRiba = /\b(banks?|banking|banques?|banquier|riba|credits?|loans?|lending|mortgages?|prets?|emprunts?|credit unions?)\b|courtier en (credits?|prets?)|consumer finance|consumer lending|mortgage lending|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance/;
   const knownConventionalBanks = /\b(barclays|hsbc|jpmorgan|deutsche bank|santander|bnpparibas|bnp paribas|societe generale|credit agricole|natwest|lloyds|citigroup|bank of america|wells fargo|la banque postale|caisse d.epargne|banque populaire|credit mutuel|lcl|boursobank|fortuneo|bforbank|monabanq|hello bank)\b/;
   const bankingContext = clean([
     job.jobTitle, job.title, companyAndSector, job.industry, job.occupationalCategory, job.category,
