@@ -100,7 +100,7 @@ async function initAuth(){
   if(state.user && state.isModerator) autoImportSources();
   supabase.auth.onAuthStateChange((_event,session)=>{
     state.user=session?.user||null;
-    if(state.user){Promise.all([loadProfile(),checkModerator()]).then(()=>render())}
+    if(state.user){Promise.all([loadProfile(),checkModerator()]).then(()=>{render();if(state.isModerator)autoImportSources()})}
     else {state.isModerator=false;state.pendingJobs=[];state.profile={name:'Votre prénom',city:'Bobigny',email:'',headline:'À la recherche de nouvelles opportunités'};render()}
   });
 }
