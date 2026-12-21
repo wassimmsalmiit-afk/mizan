@@ -178,7 +178,7 @@ const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
   const { data: moderator, error: moderatorError } = await ctx.supabase.rpc("is_mizan_moderator");
   if (moderatorError || moderator !== true) return json({ error: "Import réservé à la modération MIZAN." }, 403);
 
-  const terms = ["assistant", "technicien", "commercial", "logistique", "comptable", "developpeur", "marketing", "alternance", "stage", "maintenance", "gestionnaire", "ingenieur", "vente", "support", "manager", "agent de nettoyage", "preparateur de commandes", "manutentionnaire", "chauffeur livreur", "aide a domicile", "agent de securite", "employe polyvalent", "cuisinier", "serveur", "ouvrier du batiment"];
+  const terms = ["assistant", "technicien", "commercial", "logistique", "comptable", "developpeur", "marketing", "alternance", "stage", "maintenance", "gestionnaire", "ingenieur", "vente", "support", "manager", "agent de nettoyage", "preparateur de commandes", "manutentionnaire", "chauffeur livreur", "aide a domicile", "agent de securite", "employe polyvalent", "cuisinier", "serveur", "ouvrier du batiment", "technicien support informatique", "technicien helpdesk", "technicien de proximite", "support utilisateurs", "technicien support N1", "technicien support N2", "femme de menage", "aide menagere", "employe de menage", "agent de proprete", "nettoyage bureaux"];
   const results = await Promise.all(terms.map(async (term) => {
     const url = new URL("https://api.yubhub.co/search");
     url.searchParams.set("q", term);
