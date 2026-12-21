@@ -27,6 +27,12 @@ Deno.serve(async (req: Request) => {
   });
   const { data: { user }, error: authError } = await supabase.auth.getUser(token);
   if (authError || !user) return json({ error: "Session invalide. Reconnectez-vous." }, 401);
+  const { data: subscription, error: subscriptionError } = await supabase.from("subscriptions")
+    .select("status,current_period_end").eq("user_id", user.id).maybeSingle();
+  if (subscriptionError) return json({ error: "Impossible de vérifier votre abonnement. Réessayez." }, 503);
+  const active = subscription && ["active", "trialing"].includes(subscription.status)
+    && (!subscription.current_period_end || new Date(subscription.current_period_end).getTime() > Date.now());
+  if (!active) return json({ error: "Le CV IA est réservé à MIZAN Premium (9,99 €/mois). Le CV classique reste gratuit." }, 402);
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "Corps de requête invalide." }, 400); }
   const cv = body?.cv || {};
