@@ -327,7 +327,12 @@ async function refreshSubscription(){
 async function subscribePremium(){
  if(!state.user){state.modal='auth';render();toast('Connectez-vous pour souscrire.');return}
  const {data,error}=await supabase.functions.invoke('create-checkout-session',{body:{}});
- if(error||data?.error){toast(data?.error||error.message||'Paiement indisponible.');return}
+ if(error||data?.error){
+  let message=data?.error||'';
+  if(error?.context?.json){try{const body=await error.context.json();message=body?.error||message}catch{}}
+  toast(message||'Paiement indisponible. Vérifiez la configuration Stripe.');
+  return;
+ }
  if(data?.url)window.location.assign(data.url);else toast('Lien de paiement indisponible.');
 }
 async function launchPremiumCampaign(){
