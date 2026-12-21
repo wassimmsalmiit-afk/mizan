@@ -37,3 +37,9 @@
 .review-checklist label{display:flex;align-items:flex-start;gap:8px;font-size:10px;line-height:1.5;color:#4f5e52}
 .review-checklist input{margin:2px 0 0;accent-color:#315d45;flex:none}
 .moderation-actions button:disabled{opacity:.42;cursor:not-allowed}
+
+.verification-reminder{margin-top:14px;padding:14px 16px;border:1px solid #dfe9df;border-radius:11px;background:#f7faf6}
+.verification-reminder h3{margin:0 0 7px;font:750 11px Manrope;color:#315d45}
+.verification-reminder p,.verification-reminder li{font-size:10px;line-height:1.65;color:#647166}
+.verification-reminder p{margin:0 0 7px}
+.verification-reminder ul{margin:0;padding-left:17px}
