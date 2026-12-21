@@ -390,15 +390,15 @@ async function reviewJob(jobId,decision){
   toast(decision==='approved'?'Offre validée et publiée.':'Offre refusée.');
 }
 function summarizePlainText(value,max=420){
- const raw=String(value||'').replace(/<script[\\s\\S]*?<\\/script>/gi,' ').replace(/<style[\\s\\S]*?<\\/style>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/\\s+/g,' ').trim();
+ const raw=String(value||'').replace(/<script[\s\S]*?<\/script>/gi,' ').replace(/<style[\s\S]*?<\/style>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/\s+/g,' ').trim();
  if(!raw)return '';
- const sentences=raw.split(/(?<=[.!?])\\s+/).filter(Boolean),out=[];let used=0;
- for(const sentence of sentences){const clean=sentence.trim();if(!clean||out.some(x=>normalizeJobSearch(x)===normalizeJobSearch(clean)))continue;if(used+clean.length>max){if(!out.length)out.push(clean.slice(0,max-1).replace(/\\s+\\S*$/,'')+'…');break}out.push(clean);used+=clean.length}
+ const sentences=raw.split(/(?<=[.!?])\s+/).filter(Boolean),out=[];let used=0;
+ for(const sentence of sentences){const clean=sentence.trim();if(!clean||out.some(x=>normalizeJobSearch(x)===normalizeJobSearch(clean)))continue;if(used+clean.length>max){if(!out.length)out.push(clean.slice(0,max-1).replace(/\s+\S*$/,'')+'…');break}out.push(clean);used+=clean.length}
  return out.join(' ');
 }
 function summarizeJobText(description,missions){
  const parts=[description,missions].map(x=>summarizePlainText(x,900)).filter(Boolean);
- const unique=[];for(const part of parts){for(const sentence of part.split(/(?<=[.!?])\\s+/)){const clean=sentence.trim();if(clean&&!unique.some(x=>normalizeJobSearch(x)===normalizeJobSearch(clean)))unique.push(clean)}}
+ const unique=[];for(const part of parts){for(const sentence of part.split(/(?<=[.!?])\s+/)){const clean=sentence.trim();if(clean&&!unique.some(x=>normalizeJobSearch(x)===normalizeJobSearch(clean)))unique.push(clean)}}
  const summary=unique.join(' ');
  if(!summary)return '<p class="detail-empty">Aucune description détaillée fournie par l’employeur.</p>';
  return '<p>'+esc(summarizePlainText(summary,520))+'</p>';
