@@ -180,3 +180,6 @@
 .map-popup-job strong{font:700 10px 'DM Sans',sans-serif;color:#2c4835}
 .map-popup-job small{font:400 9px 'DM Sans',sans-serif;color:#78867b}
 .map-popup>small{font-size:8px;color:#8b968d}
+
+.campaign-consent{display:flex;align-items:flex-start;gap:8px;max-width:620px;color:#536257;font-size:10px;line-height:1.55}
+.campaign-consent input{margin:2px 0 0;accent-color:#176b43;flex:none}
