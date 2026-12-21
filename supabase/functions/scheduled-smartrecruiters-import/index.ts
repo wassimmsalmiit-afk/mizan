@@ -66,7 +66,7 @@ function moderationFlags(input: {
   }
 
   const reviewChecks: Array<[string, RegExp]> = [
-    ["Finance / fintech à examiner", /\b(finance|financial|fintech|insurance|assurance|investment|investissement|crypto|cryptocurrency|payment processor|payments)\b/],
+    ["Finance / fintech à examiner", /\b(fintech|financial services|financial institution|insurance|assurance|investment|investissement|crypto|cryptocurrency|payment processor|payments|asset management|wealth management|brokerage)\b/],
     ["Alcool à examiner", /\b(beverage|boissons|alcohol|beer|wine|spirits|brewery|distillery|winery|alcool|biere|vin)\b/],
     ["Tabac / vapotage à examiner", /\b(tobacco|cigarette|vape|vaping|nicotine|tabac)\b/],
     ["Jeux d'argent à examiner", /\b(casino|gambling|betting|sportsbook|wager|pari|jeux d'argent)\b/],
