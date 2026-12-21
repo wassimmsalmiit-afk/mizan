@@ -28,6 +28,12 @@ function reviewFlags(job: any): string[] {
   ].filter(Boolean).join(" "));
 
   const flags: string[] = [];
+  const companyKey = clean(job.company || job.companyName || job.hiringOrganization?.name);
+  const titleKey = clean(job.title || job.jobTitle);
+  const isEmployerPageTitle = companyKey && titleKey.includes(companyKey)
+    && /\\b(benefits|about us|company overview|life at|careers page|our culture)\\b/.test(titleKey)
+    && !/\\b(specialist|manager|analyst|officer|director|assistant|lead|coordinator|partner|advisor|consultant|engineer)\\b/.test(titleKey);
+  if (isEmployerPageTitle) flags.push("Titre à vérifier — page de présentation employeur, pas un intitulé de poste clair");
   const explicitBankOrRiba = /\b(bank|banking|banque|riba)\b|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance|pret[s]? a interet[s]?|credit[s]? a interet[s]?|consumer lending|mortgage lending|loan provider|\blender\b/;
   const knownConventionalBanks = /\b(barclays|hsbc|jpmorgan|deutsche bank|santander|bnpparibas|bnp paribas|societe generale|credit agricole|natwest|lloyds|citigroup|bank of america|wells fargo)\b/;
   const explicitRibaInDuties = /interest[ -]based|interest[ -]bearing|conventional banking|conventional finance|pret[s]? a interet[s]?|credit[s]? a interet[s]?|consumer lending|mortgage lending|loan provider|\blender\b/;
