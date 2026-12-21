@@ -374,7 +374,7 @@ async function loadRemoteJobs(searchQuery='',append=false){
     const terms=[searchText,...groupTerms.slice(0,8),...romeTermsForQuery(searchText).slice(0,4)];
     const filters=[];
     for(const term of [...new Set(terms)]){
-      const safe=String(term||'').replace(/[,%()]/g,' ').replace(/\s+/g,' ').trim();
+      const safe=String(term||'').replace(/[,%()\"]/g,' ').replace(/'/g,'%').replace(/\s+/g,' ').trim();
       if(safe.length<2)continue;
       for(const field of ['title','company_name','activity_sector','description'])filters.push(field+'.ilike.%'+safe+'%');
     }
