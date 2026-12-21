@@ -120,7 +120,7 @@ function locateOnStreetMap(){
 }
 async function initStreetMap(){
  const node=document.getElementById('mizan-street-map');if(!node)return;
- if(!window.L){node.innerHTML='<div class="map-loading">Chargement de la carte…</div>';return}
+ if(!window.L){node.innerHTML='<div class="map-loading">Chargement de la carte…</div>';window.addEventListener('load',()=>{if(document.getElementById('mizan-street-map')&&window.L)initStreetMap()},{once:true});return}
  if(state.streetMap){state.streetMap.remove();state.streetMap=null}
  const map=window.L.map(node,{scrollWheelZoom:false,zoomControl:true}).setView([48.9098,2.4397],13);
  state.streetMap=map;
@@ -320,7 +320,7 @@ function bind(){
  document.querySelectorAll('[data-detail]').forEach(x=>x.addEventListener('click',()=>{state.detail=x.dataset.detail;state.modal='detail';render()}));
  document.querySelectorAll('[data-save]').forEach(x=>x.addEventListener('click',()=>toggleSavedJob(x.dataset.save)));
  document.querySelectorAll('[data-apply]').forEach(x=>x.addEventListener('click',()=>{submitApplication(x.dataset.apply)}));
- document.querySelectorAll('[data-ai-apply]').forEach(x=>x.addEventListener('click',()=>startAiApplication(x.dataset.aiApply)));\n document.querySelectorAll('[data-campaign-job]').forEach(x=>x.addEventListener('change',()=>{if(x.checked)state.campaignSelected.add(x.value);else state.campaignSelected.delete(x.value);localStorage.setItem('mizan-campaign-selected',JSON.stringify([...state.campaignSelected]));}));
+ document.querySelectorAll('[data-ai-apply]').forEach(x=>x.addEventListener('click',()=>startAiApplication(x.dataset.aiApply)));\n document.querySelectorAll('[data-campaign-job]').forEach(x=>x.addEventListener('change',()=>{if(x.checked)state.campaignSelected.add(x.value);else state.campaignSelected.delete(x.value);localStorage.setItem('mizan-campaign-selected',JSON.stringify([...state.campaignSelected]));render();}));
  document.querySelectorAll('[data-action]').forEach(x=>x.addEventListener('click',()=>act(x.dataset.action)));
  document.querySelectorAll('[data-business-detail]').forEach(x=>x.addEventListener('click',()=>{state.businessSelected=x.dataset.businessDetail;render();document.querySelector('#business-plan')?.scrollIntoView({behavior:'smooth',block:'start'})}));
  document.querySelectorAll('[data-business-save]').forEach(x=>x.addEventListener('click',()=>{const id=x.dataset.businessSave;if(state.businessSaved.has(id))state.businessSaved.delete(id);else state.businessSaved.add(id);localStorage.setItem('mizan-business-saved',JSON.stringify([...state.businessSaved]));render()}));
