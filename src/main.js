@@ -370,7 +370,8 @@ async function loadRemoteJobs(searchQuery='',append=false){
   let request=supabase.from('jobs').select('id,title,description,city,contract_type,contract_label,salary_text,activity_sector,company_name,remote_possible,entry_level,dress_code_policy,source_url,charter_status,employer_id,employer_profiles(company_name,sector),source_name').eq('status','active').eq('charter_status','approved').order('created_at',{ascending:false});
   const searchText=String(searchQuery||'').trim();
   if(searchText.length>=2){
-    const groupTerms=JOB_SEARCH_GROUPS.filter(group=>group.re.test(normalizeJobSearch(searchText))).flatMap(group=>group.terms);\n    const terms=[searchText,...groupTerms.slice(0,12),...romeTermsForQuery(searchText).slice(0,8)];
+    const groupTerms=JOB_SEARCH_GROUPS.filter(group=>group.re.test(normalizeJobSearch(searchText))).flatMap(group=>group.terms);
+    const terms=[searchText,...groupTerms.slice(0,12),...romeTermsForQuery(searchText).slice(0,8)];
     const filters=[];
     for(const term of [...new Set(terms)]){
       const safe=String(term||'').replace(/[,%()]/g,' ').replace(/\s+/g,' ').trim();
