@@ -23,7 +23,8 @@ Scripts : `npm run dev`, `npm run build`, `npm run preview`.
 - **MIZAN Fit** : approche explicable fondée sur des critères factuels, pas un score religieux ni un classement des personnes.
 - **CV Studio** : édition avec aperçu, export PDF et import privé d'un CV PDF (10 Mo maximum) pour les comptes connectés.
 - **Business Radar** : pistes exploratoires et plan de test à petite échelle.
-- **Espace recruteur** : dépôt d'annonces dans la file privée de modération ; les offres ne sont jamais visibles avant validation de l'employeur et de la charte.
+- **Espace recruteur** : dépôt d'annonces dans la file privée de modération ; les offres ne sont jamais visibles avant validation de la charte.
+- **Modération MIZAN** : tableau de bord privé pour les comptes explicitement autorisés, avec validation/refus et note de revue.
 - **Notre approche** : présentation des valeurs musulmanes, ouverture à tous et FAQ sur l'inclusion.
 
 ## Prévisualisation
