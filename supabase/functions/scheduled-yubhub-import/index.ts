@@ -201,9 +201,34 @@ Deno.serve(async(req:Request)=>{
   const rows = sourceJobs.map(mapJob).filter(Boolean);
   if (!rows.length) return json({ source: "YubHub", received: sourceJobs.length, prepared: 0, inserted: 0, termCounts: results.map(r => ({ term: r.term, count: r.jobs.length, status: r.status })), sampleKeys: Object.keys(sourceJobs[0] || {}), message: "Aucune annonce exploitable après normalisation." });
 
-  const { data: inserted, error } = await supabaseAdmin.from("jobs")
-    .upsert(rows, { onConflict: "source_type,source_id", ignoreDuplicates: true }).select("id");
-  if (error) return json({ error: "Échec de l'enregistrement des annonces YubHub.", detail: error.message }, 500);
+  const fingerprintPart = (value: unknown) => textValue(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const fingerprint = (row: any) => {
+    const title = fingerprintPart(row.title).replace(/\b(h\s*\/?\s*f(?:\s*\/?\s*x)?|cdi|cdd|35h|temps plein|temps partiel|en extra)\b/g, " ").replace(/\s+/g, " ").trim();
+    const company = fingerprintPart(row.company_name);
+    const city = row.remote_possible ? "remote" : fingerprintPart(String(row.city || "").split(",")[0]);
+    return [title, company, city].join("|");
+  };
+  const { data: existingJobs, error: existingError } = await supabaseAdmin.from("jobs")
+    .select("title,company_name,city,remote_possible")
+    .eq("source_name", "YubHub");
+  if (existingError) return json({ error: "Impossible de vérifier les doublons YubHub.", detail: existingError.message }, 500);
+  const seen = new Set((existingJobs || []).map((row: any) => fingerprint(row)));
+  const dedupedRows: any[] = [];
+  let duplicatesSkipped = 0;
+  for (const row of rows) {
+    const key = fingerprint(row);
+    if (seen.has(key)) { duplicatesSkipped++; continue; }
+    seen.add(key);
+    dedupedRows.push(row);
+  }
+
+  let inserted: any[] = [];
+  if (dedupedRows.length) {
+    const { data, error } = await supabaseAdmin.from("jobs")
+      .upsert(dedupedRows, { onConflict: "source_type,source_id", ignoreDuplicates: true }).select("id");
+    if (error) return json({ error: "Échec de l'enregistrement des annonces YubHub.", detail: error.message }, 500);
+    inserted = data || [];
+  }
 
   const reviewedAt = new Date().toISOString();
   const bySource = new Map<string, any>(rows.map((row: any) => [row.source_id, row]));
@@ -251,7 +276,8 @@ Deno.serve(async(req:Request)=>{
     termCounts: results.map(r => ({ term: r.term, count: r.jobs.length, status: r.status })),
     received: all.length,
     unique: sourceJobs.length,
-    prepared: rows.length,
+    prepared: dedupedRows.length,
+    duplicatesSkipped,
     inserted: inserted?.length || 0,
     autoApproved,
     rejected,
