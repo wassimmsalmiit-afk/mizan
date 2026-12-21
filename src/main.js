@@ -110,34 +110,43 @@ async function geocodeMizan(query){
  const coords=[feature.geometry.coordinates[1],feature.geometry.coordinates[0]];
  localStorage.setItem(key,JSON.stringify({coords,savedAt:Date.now()}));return coords;
 }
+function distanceKm(a,b){
+ const rad=x=>x*Math.PI/180;
+ const dLat=rad(b[0]-a[0]),dLon=rad(b[1]-a[1]);
+ const x=Math.sin(dLat/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(dLon/2)**2;
+ return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
 async function centerStreetMap(query){
- try{const coords=await geocodeMizan(query);if(!coords){toast('Lieu introuvable. Essayez une ville ou un code postal.');return}state.mapLocation=query;if(state.streetMap){state.streetMap.setView(coords,13);setTimeout(()=>state.streetMap.invalidateSize(),100)}}
+ try{const coords=await geocodeMizan(query);if(!coords){toast('Lieu introuvable. Essayez une ville ou un code postal.');return}state.mapLocation=query;render()}
  catch{toast('Impossible de charger ce lieu pour le moment.')}
 }
 function locateOnStreetMap(){
  if(!navigator.geolocation){toast('La géolocalisation n’est pas disponible sur cet appareil.');return}
- navigator.geolocation.getCurrentPosition(pos=>{const coords=[pos.coords.latitude,pos.coords.longitude];state.mapLocation='Ma position';if(state.streetMap){state.streetMap.setView(coords,14);window.L.circleMarker(coords,{radius:8,color:'#176b43',fillColor:'#2e9b62',fillOpacity:.9}).addTo(state.streetMap).bindPopup('Votre position').openPopup()}},()=>toast('Autorisez la géolocalisation dans votre navigateur pour utiliser cette fonction.'),{enableHighAccuracy:false,timeout:10000});
+ navigator.geolocation.getCurrentPosition(pos=>{const coords=[pos.coords.latitude,pos.coords.longitude];if(state.streetMap){state.streetMap.setView(coords,14);window.L.circleMarker(coords,{radius:8,color:'#176b43',fillColor:'#2e9b62',fillOpacity:.9}).addTo(state.streetMap).bindPopup('Votre position').openPopup()}},()=>toast('Autorisez la géolocalisation dans votre navigateur pour utiliser cette fonction.'),{enableHighAccuracy:false,timeout:10000});
 }
 async function initStreetMap(){
  const node=document.getElementById('mizan-street-map');if(!node)return;
  if(!window.L){node.innerHTML='<div class="map-loading">Chargement de la carte…</div>';window.addEventListener('load',()=>{if(document.getElementById('mizan-street-map')&&window.L)initStreetMap()},{once:true});return}
  if(state.streetMap){state.streetMap.remove();state.streetMap=null}
- const map=window.L.map(node,{scrollWheelZoom:false,zoomControl:true}).setView([48.9098,2.4397],13);
+ const center=await geocodeMizan(state.mapLocation).catch(()=>null)||[48.9098,2.4397];
+ const map=window.L.map(node,{scrollWheelZoom:false,zoomControl:true}).setView(center,12);
  state.streetMap=map;
  window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(map);
  setTimeout(()=>map.invalidateSize(),120);
  const jobs=filtered().filter(j=>j.city&&!/france|remote|télétravail|europe/i.test(j.city));
- const cities=[...new Set(jobs.map(j=>j.city))];
+ const cities=[...new Set(jobs.map(j=>j.city))].slice(0,30);
  const coordsByCity={};
  await Promise.all(cities.map(async city=>{try{coordsByCity[city]=await geocodeMizan(city)}catch{coordsByCity[city]=null}}));
- const bounds=[];
- for(const job of jobs){const coords=coordsByCity[job.city];if(!coords)continue;bounds.push(coords);
-  const marker=window.L.marker(coords).addTo(map);
-  marker.bindPopup('<strong>'+esc(job.title)+'</strong><br>'+esc(job.company)+'<br><small>'+esc(job.city)+' · emplacement indicatif</small>');
-  marker.on('click',()=>{state.detail=job.id;state.modal='detail';render()});
- }
- if(bounds.length>1)map.fitBounds(bounds,{padding:[28,28],maxZoom:12});
- 
+ const groups={};
+ for(const job of jobs){if(!cities.includes(job.city))continue;const coords=coordsByCity[job.city];if(!coords||distanceKm(center,coords)>50)continue;(groups[job.city]??=[]).push(job)}
+ Object.entries(groups).forEach(([city,offers])=>{
+  const coords=coordsByCity[city];const count=offers.length;
+  const icon=window.L.divIcon({className:'mizan-map-cluster-wrap',html:'<div class="mizan-map-cluster">'+count+'</div>',iconSize:[34,34],iconAnchor:[17,17]});
+  const marker=window.L.marker(coords,{icon}).addTo(map);
+  const items=offers.slice(0,8).map(job=>'<button class="map-popup-job" data-map-job="'+esc(String(job.id))+'"><strong>'+esc(job.title)+'</strong><small>'+esc(job.company)+'</small></button>').join('');
+  marker.bindPopup('<div class="map-popup"><b>'+count+' offre(s) · '+esc(city)+'</b>'+items+(count>8?'<small>Et '+(count-8)+' autre(s) offre(s) dans cette commune.</small>':'')+'</div>');
+  marker.on('popupopen',event=>event.popup.getElement().querySelectorAll('[data-map-job]').forEach(button=>button.addEventListener('click',()=>{state.detail=button.dataset.mapJob;state.modal='detail';render()})));
+ });
 }
 function startAiApplication(jobId){
  const job=state.jobs.find(x=>String(x.id)===String(jobId));if(!job)return;
@@ -320,7 +329,8 @@ function bind(){
  document.querySelectorAll('[data-detail]').forEach(x=>x.addEventListener('click',()=>{state.detail=x.dataset.detail;state.modal='detail';render()}));
  document.querySelectorAll('[data-save]').forEach(x=>x.addEventListener('click',()=>toggleSavedJob(x.dataset.save)));
  document.querySelectorAll('[data-apply]').forEach(x=>x.addEventListener('click',()=>{submitApplication(x.dataset.apply)}));
- document.querySelectorAll('[data-ai-apply]').forEach(x=>x.addEventListener('click',()=>startAiApplication(x.dataset.aiApply)));\n document.querySelectorAll('[data-campaign-job]').forEach(x=>x.addEventListener('change',()=>{if(x.checked)state.campaignSelected.add(x.value);else state.campaignSelected.delete(x.value);localStorage.setItem('mizan-campaign-selected',JSON.stringify([...state.campaignSelected]));render();}));
+ document.querySelectorAll('[data-ai-apply]').forEach(x=>x.addEventListener('click',()=>startAiApplication(x.dataset.aiApply)));
+ document.querySelectorAll('[data-campaign-job]').forEach(x=>x.addEventListener('change',()=>{if(x.checked)state.campaignSelected.add(x.value);else state.campaignSelected.delete(x.value);localStorage.setItem('mizan-campaign-selected',JSON.stringify([...state.campaignSelected]));render();}));
  document.querySelectorAll('[data-action]').forEach(x=>x.addEventListener('click',()=>act(x.dataset.action)));
  document.querySelectorAll('[data-business-detail]').forEach(x=>x.addEventListener('click',()=>{state.businessSelected=x.dataset.businessDetail;render();document.querySelector('#business-plan')?.scrollIntoView({behavior:'smooth',block:'start'})}));
  document.querySelectorAll('[data-business-save]').forEach(x=>x.addEventListener('click',()=>{const id=x.dataset.businessSave;if(state.businessSaved.has(id))state.businessSaved.delete(id);else state.businessSaved.add(id);localStorage.setItem('mizan-business-saved',JSON.stringify([...state.businessSaved]));render()}));
@@ -333,7 +343,10 @@ function bind(){
  const search=document.querySelector('#job-search');if(search)search.addEventListener('input',e=>{state.query=e.target.value;const list=document.querySelector('.job-list');const jobs=filtered();list.innerHTML=jobs.length?jobs.map(card).join(''):'<div class="empty-state"><strong>Aucune offre ne correspond</strong></div>';document.querySelector('.result-line strong').textContent=jobs.length+' offre(s)';bindJobs()});
  document.querySelectorAll('[data-cv]').forEach(x=>x.addEventListener('change',()=>{state.cv[x.dataset.cv]=x.value;save();toast('CV enregistré sur cet appareil.')}));
  document.querySelectorAll('[data-profile]').forEach(x=>x.addEventListener('change',()=>{state.profile[x.dataset.profile]=x.value;save()}));
- const form=document.querySelector('#employer-form');if(form)form.addEventListener('submit',submitJob);const authForm=document.querySelector('#auth-form');if(authForm)authForm.addEventListener('submit',handleAuth);document.querySelectorAll('[data-review]').forEach(x=>x.addEventListener('click',()=>reviewJob(x.dataset.jobId,x.dataset.review)));const cvUpload=document.querySelector('#cv-upload');if(cvUpload)cvUpload.addEventListener('change',uploadCV);\n const aiTarget=document.querySelector('#ai-target-job');if(aiTarget)aiTarget.addEventListener('input',e=>state.aiTargetJobTitle=e.target.value);\n const aiDescription=document.querySelector('#ai-job-description');if(aiDescription)aiDescription.addEventListener('input',e=>state.aiJobDescription=e.target.value);\n const mapForm=document.querySelector('#map-location-form');if(mapForm)mapForm.addEventListener('submit',e=>{e.preventDefault();const q=document.querySelector('#map-location-input')?.value.trim();if(q){state.mapLocation=q;centerStreetMap(q)}});
+ const form=document.querySelector('#employer-form');if(form)form.addEventListener('submit',submitJob);const authForm=document.querySelector('#auth-form');if(authForm)authForm.addEventListener('submit',handleAuth);document.querySelectorAll('[data-review]').forEach(x=>x.addEventListener('click',()=>reviewJob(x.dataset.jobId,x.dataset.review)));const cvUpload=document.querySelector('#cv-upload');if(cvUpload)cvUpload.addEventListener('change',uploadCV);
+ const aiTarget=document.querySelector('#ai-target-job');if(aiTarget)aiTarget.addEventListener('input',e=>state.aiTargetJobTitle=e.target.value);
+ const aiDescription=document.querySelector('#ai-job-description');if(aiDescription)aiDescription.addEventListener('input',e=>state.aiJobDescription=e.target.value);
+ const mapForm=document.querySelector('#map-location-form');if(mapForm)mapForm.addEventListener('submit',e=>{e.preventDefault();const q=document.querySelector('#map-location-input')?.value.trim();if(q){state.mapLocation=q;centerStreetMap(q)}});
 }
 function bindJobs(){document.querySelectorAll('[data-detail]').forEach(x=>x.addEventListener('click',()=>{state.detail=x.dataset.detail;state.modal='detail';render()}));document.querySelectorAll('[data-save]').forEach(x=>x.addEventListener('click',()=>toggleSavedJob(x.dataset.save)))}
 function generateBusinessIdeas(){
