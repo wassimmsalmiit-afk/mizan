@@ -23,11 +23,11 @@ function reviewFlags(job: any): string[] {
   ].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
   const checks: Array<[string, RegExp]> = [
-    ["Finance / crédit à examiner", /\b(bank|banking|lending|loan|interest rate|credit institution|banque|crédit|assurance-vie)\b/],
-    ["Alcool à examiner", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery|alcool|bière|vin|spiritueux)\b/],
+    ["Finance / crédit à examiner", /\b(finance|financial|fintech|bank|banking|lending|loan|interest rate|credit institution|banque|crédit|assurance-vie)\b/],
+    ["Alcool à examiner", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery|beverages|boissons|alcool|bière|vin|spiritueux)\b/],
     ["Tabac / vapotage à examiner", /\b(tobacco|cigarette|vape|vaping|nicotine|tabac|cigarette|vapoteuse)\b/],
     ["Jeux d'argent à examiner", /\b(casino|gambling|betting|sportsbook|wager|pari|paris sportifs|jeux d'argent)\b/],
-    ["Armement / défense à examiner", /\b(weapon|firearm|ammunition|arms manufacturer|military weapons|armement|armes|munitions)\b/],
+    ["Armement / défense à examiner", /\b(weapon|firearm|ammunition|arms manufacturer|military weapons|defence|defense|armement|armes|munitions)\b/],
     ["Porc à examiner", /\b(pork|bacon|ham|pork products|porc|charcuterie)\b/],
     ["Contenu adulte à examiner", /\b(porn|pornography|adult content|escort service|pornographie|contenu adulte)\b/],
   ];
