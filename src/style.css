@@ -254,3 +254,36 @@
 .cv-upload-box input{max-width:230px;font-size:10px}
 
 .cv-privacy-note{flex:1 0 100%;max-width:100%;color:#748579;font-size:9px;line-height:1.55}
+
+
+/* MIZAN — radar illustré, sans fond de carte ni tuiles externes */
+.radar-map-wrap{padding:0!important;border:0!important;background:transparent!important;overflow:hidden;border-radius:14px}
+.radar-artboard{position:relative;overflow:hidden;border:1px solid #dce8dd;border-radius:14px;background:#f1f6f0;box-shadow:inset 0 0 0 5px #ffffff80}
+.radar-art-top,.radar-art-footer{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;color:#718174;font:800 8px Manrope,sans-serif;letter-spacing:.8px}
+.radar-art-top>span{display:flex;align-items:center;gap:7px;color:#286342}
+.radar-art-top>span i,.radar-art-footer>span i{width:7px;height:7px;border-radius:50%;background:#35a467;box-shadow:0 0 0 4px #35a46720}
+.radar-art-top>b{padding:6px 8px;border:1px solid #dfe9df;border-radius:30px;background:#ffffffa8;color:#819083;font-size:7px}
+.radar-canvas{position:relative;height:330px;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#e0eee2 0%,#e9f1e8 43%,#eff5ee 75%)}
+.radar-grid{position:absolute;inset:0;opacity:.34;background-image:linear-gradient(#c9d9ca 1px,transparent 1px),linear-gradient(90deg,#c9d9ca 1px,transparent 1px);background-size:34px 34px;mask-image:radial-gradient(ellipse at center,#000 15%,transparent 80%)}
+.radar-orbit{position:absolute;left:50%;top:50%;border:1px solid #9dbda4;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+.orbit-one{width:145px;height:145px;opacity:.65}.orbit-two{width:245px;height:245px;opacity:.48}.orbit-three{width:355px;height:355px;opacity:.3}
+.radar-paths{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:11;opacity:.8}
+.radar-paths path{stroke-linecap:round}
+.radar-center{position:absolute;left:50%;top:50%;z-index:3;display:flex;align-items:center;flex-direction:column;transform:translate(-50%,-50%);width:116px;text-align:center}
+.radar-center-mark{display:grid;place-items:center;width:43px;height:43px;border:3px solid #fff;border-radius:15px;background:linear-gradient(145deg,#267b4b,#125638);box-shadow:0 8px 20px #1a593733;color:#fff;font:800 19px Manrope}
+.radar-center-pulse{position:absolute;top:-9px;width:62px;height:62px;border:1px solid #5b9c6c;border-radius:19px;animation:radarPulse 3s ease-out infinite}
+.radar-center strong{margin-top:9px;color:#234a31;font:800 10px Manrope;white-space:nowrap}
+.radar-center small{margin-top:3px;color:#829184;font:800 6px Manrope;letter-spacing:1px}
+.radar-zone{position:absolute;z-index:4;display:flex;align-items:center;gap:6px;padding:7px 10px 7px 7px;border:1px solid #d9e8dc;border-radius:30px;background:#ffffffed;box-shadow:0 5px 16px #284b3312;color:#315b3d;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.radar-zone:hover{transform:translateY(-3px);border-color:#8eb99a;box-shadow:0 9px 22px #284b3320}
+.radar-zone-count{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#e3f1e5;color:#176b43;font:800 9px Manrope}
+.radar-zone-name{font:700 8px Manrope;white-space:nowrap}
+.zone-bobigny{left:10%;top:22%}.zone-drancy{right:8%;top:19%}.zone-pantin{left:7%;bottom:19%}.zone-saint-denis{right:5%;bottom:20%}.zone-aubervilliers{left:50%;top:8%;transform:translateX(-50%)}
+.zone-aubervilliers:hover{transform:translateX(-50%) translateY(-3px)}
+.radar-spark{position:absolute;width:6px;height:6px;border-radius:50%;background:#49a96a;box-shadow:0 0 0 5px #49a96a20}
+.spark-a{left:30%;top:42%}.spark-b{right:27%;top:58%;width:4px;height:4px}.spark-c{left:39%;bottom:16%;width:4px;height:4px}
+.radar-art-footer{border-top:1px solid #dfe9df;background:#ffffff80;color:#7a887c;font-size:7px;letter-spacing:.1px}
+.radar-art-footer>span:first-child{display:flex;align-items:center;gap:7px;color:#456b4d;font-weight:700}
+.radar-art-footer>span i{width:6px;height:6px}
+@keyframes radarPulse{0%{transform:scale(.8);opacity:.8}100%{transform:scale(1.45);opacity:0}}
+@media(max-width:600px){.radar-canvas{height:285px}.radar-zone{padding:5px 8px 5px 5px;gap:4px}.radar-zone-count{width:20px;height:20px}.radar-zone-name{font-size:7px}.zone-bobigny{left:4%;top:23%}.zone-drancy{right:3%;top:20%}.zone-pantin{left:3%;bottom:18%}.zone-saint-denis{right:2%;bottom:19%}.radar-art-top,.radar-art-footer{padding:10px}.radar-art-footer{font-size:6px}}
