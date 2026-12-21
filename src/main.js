@@ -129,7 +129,7 @@ const ROME_SEARCH_INDEX=ROME_INDEX.map(item=>({terms:[item.n,...(item.a||[]),ite
 const ROME_QUERY_CACHE=new Map();
 function romeSuggestionsForQuery(query){
  const raw=normalizeJobSearch(query);const key=raw==="info"?"informatique":raw==="resto"?"restauration":raw;if(key.length<3)return [];
- return ROME_INDEX.map(item=>{const label=normalizeJobSearch(item.n);const aliases=(item.a||[]).map(normalizeJobSearch);const score=label===key?0:label.startsWith(key)?1:aliases.includes(key)?2:aliases.some(alias=>alias.startsWith(key))?3:label.includes(key)?4:aliases.some(alias=>alias.includes(key))?5:9;return {item,score};}).filter(x=>x.score<9).sort((a,b)=>a.score-b.score||a.item.n.localeCompare(b.item.n,'fr')).slice(0,6).map(x=>x.item);
+ return ROME_INDEX.map(item=>{const label=normalizeJobSearch(item.n);const aliases=(item.a||[]).map(normalizeJobSearch);const score=label===key?0:label.startsWith(key)?1:aliases.includes(key)?2:aliases.some(alias=>alias.startsWith(key))?3:label.includes(key)?4:aliases.some(alias=>alias.includes(key))?5:9;return {item,score};}).filter(x=>x.score<9).sort((a,b)=>a.score-b.score||a.item.n.length-b.item.n.length||a.item.n.localeCompare(b.item.n,'fr')).slice(0,6).map(x=>x.item);
 }
 function romeTermsForQuery(query){
  const key=normalizeJobSearch(query);if(key.length<3)return [];
