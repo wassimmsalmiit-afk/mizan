@@ -6,6 +6,13 @@ MIZAN ne doit pas aspirer les pages d'Indeed, LinkedIn, HelloWork ou d'autres jo
 
 ## Sources identifiées
 
+## 1. Adzuna — évalué, non activé pour l'instant
+
+Adzuna propose une API avec identifiants développeur et un accès gratuit d'évaluation. Toutefois, ses conditions indiquent qu'une organisation commerciale peut l'utiliser pour valider la couverture et la qualité pendant 14 jours, puis doit obtenir une licence écrite pour un service ou produit générant des revenus ou des prospects. MIZAN ne doit donc pas dépendre de ce flux pour une exploitation commerciale continue sans accord écrit préalable. Les annonces Adzuna exigent également une attribution visuelle et un lien vers Adzuna.
+
+- Conditions : https://developer.adzuna.com/docs/terms_of_service
+- Documentation de recherche : https://developer.adzuna.com/docs/search
+
 ## 0. Jobicy — premier flux technique activable
 
 - API publique : https://jobicy.com/api/jobs
