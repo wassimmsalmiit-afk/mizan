@@ -124,7 +124,7 @@ function mapJob(job:any){
  };
 }
 async function closeExpiredJobs(apiKey:string,state:any,runStartedAt:string){
- const expiredSince=state.last_expired_sync_at||new Date(Date.now()-7*86400000).toISOString();
+ const expiredSince=state.last_expired_sync_at||new Date(Date.now()-86400000).toISOString();
  const url=new URL("https://connect.jobo.world/api/jobs/expired");
  url.searchParams.set("expired_since",expiredSince);
  url.searchParams.set("batch_size","10000");
@@ -162,7 +162,7 @@ Deno.serve(async(req:Request)=>{
   let {data:syncState,error:stateError}=await supabaseAdmin.from("mizan_source_sync_state").select("*").eq("source_name","Jobo").maybeSingle();
   if(stateError)return json({error:"Lecture de l'état Jobo impossible.",detail:stateError.message},500);
   if(!syncState){
-   const initial={source_name:"Jobo",cursor:null,backfill_complete:false,last_run_started_at:null,expired_cursor:null,last_expired_sync_at:new Date(Date.now()-7*86400000).toISOString(),updated_at:runStartedAt};
+   const initial={source_name:"Jobo",cursor:null,backfill_complete:false,last_run_started_at:null,expired_cursor:null,last_expired_sync_at:new Date(Date.now()-86400000).toISOString(),updated_at:runStartedAt};
    const created=await supabaseAdmin.from("mizan_source_sync_state").insert(initial).select("*").single();
    if(created.error)return json({error:"Initialisation de la synchronisation Jobo impossible.",detail:created.error.message},500);
    syncState=created.data;
@@ -174,13 +174,13 @@ Deno.serve(async(req:Request)=>{
   let cursor:string|null=syncState.cursor||null;
   let pages=0,received=0,inserted=0,approved=0,rejected=0,pendingReview=0;
   let hasMore=false;
-  for(let page=0;page<2;page++){
+  for(let page=0;page<1;page++){
    const body:any={locations:[{country:"France"}],batch_size:1000,description_format:"markdown"};
    if(cursor)body.cursor=cursor;
    if(!backfill&&lastRun)body.updated_after=lastRun;
    const response=await fetch("https://connect.jobo.world/api/jobs/feed",{
     method:"POST",headers:{"X-Api-Key":apiKey,"Content-Type":"application/json",Accept:"application/json"},
-    body:JSON.stringify(body),signal:AbortSignal.timeout(35000)
+    body:JSON.stringify(body),signal:AbortSignal.timeout(120000)
    });
    if(response.status===402)return json({source:"Jobo",paused:true,message:"Crédits Jobo épuisés. Les offres déjà importées restent disponibles ; la synchronisation reprendra après ajout de crédits ou activation d'un forfait.",received,inserted,closed:expiry.closed||0},402);
    if(response.status===503)return json({error:"Jobo est temporairement indisponible.",retryAfter:response.headers.get("retry-after")||"5",received,inserted},503);
