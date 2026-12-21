@@ -162,13 +162,13 @@ Deno.serve(async(req:Request)=>{
   const token=String(payload?.token||"");
   const {data:authorized,error:authorizationError}=await supabaseAdmin.rpc("validate_mizan_import_token",{p_token:token});
   if(authorizationError||authorized!==true)return json({error:"Accès refusé."},401);
+  const page = Math.max(1, Math.min(4, Number(payload?.page) || Math.floor(new Date().getUTCHours() / 6) + 1));
   const terms = ["assistant", "technicien", "commercial", "logistique", "comptable", "developpeur", "marketing", "alternance", "stage", "maintenance", "gestionnaire", "ingenieur", "vente", "support", "manager", "agent de nettoyage", "preparateur de commandes", "manutentionnaire", "chauffeur livreur", "aide a domicile", "agent de securite", "employe polyvalent", "cuisinier", "serveur", "ouvrier du batiment"];
   const results = await Promise.all(terms.map(async (term) => {
     const url = new URL("https://api.yubhub.co/search");
     url.searchParams.set("q", term);
     url.searchParams.set("country", "FR");
     url.searchParams.set("perPage", "30");
-    const page = Math.floor(new Date().getUTCHours() / 6) + 1;
     url.searchParams.set("page", String(page));
     url.searchParams.set("sort", "newest");
     try {
@@ -247,7 +247,7 @@ Deno.serve(async(req:Request)=>{
   return json({
     source: "YubHub",
     queries: terms.length,
-    page: Math.floor(new Date().getUTCHours() / 6) + 1,
+    page,
     termCounts: results.map(r => ({ term: r.term, count: r.jobs.length, status: r.status })),
     received: all.length,
     unique: sourceJobs.length,
