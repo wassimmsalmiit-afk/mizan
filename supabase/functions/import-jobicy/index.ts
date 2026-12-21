@@ -52,7 +52,6 @@ function reviewFlags(job: any): string[] {
 function mapContract(job: any): string {
   const types = Array.isArray(job.jobTypeSlugs) ? job.jobTypeSlugs : [];
   if (types.includes("internship")) return "Stage";
-  if (types.includes("full-time")) return "CDI";
   if (types.includes("part-time")) return "Temps partiel";
   if (types.includes("contract")) return "Autre";
   return "Autre";
