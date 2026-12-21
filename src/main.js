@@ -115,8 +115,14 @@ function externalSearchTargets(){
   {id:'hellowork',label:'HelloWork',url:google('hellowork.com')},
   {id:'apec',label:'APEC',url:google('apec.fr')},
   {id:'wttj',label:'Welcome to the Jungle',url:'https://www.welcometothejungle.com/fr/jobs?query='+encodeURIComponent(q)+'&aroundQuery='+encodeURIComponent(loc)},
+  {id:'monster',label:'Monster',url:google('monster.fr')},
+  {id:'talent',label:'Talent.com',url:google('fr.talent.com')},
+  {id:'jooble',label:'Jooble',url:google('fr.jooble.org')},
+  {id:'meteojob',label:'Meteojob',url:google('meteojob.com')},
+  {id:'cadremploi',label:'Cadremploi',url:google('cadremploi.fr')},
   {id:'eures',label:'EURES · Europe',url:'https://eures.europa.eu/job-search?lang=fr'},
-  {id:'servicepublic',label:'Service public',url:google('choisirleservicepublic.gouv.fr')}
+  {id:'servicepublic',label:'Service public',url:google('choisirleservicepublic.gouv.fr')},
+  {id:'web',label:'Tout le Web',url:'https://www.google.com/search?q='+encodeURIComponent(qLoc+' offre emploi')}
  ];
 }
 function externalSearchLinksHtml(){
