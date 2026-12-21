@@ -196,6 +196,7 @@ async function initAuth(){
   state.user=data?.session?.user||null;
   if(state.user){await loadProfile();await checkModerator();await loadSubscription()}
   await loadRemoteJobs();
+  await refreshRadarDistances();
   render();
   if(state.user && state.isModerator) autoImportSources();
   supabase.auth.onAuthStateChange((_event,session)=>{
