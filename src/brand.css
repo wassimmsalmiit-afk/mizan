@@ -275,3 +275,26 @@
 .radar-center:focus-visible{outline:2px solid #8eaa8e;outline-offset:5px;border-radius:14px}
 .radar-center-action{display:block;margin-top:5px;color:#477451;font-size:8px;font-weight:800;letter-spacing:.02em}
 @media(max-width:600px){.detail-modal{padding:18px!important;max-height:92vh}.detail-section{padding:15px!important;margin:13px 0!important}.detail-section h3{font-size:15px!important}.detail-section p{font-size:11px}}
+
+
+/* MIZAN radar: zoomable, pannable illustrated canvas */
+.radar-viewport{position:relative;height:330px;overflow:hidden;border-radius:12px;background:#edf4ec;cursor:grab;touch-action:none;isolation:isolate}
+.radar-viewport.is-dragging{cursor:grabbing}
+.radar-viewport .radar-canvas{height:100%;overflow:visible}
+.radar-scene{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 50%;will-change:transform;transition:transform .12s ease-out}
+.radar-zoom-controls{position:absolute;z-index:40;right:12px;bottom:12px;display:flex;align-items:center;gap:4px;padding:5px;border:1px solid #dce7da;border-radius:11px;background:#fffffff0;box-shadow:0 5px 18px #27463018;backdrop-filter:blur(8px)}
+.radar-zoom-controls button{display:grid;place-items:center;width:30px;height:29px;border:0;border-radius:7px;background:#f0f5ef;color:#315b3d;font-size:18px;font-weight:700;cursor:pointer}
+.radar-zoom-controls button:hover{background:#e2eee1}
+.radar-zoom-controls span{min-width:37px;text-align:center;color:#78877a;font-size:8px;font-weight:800;font-variant-numeric:tabular-nums}
+.radar-center{cursor:default!important;pointer-events:none}
+.radar-center:hover{transform:translate(-50%,-50%)!important;filter:none!important}
+.radar-selection-hint{padding-top:2px}
+.radar-selection-bar{padding-top:2px}
+.radar-zone{max-width:42%;min-width:0}
+.radar-zone-info{display:grid;gap:2px;min-width:0;text-align:left}
+.radar-zone-info b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 8px Manrope}
+.radar-zone-info small{color:#8b978c;font-size:7px;white-space:nowrap}
+.radar-empty-zone{position:absolute;left:50%;top:78%;z-index:8;display:grid;gap:3px;max-width:80%;padding:8px 12px;border:1px solid #dce8dc;border-radius:10px;background:#ffffffdf;color:#5e735f;text-align:center;transform:translateX(-50%);pointer-events:none}
+.radar-empty-zone b{font-size:8px}
+.radar-empty-zone small{font-size:7px;color:#89958a}
+@media(max-width:600px){.radar-viewport{height:285px}.radar-zoom-controls{right:8px;bottom:8px}.radar-zoom-controls button{width:27px;height:27px}.radar-zone{max-width:47%;padding:5px 7px 5px 5px}.radar-zone-info b{font-size:7px}}
