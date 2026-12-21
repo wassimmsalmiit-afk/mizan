@@ -383,3 +383,12 @@
 
 
 .rome-search-hint{margin-top:9px;color:#7a897f;font-size:11px;letter-spacing:.01em}
+
+
+.radar-search{position:relative}
+.rome-suggestions{position:absolute;z-index:40;left:0;right:0;top:calc(100% + 7px);max-height:280px;overflow:auto;background:#fff;border:1px solid #dfe8e1;border-radius:14px;box-shadow:0 16px 38px rgba(20,45,30,.14);padding:6px}
+.rome-suggestions[hidden]{display:none}
+.rome-suggestions button{display:flex;width:100%;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 12px;border:0;border-radius:9px;background:transparent;color:#20382b;text-align:left;cursor:pointer}
+.rome-suggestions button:hover{background:#f1f6f2}
+.rome-suggestions button span{font-size:13px;font-weight:650}
+.rome-suggestions button small{font-size:11px;color:#7a897f}
