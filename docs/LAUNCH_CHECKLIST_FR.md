@@ -1,6 +1,11 @@
 # MIZAN — checklist avant ouverture publique
 
 ## Produit et données
+- [ ] Configurer l'URL de redirection e-mail Supabase : `https://wassimmsalmiit-afk.github.io/mizan/` et tester confirmation, connexion et réinitialisation du mot de passe.
+- [ ] Obtenir une autorisation API France Travail au nom d'une structure éligible avant toute synchronisation d'offres.
+- [ ] Ajouter les identifiants France Travail uniquement dans des secrets côté serveur, jamais dans le navigateur.
+- [ ] Construire une file de modération accessible uniquement aux modérateurs MIZAN, avec preuve, date et motif de chaque décision.
+- [ ] Construire le parcours de vérification des employeurs et le tableau de bord de suivi des annonces déposées.
 - [ ] Remplacer toutes les annonces de démonstration par des offres réelles publiées avec autorisation.
 - [ ] Distinguer visuellement les informations déclarées par l'employeur, vérifiées par MIZAN et non renseignées.
 - [ ] Définir une procédure de validation des employeurs et de modération des annonces.
