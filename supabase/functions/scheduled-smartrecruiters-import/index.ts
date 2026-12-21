@@ -47,7 +47,7 @@ function moderationFlags(input: {
   const context = companyAndSector + " " + titleAndDescription;
   const flags: string[] = [];
 
-  const bankOrRiba = /\b(bank|banking|banque|banquier|riba|credit|loan|lending|mortgage|pret|emprunt|credit union)\b|courtier en (credit|pret)|consumer finance|consumer lending|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance/;
+  const bankOrRiba = /\b(banks?|banking|banques?|banquier|riba|credits?|loans?|lending|mortgages?|prets?|emprunts?|credit unions?)\b|courtier en (credits?|prets?)|consumer finance|consumer lending|mortgage lending|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance/;
   const knownBanks = /\b(barclays|hsbc|jpmorgan|deutsche bank|santander|bnp paribas|bnpparibas|societe generale|credit agricole|natwest|lloyds|citigroup|bank of america|wells fargo|la banque postale|caisse d.epargne|banque populaire|credit mutuel|lcl|boursobank|fortuneo|bforbank|monabanq|hello bank)\b/;
   if (bankOrRiba.test(companyAndSector + " " + clean(input.title)) || knownBanks.test(companyAndSector)) {
     flags.push("BLOCAGE CHARTE — banque, crédit, prêt à intérêts ou riba détecté");
