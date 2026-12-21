@@ -71,7 +71,7 @@ function mapJob(job:any){
  if(!id||!title||!url)return null;
  try{const u=new URL(url);if(u.protocol!=="https:"||!u.hostname.includes("."))return null;}catch{return null;}
  const industry=value(job.industry||job.category||job.occupationalCategory||(Array.isArray(job.jobIndustry)?job.jobIndustry.join(" · "):""));
- const contractLabel=value(job["x-job-type"]||job.employmentType||job.contract_type||job.contractLabel||title.match(/\\b(CDI|CDD|stage|alternance|intérim|interim|freelance)\\b/i)?.[0]);
+ const contractLabel=value(job["x-job-type"]||job.employmentType||job.contract_type||job.contractLabel||title.match(/\b(CDI|CDD|stage|alternance|intérim|interim|freelance)\b/i)?.[0]);
  const experience=clean(job["x-experience-level"]||job.experience_level);
  const date=job.datePosted&&!Number.isNaN(Date.parse(job.datePosted))?new Date(job.datePosted).toISOString():null;
  return {
