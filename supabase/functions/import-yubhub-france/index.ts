@@ -13,25 +13,38 @@ const json = (body: unknown, status = 200) =>
   });
 
 function reviewFlags(job: any): string[] {
-  const text = [
-    job.title,
-    job.company,
+  const clean = (value: unknown) => String(value || "")
+    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+  const companyAndSector = clean([
+    job.companyName || job.company || job.hiringOrganization?.name,
+    ...(Array.isArray(job.jobIndustry) ? job.jobIndustry : []),
     job.industry,
     job.occupationalCategory,
     job.category,
-    job.skills,
-  ].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  ].filter(Boolean).join(" "));
+  const allText = clean([
+    job.jobTitle, job.title, job.jobExcerpt, job.jobDescription,
+    job.skills, job.description,
+  ].filter(Boolean).join(" "));
 
+  const flags: string[] = [];
+  const explicitBankOrRiba = /\\b(bank|banking|banque|riba)\\b|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance|pr[eê]t[s]? [aà] int[eé]r[eê]t[s]?|cr[eé]dit[s]? [aà] int[eé]r[eê]t[s]?|consumer lending|mortgage lending|loan provider|\\blender\\b/;
+  if (explicitBankOrRiba.test(companyAndSector) || explicitBankOrRiba.test(allText)) {
+    flags.push("BLOCAGE CHARTE — banque conventionnelle, prêt/crédit à intérêts ou riba détecté");
+  }
   const checks: Array<[string, RegExp]> = [
-    ["Finance / crédit à examiner", /\b(finance|financial|fintech|bank|banking|lending|loan|interest rate|credit institution|banque|crédit|assurance-vie)\b/],
-    ["Alcool à examiner", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery|beverages|boissons|alcool|bière|vin|spiritueux)\b/],
-    ["Tabac / vapotage à examiner", /\b(tobacco|cigarette|vape|vaping|nicotine|tabac|cigarette|vapoteuse)\b/],
-    ["Jeux d'argent à examiner", /\b(casino|gambling|betting|sportsbook|wager|pari|paris sportifs|jeux d'argent)\b/],
-    ["Armement / défense à examiner", /\b(weapon|firearm|ammunition|arms manufacturer|military weapons|defence|defense|armement|armes|munitions)\b/],
-    ["Porc à examiner", /\b(pork|bacon|ham|pork products|porc|charcuterie)\b/],
-    ["Contenu adulte à examiner", /\b(porn|pornography|adult content|escort service|pornographie|contenu adulte)\b/],
+    ["Finance / fintech à examiner", /\\b(finance|financial|fintech|credit|cr[eé]dit|assurance)\\b/],
+    ["Alcool à examiner", /\\b(alcohol|beer|wine|spirits|brewery|distillery|winery|beverages|boissons|alcool|bi[eè]re|vin|spiritueux)\\b/],
+    ["Tabac / vapotage à examiner", /\\b(tobacco|cigarette|vape|vaping|nicotine|tabac|vapoteuse)\\b/],
+    ["Jeux d'argent à examiner", /\\b(casino|gambling|betting|sportsbook|wager|pari|paris sportifs|jeux d'argent)\\b/],
+    ["Armement / défense à examiner", /\\b(weapon|firearm|ammunition|arms manufacturer|military weapons|defen[cs]e|armement|armes|munitions)\\b/],
+    ["Porc à examiner", /\\b(pork|bacon|ham|pork products|porc|charcuterie)\\b/],
+    ["Contenu adulte à examiner", /\\b(porn|pornography|adult content|escort service|pornographie|contenu adulte)\\b/],
   ];
-  return checks.filter(([, pattern]) => pattern.test(text)).map(([label]) => label);
+  for (const [label, pattern] of checks) {
+    if (pattern.test(companyAndSector + " " + allText) && !flags.includes(label)) flags.push(label);
+  }
+  return flags;
 }
 
 function textValue(value: unknown): string {
