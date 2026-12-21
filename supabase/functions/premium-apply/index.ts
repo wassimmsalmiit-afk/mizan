@@ -25,9 +25,8 @@ Deno.serve(async(req:Request)=>{
  const {data:jobs,error:jobsError}=await supabase.from("jobs").select("id,title,description,source_url,company_name,city").in("id",ids).eq("status","active").eq("charter_status","approved");
  if(jobsError)return json({error:"Impossible de charger les offres sélectionnées."},400);
  const {data:profile}=await supabase.from("profiles").select("cv_path").eq("id",user.id).maybeSingle();
- const external:any[]=[],sent:any[]=[],failed:any[]=[];
+ const sent:any[]=[],failed:any[]=[];
  for(const job of jobs||[]){
-  if(job.source_url){external.push({id:job.id,title:job.title,company:job.company_name,url:job.source_url});continue;}
   const prompt="Rédige une lettre de motivation courte, spécifique et crédible en français pour ce poste. N'invente aucune expérience, compétence, formation ou réalisation. N'affirme que ce qui ressort du CV. Si les informations sont insuffisantes, formule sobrement et ne prétends pas à une expérience inexistante. Retourne uniquement la lettre.\n\nCV candidat :\n"+cvText+"\n\nPoste : "+job.title+" chez "+job.company_name+" à "+job.city+"\nAnnonce : "+String(job.description||"").slice(0,3500);
   const response=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{Authorization:"Bearer "+openai,"Content-Type":"application/json"},body:JSON.stringify({model:Deno.env.get("OPENAI_MODEL")||"gpt-6.3-astra",store:false,max_output_tokens:700,input:prompt})});
   const result=await response.json();
@@ -38,5 +37,5 @@ Deno.serve(async(req:Request)=>{
   if(error){failed.push({id:job.id,reason:error.code==="23505"?"Candidature déjà envoyée":"Envoi impossible"});continue;}
   sent.push({id:job.id,title:job.title,company:job.company_name});
  }
- return json({sent,external,failed});
+ return json({sent,failed});
 });
