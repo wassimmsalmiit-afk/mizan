@@ -1,11 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
-<title id="title">MIZAN — équilibre et opportunités</title>
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#173f31"/><stop offset="1" stop-color="#285d45"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ecdba9"/><stop offset="1" stop-color="#b58c49"/></linearGradient></defs>
-<rect x="3" y="3" width="122" height="122" rx="34" fill="url(#g)"/>
-<path d="M64 12 76 24H93V41L105 53 93 65V82H76L64 94 52 82H35V65L23 53 35 41V24H52L64 12Z" stroke="url(#gold)" stroke-width="2.8" fill="none" stroke-linejoin="round"/>
-<path d="M64 28V87M42 40H86M64 34 42 40M64 34 86 40" stroke="#f8f5ea" stroke-width="3.5" stroke-linecap="round"/>
-<path d="M42 40 32 63H52L42 40ZM86 40 76 63H96L86 40Z" stroke="#f8f5ea" stroke-width="3.2" stroke-linejoin="round"/>
-<path d="M32 63C35 70 49 70 52 63M76 63C79 70 93 70 96 63" stroke="url(#gold)" stroke-width="3" stroke-linecap="round"/>
-<path d="M55 87H73M50 95H78" stroke="url(#gold)" stroke-width="3.5" stroke-linecap="round"/>
-<circle cx="64" cy="27" r="3.5" fill="#ecdba9"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title"><title id="title">MIZAN — équilibre et progression</title><defs><linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#faf9f4"/><stop offset="1" stop-color="#e9ede4"/></linearGradient></defs><rect x="4" y="4" width="120" height="120" rx="31" fill="url(#paper)" stroke="#dfe5da" stroke-width="2"/><path d="M29 91V39l35 30 35-30v52" fill="none" stroke="#294536" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M64 23v83" stroke="#b39a63" stroke-width="3.5" stroke-linecap="round"/><circle cx="64" cy="24" r="6" fill="#b39a63"/><path d="M46 106h36" stroke="#294536" stroke-width="4" stroke-linecap="round"/></svg>
