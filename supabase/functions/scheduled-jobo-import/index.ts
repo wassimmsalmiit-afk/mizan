@@ -91,7 +91,7 @@ function mapJob(job:any){
  const city=[textValue(place.city),textValue(place.region)].filter(Boolean).join(", ")
    ||(job.workplace_type==="remote"?"Télétravail · France":"France · localisation à confirmer");
  const category=textValue(job.occupation?.category||job.occupation?.subcategory||job.company?.industries?.[0]||"Autre / à préciser");
- const employment=textValue(job.employment_type).toLowerCase();
+ const employment=textValue(job.employment_type).toLowerCase().replace(/[^a-z]+/g,"_").replace(/^_+|_+$/g,"");
  const contractLabel=({full_time:"Temps plein",part_time:"Temps partiel",contract:"Contrat",internship:"Stage",temporary:"Temporaire",freelance:"Freelance"} as Record<string,string>)[employment]||"Non renseigné";
  const contractType=employment==="internship"?"Stage":employment==="part_time"?"Temps partiel":employment==="freelance"?"Freelance":"Autre";
  const compensation=job.compensation||{};
@@ -119,7 +119,7 @@ function mapJob(job:any){
   description:description.slice(0,30000),city:city.slice(0,180),
   contract_type:contractType,contract_label:contractLabel,salary_text:salary.slice(0,140),
   activity_sector:category.slice(0,160),remote_possible:["remote","hybrid"].includes(textValue(job.workplace_type).toLowerCase()),
-  entry_level:["entry","intern"].includes(textValue(job.experience_level).toLowerCase()),
+  entry_level:/entry|intern/i.test(textValue(job.experience_level)),
   dress_code_policy:"",dress_code_status:"not_provided",
   status:"pending",source_type:"partner",source_name:"Jobo",source_id:"jobo:"+id,
   source_url:httpsUrl(job.apply_url)||httpsUrl(job.listing_url),
@@ -185,7 +185,7 @@ Deno.serve(async(req:Request)=>{
   let pages=0,received=0,inserted=0,approved=0,rejected=0,pendingReview=0;
   let hasMore=false;
   for(let page=0;page<1;page++){
-   const body:any=cursor?{cursor}:{locations:[{country:"France"}],batch_size:500,description_format:"markdown",stable_scan:true};
+   const body:any=cursor?{cursor}:{locations:[{country:"FR"}],batch_size:500,description_format:"markdown",stable_scan:true};
    if(!cursor&&!backfill&&lastRun)body.updated_after=lastRun;
    const response=await fetch("https://connect.jobo.world/api/jobs/feed",{
     method:"POST",headers:{"X-Api-Key":apiKey,"Content-Type":"application/json",Accept:"application/json"},
