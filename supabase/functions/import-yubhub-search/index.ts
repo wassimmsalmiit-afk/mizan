@@ -179,7 +179,7 @@ const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
   if (moderatorError || moderator !== true) return json({ error: "Import réservé à la modération MIZAN." }, 403);
 
   const page = Math.floor(new Date().getUTCHours() / 6) + 1;
-  const allTerms = ["assistant", "technicien", "commercial", "logistique", "comptable", "developpeur", "marketing", "alternance", "stage", "maintenance", "gestionnaire", "ingenieur", "vente", "support", "manager", "agent de nettoyage", "preparateur de commandes", "manutentionnaire", "chauffeur livreur", "aide a domicile", "agent de securite", "employe polyvalent", "cuisinier", "serveur", "ouvrier du batiment", "technicien support informatique", "technicien helpdesk", "technicien de proximite", "support utilisateurs", "technicien support N1", "technicien support N2", "femme de menage", "aide menagere", "employe de menage", "agent de proprete", "nettoyage bureaux"];
+  const allTerms = ["technicien support informatique", "technicien helpdesk", "technicien de proximite", "support utilisateurs", "technicien support N1", "technicien support N2", "femme de menage", "aide menagere", "agent de proprete", "employe de menage", "nettoyage bureaux", "agent de nettoyage", "technicien", "support", "assistant", "logistique", "manutentionnaire", "preparateur de commandes", "maintenance", "employe polyvalent", "aide a domicile", "gestionnaire", "ingenieur", "commercial", "comptable", "developpeur", "marketing", "alternance", "stage", "chauffeur livreur", "agent de securite", "cuisinier", "serveur", "ouvrier du batiment", "vente", "manager"];
   const batchIndex = (page - 1) % 4;
   const terms = allTerms.slice(batchIndex * 9, (batchIndex + 1) * 9);
   const results: any[] = [];
