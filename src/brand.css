@@ -202,3 +202,6 @@
 .external-search-link{display:inline-flex;align-items:center;padding:6px 9px;border:1px solid #e6e9e2;border-radius:20px;background:#fff;color:#5e705f;font-size:8px;font-weight:750;text-decoration:none}
 .external-search-link:hover{border-color:#b9c9b8;background:#f4f7f1;color:#315d45}
 @media(max-width:700px){.external-search-panel{padding:10px}.external-search-link{font-size:7px;padding:6px 8px}}
+
+.external-only-badge{display:inline-flex;align-items:center;margin-left:7px;padding:4px 7px;border:1px solid #e8d8b8;border-radius:20px;background:#fbf6eb;color:#876b3c;font-size:7px;font-weight:850;letter-spacing:.04em}
+.external-only-note{margin:8px 0;padding:9px 11px;border:1px solid #eee4d0;border-radius:8px;background:#fcf8ef;color:#786844;font-size:9px;line-height:1.55}
