@@ -6,6 +6,21 @@ MIZAN ne doit pas aspirer les pages d'Indeed, LinkedIn, HelloWork ou d'autres jo
 
 ## Sources identifiées
 
+### Recherche élargie YubHub
+
+- Une seconde fonction serveur interroge la recherche publique YubHub sur 15 termes professionnels (assistant, technicien, commercial, logistique, comptabilité, développement, marketing, alternance, stage, maintenance, gestion, ingénierie, vente, support et management), jusqu'à 100 résultats par requête.
+- Les résultats sont dédoublonnés par identifiant source et importés en conservant l'URL de candidature de l'employeur. L'API Search est publique, sans clé, et limitée à 30 requêtes par minute par IP.
+- Attribution obligatoire : « Data by YubHub » avec lien vers https://yubhub.co. Les descriptions originales ne sont pas recopiées dans la fiche MIZAN lorsque la licence ne les couvre pas.
+- Les requêtes de recherche peuvent se recouper ; le dédoublonnage réduit les doublons, mais le volume réel dépend des résultats fournis et de la fraîcheur de la base.
+
+### Choisir le service public — flux RSS officiel complémentaire
+
+- Flux RSS « Toutes les offres » : https://place-ep-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036
+- Le jeu de données associé est publié par la DGAFP sous Licence Ouverte / Open Licence 2.0. Les offres sont actualisées chaque semaine ; la page publique affiche plus de 50 000 offres dans son catalogue global, mais le flux RSS ne doit pas être supposé contenir l'intégralité du catalogue.
+- L'import conserve le lien original, l'identifiant RSS, la date et l'attribution « DGAFP / Choisir le service public ». Les descriptions du flux sont utilisées pour l'analyse de charte et la fiche MIZAN.
+- Les annonces dont l'employeur ou la description est insuffisamment identifié restent en attente. Les mots-clés clairement exclus sont bloqués.
+
+
 ## 1. YubHub — deuxième source, importeur déployé à tester
 
 - API développeur : https://yubhub.co/api/
