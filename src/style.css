@@ -413,3 +413,10 @@
 .account-state .account-exit{width:auto;min-width:28px;padding:5px 7px;font-size:8px;font-weight:800}
 @media(max-width:820px){.account-state .account-copy{display:block}.account-state .account-exit{display:inline-flex;align-items:center;justify-content:center}.account-state{padding:10px 6px;justify-content:center}}
 @media(max-width:600px){.account-state{display:none}}
+
+/* Recherche de ville et code postal */
+.indeed-search-panel{position:relative}
+.location-suggestions{top:calc(100% + 7px);max-height:250px}
+.location-suggestions button{padding:11px 13px}
+.location-suggestions button span{font-size:12px}
+.location-suggestions button small{font-size:10px}
