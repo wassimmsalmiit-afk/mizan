@@ -70,12 +70,17 @@ function moderationFlags(input: {
     ["Alcool à examiner", /\b(beverage|boissons|alcohol|beer|wine|spirits|brewery|distillery|winery|alcool|biere|vin)\b/],
     ["Tabac / vapotage à examiner", /\b(tobacco|cigarette|vape|vaping|nicotine|tabac)\b/],
     ["Jeux d'argent à examiner", /\b(casino|gambling|betting|sportsbook|wager|pari|jeux d'argent)\b/],
-    ["Armement / défense à examiner", /\b(defen[cs]e|military|weapon|firearm|ammunition|armement|armes|munitions)\b/],
+    ["Armement / défense à examiner", /\b(military|weapon|firearm|ammunition|arms manufacturer|armement|armes|munitions)\b/],
     ["Porc à examiner", /\b(pork|bacon|ham|porc|charcuterie)\b/],
     ["Contenu adulte à examiner", /\b(porn|pornography|adult content|escort service|pornographie)\b/],
   ];
   for (const [label, pattern] of reviewChecks) {
     if (pattern.test(context) && !flags.includes(label)) flags.push(label);
+  }
+  const defenseSectorContext = clean([input.title, input.industry, input.department, input.functionName].join(" "));
+  const defenseDescriptionContext = /(?:aeronautique|aeronautics|naval|spatial|military|weapons?|armement)[\s\S]{0,120}\bdefense\b|\bdefense\b[\s\S]{0,120}(?:aeronautique|naval|spatial|military|weapons?|armement)/.test(titleAndDescription);
+  if ((/\b(defense|defence)\b/.test(defenseSectorContext) || defenseDescriptionContext) && !flags.includes("Armement / défense à examiner")) {
+    flags.push("Armement / défense à examiner");
   }
   return [...new Set(flags)];
 }
