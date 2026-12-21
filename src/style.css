@@ -151,6 +151,16 @@
 .premium-price>small{font-size:9px;color:#7b877d}
 .premium-price .button{width:100%;margin-top:8px}
 .premium-active{padding:8px;border-radius:7px;background:#edf7ef;color:#176b43;font-size:10px}
+.cv-prompt{display:grid;gap:12px;margin:18px 0;padding:17px;border:1px solid #dfe9df;border-radius:13px;background:#f7faf6}
+.cv-prompt>div:first-child{display:grid;gap:5px}
+.cv-prompt>div:first-child>strong{font:800 14px Manrope;color:#294332}
+.cv-prompt p{margin:0;color:#6d7b70;font-size:11px;line-height:1.55}
+.cv-prompt-actions{display:flex;gap:9px;flex-wrap:wrap}
+.cv-prompt>small{font-size:9px;color:#859087}
+.premium-gate-price{display:grid;gap:4px;padding:14px;border:1px solid #dfe9df;border-radius:10px;background:#f7faf6}
+.premium-gate-price strong{font:850 23px Manrope;color:#176b43}
+.premium-gate-price span,.premium-gate-foot{font-size:10px;color:#7a887c}
+.premium-gate-foot{margin:12px 0 0;text-align:center}
 .campaign-panel{padding:22px;margin:20px 0}
 .campaign-head{display:flex;justify-content:space-between;gap:15px;align-items:flex-start}
 .campaign-head h2{margin:5px 0;font:800 19px Manrope;color:#294332}
