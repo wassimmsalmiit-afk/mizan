@@ -348,3 +348,8 @@
 .jobbing-shortcuts>a span{color:#7a987e}
 .jobbing-shortcuts>a:hover{background:#edf5eb;border-color:#bdd0b9}
 @media(max-width:600px){.jobbing-shortcuts{gap:6px;padding:10px}.jobbing-shortcuts>a{font-size:10px;padding:7px 8px}}
+
+
+/* MIZAN — smooth navigation and reliable in-page anchors */
+html{scroll-behavior:smooth;scroll-padding-top:18px}
+.opportunities-section,#business-plan{scroll-margin-top:22px}
