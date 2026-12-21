@@ -10,9 +10,9 @@ Formulation publique recommandée :
 
 ## Emploi et activités
 
-MIZAN présente des informations factuelles : secteur de l'entreprise, description des missions, contrat, rémunération, horaires, télétravail, équipements et règles vestimentaires publiées par l'employeur.
+MIZAN applique une charte d'admissibilité : les activités clairement incompatibles avec son positionnement halal sont exclues de la plateforme, et les annonces doivent être examinées selon l'activité réelle de l'entreprise, les produits et services concernés ainsi que les missions du poste. Les catégories sensibles ou ambiguës sont mises en attente de vérification humaine plutôt que publiées automatiquement.
 
-MIZAN ne délivre pas de certification halal et ne doit pas présenter une annonce comme religieusement conforme sans organisme et méthode de vérification clairement définis. Le candidat garde son appréciation personnelle et peut demander conseil.
+MIZAN ne prétend pas délivrer une certification religieuse officielle. Une annonce ne peut être présentée comme « vérifiée selon la charte MIZAN » qu'après un contrôle documenté, avec date et éléments examinés. Les préférences personnelles peuvent affiner les résultats, mais ne peuvent pas réactiver une activité exclue.
 
 ## Hijab et tenue professionnelle
 
