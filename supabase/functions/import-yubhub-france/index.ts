@@ -32,6 +32,20 @@ function reviewFlags(job: any): string[] {
   if (explicitBankOrRiba.test(companyAndSector) || explicitBankOrRiba.test(allText)) {
     flags.push("BLOCAGE CHARTE — banque conventionnelle, prêt/crédit à intérêts ou riba détecté");
   }
+  const hardChecks: Array<[string, RegExp]> = [
+    ["alcool", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery)\b|alcool|biere|vin|spiritueux/],
+    ["tabac / nicotine", /\b(tobacco|cigarette|vape|vaping|nicotine)\b|tabac|vapoteuse/],
+    ["jeux d'argent", /\b(casino|gambling|betting|sportsbook|wager|lottery)\b|pari[s]? sportifs|jeux d'argent/],
+    ["armement", /\b(weapon|firearm|ammunition|arms manufacturer|military weapons)\b|armement|armes|munitions/],
+    ["porc", /\b(pork|bacon|ham|pork products)\b|porc/],
+    ["contenu adulte", /\b(porn|pornography|adult content|escort service)\b|pornographie|contenu adulte/],
+  ];
+  for (const [label, pattern] of hardChecks) {
+    if (pattern.test(companyAndSector) || pattern.test(allText)) {
+      flags.push("BLOCAGE CHARTE — activité exclue détectée : " + label);
+    }
+  }
+
   const checks: Array<[string, RegExp]> = [
     ["Finance / fintech à examiner", /\b(finance|financial|fintech|credit|credit|assurance)\b/],
     ["Alcool à examiner", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery|beverages|boissons|alcool|biere|vin|spiritueux)\b/],
