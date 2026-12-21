@@ -9,8 +9,7 @@ const BLOCKED_ACTIVITY_TERMS=['finance conventionnelle à intérêt','banque con
 const normalizeActivity=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const isBlockedActivity=s=>BLOCKED_ACTIVITY_TERMS.some(term=>normalizeActivity(s).includes(normalizeActivity(term)));
 const state={page:'jobs',query:'',excludedActivities:JSON.parse(localStorage.getItem('mizan-excluded-activities')||'[]'),remote:false,entry:false,dress:false,contract:'Tous les contrats',radius:20,sector:'Tous les secteurs',saved:new Set(JSON.parse(localStorage.getItem('mizan-saved')||'[]')),applied:new Set(JSON.parse(localStorage.getItem('mizan-applied')||'[]')),jobs:seed,user:null,isModerator:false,importBusy:false,importYubhubBusy:false,businessResults:[],businessSelected:'',businessSaved:new Set(JSON.parse(localStorage.getItem('mizan-business-saved')||'[]')),businessChecks:JSON.parse(localStorage.getItem('mizan-business-checks')||'{}'),businessCalc:JSON.parse(localStorage.getItem('mizan-business-calc')||'{"fixed":"","price":"","variable":""}'),businessCalcResult:null,mapLocation:'Paris',homeCoords:null,streetMap:null,cvPdfText:'',aiTargetJobId:'',aiTargetJobTitle:'',aiJobDescription:'',aiCoverLetter:'',aiBusy:false,subscription:null,campaignSelected:new Set(JSON.parse(localStorage.getItem('mizan-campaign-selected')||'[]')),campaignConsent:false,campaignResult:null,businessFilters:{budget:'under100',time:'few',interest:'services',city:'Bobigny',skill:'organisation'},pendingJobs:[],authBusy:false,modal:'',detail:0,map:false,profile:JSON.parse(localStorage.getItem('mizan-profile')||'null')||{name:'Votre prénom',city:'Paris',email:'',headline:'À la recherche de nouvelles opportunités'},cv:JSON.parse(localStorage.getItem('mizan-cv')||'null')||{name:'Votre prénom NOM',role:'Assistant administratif',city:'Île-de-France',email:'',phone:'',summary:'Personne organisée et motivée, je souhaite mettre mes compétences au service d’une équipe dynamique.',experience:'Présentez ici vos expériences, missions et réalisations.',education:'Votre formation et vos diplômes',skills:'Organisation · Relation client · Bureautique'}};
-if(!state.profile.city || state.profile.city==='Bobigny') state.profile.city='Paris';
-state.mapLocation=state.profile.city;
+state.mapLocation=state.profile.city||'Paris';
 const app=document.querySelector('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const save=()=>{localStorage.setItem('mizan-saved',JSON.stringify([...state.saved]));localStorage.setItem('mizan-applied',JSON.stringify([...state.applied]));localStorage.setItem('mizan-profile',JSON.stringify(state.profile));localStorage.setItem('mizan-cv',JSON.stringify(state.cv));localStorage.setItem('mizan-excluded-activities',JSON.stringify(state.excludedActivities))};
@@ -209,7 +208,7 @@ async function loadProfile(){
   if(!state.user)return;
   const {data,error}=await supabase.from('profiles').select('full_name,city,headline,cv_path,cv_filename').eq('id',state.user.id).maybeSingle();
   if(error){console.warn('MIZAN profile:',error.message);return}
-  if(data)state.profile={...state.profile,name:data.full_name||state.profile.name,city:data.city&&data.city!=='Bobigny'?data.city:state.profile.city,headline:data.headline||state.profile.headline,email:state.user.email||'',cv_path:data.cv_path||'',cv_filename:data.cv_filename||''};
+  if(data)state.profile={...state.profile,name:data.full_name||state.profile.name,city:data.city||state.profile.city,headline:data.headline||state.profile.headline,email:state.user.email||'',cv_path:data.cv_path||'',cv_filename:data.cv_filename||''};
   state.mapLocation=state.profile.city||'Paris';
   await loadSavedJobs();
 }
