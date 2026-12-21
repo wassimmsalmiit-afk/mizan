@@ -171,13 +171,17 @@ Deno.serve(async(req:Request)=>{
   const {data:authorized,error:authorizationError}=await supabaseAdmin.rpc("validate_mizan_import_token",{p_token:token});
   if(authorizationError||authorized!==true)return json({error:"Accès refusé."},401);
   const page = Math.max(1, Math.min(4, Number(payload?.page) || Math.floor(new Date().getUTCHours() / 6) + 1));
-  const terms = ["assistant", "technicien", "commercial", "logistique", "comptable", "developpeur", "marketing", "alternance", "stage", "maintenance", "gestionnaire", "ingenieur", "vente", "support", "manager", "agent de nettoyage", "preparateur de commandes", "manutentionnaire", "chauffeur livreur", "aide a domicile", "agent de securite", "employe polyvalent", "cuisinier", "serveur", "ouvrier du batiment", "technicien support informatique", "technicien helpdesk", "technicien de proximite", "support utilisateurs", "technicien support N1", "technicien support N2", "femme de menage", "aide menagere", "employe de menage", "agent de proprete", "nettoyage bureaux"];
-  const results = await Promise.all(terms.map(async (term) => {
+  const allTerms = ["assistant", "technicien", "commercial", "logistique", "comptable", "developpeur", "marketing", "alternance", "stage", "maintenance", "gestionnaire", "ingenieur", "vente", "support", "manager", "agent de nettoyage", "preparateur de commandes", "manutentionnaire", "chauffeur livreur", "aide a domicile", "agent de securite", "employe polyvalent", "cuisinier", "serveur", "ouvrier du batiment", "technicien support informatique", "technicien helpdesk", "technicien de proximite", "support utilisateurs", "technicien support N1", "technicien support N2", "femme de menage", "aide menagere", "employe de menage", "agent de proprete", "nettoyage bureaux"];
+  const batchIndex = (page - 1) % 4;
+  const terms = allTerms.slice(batchIndex * 9, (batchIndex + 1) * 9);
+  const results: any[] = [];
+  for (let offset = 0; offset < terms.length; offset += 2) {
+    const batch = await Promise.all(terms.slice(offset, offset + 2).map(async (term) => {
     const url = new URL("https://api.yubhub.co/search");
     url.searchParams.set("q", term);
     url.searchParams.set("country", "FR");
     url.searchParams.set("perPage", "30");
-    url.searchParams.set("page", String(page));
+    url.searchParams.set("page", "1");
     url.searchParams.set("sort", "newest");
     try {
       const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(18000) });
@@ -192,7 +196,10 @@ Deno.serve(async(req:Request)=>{
     } catch (error) {
       return { term, status: 0, jobs: [], error: error instanceof Error ? error.message : "Erreur réseau" };
     }
-  }));
+    }));
+    results.push(...batch);
+    if (offset + 2 < terms.length) await new Promise(resolve => setTimeout(resolve, 1200));
+  }
 
   const all = results.flatMap(result => result.jobs);
   const unique = new Map<string, any>();
