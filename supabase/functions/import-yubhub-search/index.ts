@@ -118,7 +118,7 @@ function mapJob(job: any) {
     return null;
   }
 
-  const contractMatch = title.match(/\\b(CDI|CDD|stage|alternance|intérim|interim|freelance)\\b/i);
+  const contractMatch = title.match(/\b(CDI|CDD|stage|alternance|intérim|interim|freelance)\b/i);
   const contractLabel = textValue(job["x-job-type"] || job.employmentType || job.contract_type || job.contractLabel || contractMatch?.[0] || "");
   const industry = textValue(job.industry);
   const category = textValue(job.category || job.occupationalCategory);
