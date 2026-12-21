@@ -190,9 +190,9 @@ function businessPage(){
 }
 function premiumPage(){
  const active=state.subscription&&["active","trialing"].includes(state.subscription.status)&&(!state.subscription.current_period_end||new Date(state.subscription.current_period_end).getTime()>Date.now());
- const selected=state.jobs.filter(j=>state.campaignSelected.has(String(j.id)));
- const result=state.campaignResult;
  const selectable=state.jobs.filter(j=>j.employerId||employerApplicationUrl(j));
+ const selected=selectable.filter(j=>state.campaignSelected.has(String(j.id)));
+ const result=state.campaignResult;
  return intro('OUTILS MIZAN · OPTIONS PAYANTES','Deux outils pour candidater plus efficacement.','La recherche, les offres, les favoris et le profil restent gratuits. Seuls le CV IA et la multi-postulation sont payants.')+
  '<section class="premium-hero"><div><span class="eyebrow">MIZAN · OUTILS OPTIONNELS</span><h2>Garde la main sur chaque candidature.</h2><p>Les fonctions essentielles de MIZAN restent gratuites. L’accès payant concerne uniquement la préparation IA du CV et la multi-postulation.</p><div class="premium-feature-list"><span>✓ CV et lettre de motivation adaptés à une offre avec l’IA</span><span>✓ Préparation de plusieurs dossiers en une seule fois</span><span>✓ Envoi MIZAN uniquement aux employeurs partenaires</span><span>✓ Pour les autres offres : lettre prête + formulaire direct de l’employeur</span></div></div><div class="premium-price"><span>ACCÈS AUX OUTILS</span><strong>9,99 €</strong><small>par mois · sans engagement</small>'+(active?'<b class="premium-active">✓ Accès actif</b>':'<button class="button button-green" data-action="subscribe-premium">Activer les outils ↗</button>')+'</div></section>'+
  (!state.user?'<div class="premium-notice">Connecte-toi pour retrouver tes documents et tes campagnes. <button class="button button-outline" data-action="auth">Se connecter</button></div>':'<div class="premium-notice">Compte : '+esc(state.user.email||'connecté')+' · <button class="button button-outline" data-action="refresh-premium">Actualiser l’accès</button></div>')+
@@ -287,7 +287,7 @@ async function launchPremiumCampaign(){
  if(!state.user){state.modal='auth';render();return}
  if(!state.subscription||!['active','trialing'].includes(state.subscription.status)){toast('Un abonnement Premium actif est nécessaire.');return}
  if(!state.campaignConsent){toast('Confirmez l’envoi de vos candidatures avant de continuer.');return}
- const ids=[...state.campaignSelected].slice(0,8);if(!ids.length){toast('Sélectionnez au moins une offre.');return}
+ const ids=[...state.campaignSelected].filter(id=>state.jobs.some(j=>String(j.id)===String(id)&&(j.employerId||employerApplicationUrl(j)))).slice(0,8);if(!ids.length){toast('Sélectionnez au moins une offre avec un formulaire employeur direct.');return}
  if(!state.cv.experience&&!state.cv.skills&&!state.cv.summary){toast('Complétez votre CV avant de lancer une campagne.');return}
  toast('Préparation des candidatures en cours…');
  const {data,error}=await supabase.functions.invoke('premium-apply',{body:{jobIds:ids,cv:state.cv,consent:true}});
