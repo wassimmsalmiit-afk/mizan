@@ -47,6 +47,21 @@ async function loadProfile(){
   const {data,error}=await supabase.from('profiles').select('full_name,city,headline').eq('id',state.user.id).maybeSingle();
   if(error){console.warn('MIZAN profile:',error.message);return}
   if(data)state.profile={...state.profile,name:data.full_name||state.profile.name,city:data.city||state.profile.city,headline:data.headline||state.profile.headline,email:state.user.email||''};
+  await loadSavedJobs();
+}
+async function loadSavedJobs(){
+  if(!state.user)return;
+  const {data,error}=await supabase.from('saved_jobs').select('job_id').eq('candidate_id',state.user.id);
+  if(error){console.warn('MIZAN saved jobs:',error.message);return}
+  state.saved=new Set((data||[]).map(row=>row.job_id));save();
+}
+async function toggleSavedJob(jobId){
+  const exists=state.saved.has(jobId);
+  if(state.user){
+    const result=exists?await supabase.from('saved_jobs').delete().eq('candidate_id',state.user.id).eq('job_id',jobId):await supabase.from('saved_jobs').insert({candidate_id:state.user.id,job_id:jobId});
+    if(result.error){toast(result.error.message);return}
+  }
+  exists?state.saved.delete(jobId):state.saved.add(jobId);save();render();toast(exists?'Offre retirée des favoris.':'Offre ajoutée aux favoris.');
 }
 async function loadRemoteJobs(){
   const {data,error}=await supabase.from('jobs').select('id,title,description,city,contract_type,salary_text,activity_sector,remote_possible,entry_level,dress_code_policy,source_url,charter_status,employer_profiles(company_name,sector),source_name').eq('status','active').eq('charter_status','approved').order('created_at',{ascending:false}).limit(100);
@@ -99,7 +114,7 @@ function bind(){
  document.querySelectorAll('[data-page]').forEach(x=>x.addEventListener('click',e=>{e.preventDefault();state.page=x.dataset.page;state.modal='';render()}));
  document.querySelectorAll('[data-filter]').forEach(x=>x.addEventListener('click',()=>{state[x.dataset.filter]=!state[x.dataset.filter];render()}));
  document.querySelectorAll('[data-detail]').forEach(x=>x.addEventListener('click',()=>{state.detail=x.dataset.detail;state.modal='detail';render()}));
- document.querySelectorAll('[data-save]').forEach(x=>x.addEventListener('click',()=>{const id=x.dataset.save;state.saved.has(id)?state.saved.delete(id):state.saved.add(id);save();render();toast('Favoris mis à jour.')}));
+ document.querySelectorAll('[data-save]').forEach(x=>x.addEventListener('click',()=>toggleSavedJob(x.dataset.save)));
  document.querySelectorAll('[data-apply]').forEach(x=>x.addEventListener('click',()=>{submitApplication(x.dataset.apply)}));
  document.querySelectorAll('[data-action]').forEach(x=>x.addEventListener('click',()=>act(x.dataset.action)));
  document.querySelectorAll('[data-quick]').forEach(x=>x.addEventListener('click',()=>{state.query=x.dataset.quick;render();document.querySelector('#opportunities')?.scrollIntoView({behavior:'smooth',block:'start'})}));
@@ -109,7 +124,7 @@ function bind(){
  document.querySelectorAll('[data-profile]').forEach(x=>x.addEventListener('change',()=>{state.profile[x.dataset.profile]=x.value;save()}));
  const form=document.querySelector('#employer-form');if(form)form.addEventListener('submit',submitJob);const authForm=document.querySelector('#auth-form');if(authForm)authForm.addEventListener('submit',handleAuth);
 }
-function bindJobs(){document.querySelectorAll('[data-detail]').forEach(x=>x.addEventListener('click',()=>{state.detail=Number(x.dataset.detail);state.modal='detail';render()}));document.querySelectorAll('[data-save]').forEach(x=>x.addEventListener('click',()=>{const id=x.dataset.save;state.saved.has(id)?state.saved.delete(id):state.saved.add(id);save();render()}))}
+function bindJobs(){document.querySelectorAll('[data-detail]').forEach(x=>x.addEventListener('click',()=>{state.detail=Number(x.dataset.detail);state.modal='detail';render()}));document.querySelectorAll('[data-save]').forEach(x=>x.addEventListener('click',()=>toggleSavedJob(x.dataset.save)))}
 function act(a){if(a==='auth'){state.modal='auth';render()}if(a==='signout'){signOut()}if(a==='explore'){document.querySelector('#opportunities')?.scrollIntoView({behavior:'smooth',block:'start'});document.querySelector('#job-search')?.focus()}if(a==='close'){state.modal='';render()}if(a==='map'){state.map=!state.map;render()}if(a==='reset'){state.excludedActivities=[];state.remote=state.entry=state.dress=false;state.contract='Tous les contrats';state.sector='Tous les secteurs';state.radius=20;state.query='';render()}if(a==='filters'){state.modal='filters';render()}if(a==='fit'){state.modal='fit';render()}if(a==='idea'){state.modal='idea';render()}if(a==='notifications')toast('Aucune notification pour le moment.');if(a==='apply-filters'){state.excludedActivities=[...document.querySelectorAll('[data-activity-exclude]:checked')].map(x=>x.dataset.activityExclude);state.contract=document.querySelector('#modal-contract').value;state.radius=Number(document.querySelector('#modal-radius').value);state.sector=document.querySelector('#modal-sector').value;state.modal='';render()}if(a==='save-profile'){document.querySelectorAll('[data-profile]').forEach(x=>state.profile[x.dataset.profile]=x.value);save();persistProfile();toast('Profil enregistré.')}if(a==='print-cv')window.print();if(a==='reset-cv'){state.cv={name:'Votre prénom NOM',role:'Assistant administratif',city:'Île-de-France',email:'',phone:'',summary:'Personne organisée et motivée, je souhaite mettre mes compétences au service d’une équipe dynamique.',experience:'Présentez ici vos expériences, missions et réalisations.',education:'Votre formation et vos diplômes',skills:'Organisation · Relation client · Bureautique'};save();render()}}
 function submitJob(e){e.preventDefault();const f=new FormData(e.target),company=String(f.get('company')).trim(),title=String(f.get('title')).trim(),city=String(f.get('city')).trim();if(!company||!title||!city){toast('Entreprise, poste et ville sont obligatoires.');return}const activity=String(f.get('activity')||'Autre / à préciser');if(isBlockedActivity(activity)){toast('Cette activité est exclue par la charte MIZAN.');return}toast('Démo : annonce non publiée. Toute offre doit être contrôlée selon la charte MIZAN avant sa mise en ligne.');}
 render();
