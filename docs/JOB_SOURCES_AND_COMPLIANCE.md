@@ -82,6 +82,15 @@ Adzuna propose une API avec identifiants développeur et un accès gratuit d'év
 
 Les employeurs peuvent déposer leurs propres annonces dans MIZAN. Elles restent privées et en attente de vérification jusqu'à la validation de l'employeur et de l'annonce.
 
+### Indeed — accès externe, pas de scraping
+
+- Les conditions officielles d'Indeed interdisent l'accès automatisé par bots, scrapers ou spiders sans autorisation écrite expresse, ainsi que l'extraction et la revente de contenu.
+- MIZAN ne copie donc pas les annonces Indeed et ne contourne ni compte, ni CAPTCHA, ni restriction technique.
+- Pour ne pas priver les candidats de ce catalogue, le radar propose un lien de recherche Indeed construit avec leur métier recherché et leur ville. Le candidat consulte l'annonce et postule directement sur Indeed ou chez l'employeur.
+- Une intégration plus poussée ne sera envisagée qu'avec un accord écrit / partenariat Indeed.
+
+Référence officielle : https://www.indeed.com/legal (section D.21 « Site Rules »).
+
 ## Pipeline de conformité
 
 1. **Collecte autorisée** : API officielle, export partenaire sous licence, jeu de données ouvert ou dépôt direct employeur.
