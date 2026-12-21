@@ -6,6 +6,7 @@
 .brand-wordmark small{font:700 7px 'DM Sans',sans-serif;letter-spacing:1.55px;color:#849287}
 .radar-hero{background-image:radial-gradient(circle at 90% 8%,#d4dfcb80 0,transparent 28%),linear-gradient(115deg,#f1f5ed 0%,#f8faf6 55%,#e8f0e7 100%)}
 .radar-hero:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.19;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='104' viewBox='0 0 104 104'%3E%3Cg fill='none' stroke='%237c9a7e' stroke-width='1'%3E%3Cpath d='M52 5 61 14 74 14 74 27 83 36 74 45 74 58 61 58 52 67 43 58 30 58 30 45 21 36 30 27 30 14 43 14Z'/%3E%3Cpath d='M0 0 12 12M92 92 104 104M104 0 92 12M0 104 12 92'/%3E%3Ccircle cx='52' cy='36' r='3'/%3E%3C/g%3E%3C/svg%3E");background-size:104px 104px;mask-image:linear-gradient(110deg,transparent 20%,#000 100%)}
+.radar-hero:after{content:"";position:absolute;z-index:0;pointer-events:none;width:min(38vw,390px);aspect-ratio:1;right:20%;top:50%;transform:translate(50%,-50%);opacity:.055;background:url("../src/assets/mizan-mark.svg") center/contain no-repeat;filter:grayscale(1)}
 .radar-hero-glow{z-index:0}
 .radar-hero-copy,.radar-hero-visual{position:relative;z-index:1}
 .principles-banner{position:relative;overflow:hidden}
