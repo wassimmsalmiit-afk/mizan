@@ -124,6 +124,7 @@ function mapJob(job:any){
  };
 }
 async function closeExpiredJobs(apiKey:string,state:any,runStartedAt:string){
+ if(!state.expired_cursor&&state.last_expired_sync_at&&Date.now()-new Date(state.last_expired_sync_at).getTime()<6*60*60*1000)return {closed:0,hasMore:false,skipped:true};
  const expiredSince=state.last_expired_sync_at||new Date(Date.now()-86400000).toISOString();
  const url=new URL("https://connect.jobo.world/api/jobs/expired");
  url.searchParams.set("expired_since",expiredSince);
