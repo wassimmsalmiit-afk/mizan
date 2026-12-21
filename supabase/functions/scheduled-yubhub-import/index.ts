@@ -1,0 +1,244 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+const corsHeaders = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS"};
+const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...corsHeaders,"Content-Type":"application/json"}});
+function reviewFlags(job: any): string[] {
+  const clean = (value: unknown) => String(value || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const companyAndSector = clean([
+    job.companyName || job.company || job.hiringOrganization?.name,
+    ...(Array.isArray(job.jobIndustry) ? job.jobIndustry : []),
+    job.industry,
+    job.occupationalCategory,
+    job.category,
+  ].filter(Boolean).join(" "));
+  const allText = clean([
+    job.jobTitle, job.title, job.jobExcerpt, job.jobDescription,
+    job.skills, job.description,
+  ].filter(Boolean).join(" "));
+
+  const flags: string[] = [];
+  const explicitBankOrRiba = /\b(bank|banking|banque|riba)\b|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance|pret[s]? a interet[s]?|credit[s]? a interet[s]?|consumer lending|mortgage lending|loan provider|\blender\b/;
+  const knownConventionalBanks = /\b(barclays|hsbc|jpmorgan|deutsche bank|santander|bnpparibas|bnp paribas|societe generale|credit agricole|natwest|lloyds|citigroup|bank of america|wells fargo)\b/;
+  const explicitRibaInDuties = /interest[ -]based|interest[ -]bearing|conventional banking|conventional finance|pret[s]? a interet[s]?|credit[s]? a interet[s]?|consumer lending|mortgage lending|loan provider|\blender\b/;
+  if (explicitBankOrRiba.test(companyAndSector) || knownConventionalBanks.test(companyAndSector) || explicitRibaInDuties.test(allText)) {
+    flags.push("BLOCAGE CHARTE — banque conventionnelle, prêt/crédit à intérêts ou riba détecté");
+  }
+  const hardChecks: Array<[string, RegExp]> = [
+    ["alcool", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery)\b|\b(alcool|biere|vin|spiritueux)\b/],
+    ["tabac / nicotine", /\b(tobacco|cigarette|vape|vaping|nicotine)\b|\b(tabac|vapoteuse)\b/],
+    ["jeux d'argent", /\b(igaming|casino|gambling|betting|sportsbook|wager|lottery)\b|online gambling|online casino|gambling domain|pari[s]? sportifs|jeux d'argent/],
+    ["armement", /\b(weapon|firearm|ammunition|arms manufacturer|military weapons)\b|\b(armement|armes|munitions)\b/],
+    ["porc", /\b(pork|bacon|ham|pork products)\b|\b(porc)\b/],
+    ["contenu adulte", /\b(porn|pornography|adult content|escort service)\b|\b(pornographie|contenu adulte)\b/],
+  ];
+  for (const [label, pattern] of hardChecks) {
+    if (pattern.test(companyAndSector) || pattern.test(allText)) {
+      flags.push("BLOCAGE CHARTE — activité exclue détectée : " + label);
+    }
+  }
+
+  const checks: Array<[string, RegExp]> = [
+    ["Finance / fintech à examiner", /\b(finance|financial|fintech|credit|credit|assurance)\b/],
+    ["Alcool à examiner", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery|beverages|boissons|alcool|biere|vin|spiritueux)\b/],
+    ["Tabac / vapotage à examiner", /\b(tobacco|cigarette|vape|vaping|nicotine|tabac|vapoteuse)\b/],
+    ["Jeux d'argent à examiner", /\b(casino|gambling|betting|sportsbook|wager|pari|paris sportifs|jeux d'argent)\b/],
+    ["Armement / défense à examiner", /\b(weapon|firearm|ammunition|arms manufacturer|military weapons|defen[cs]e|armement|armes|munitions)\b/],
+    ["Porc à examiner", /\b(pork|bacon|ham|pork products|porc|charcuterie)\b/],
+    ["Contenu adulte à examiner", /\b(porn|pornography|adult content|escort service|pornographie|contenu adulte)\b/],
+  ];
+  const companyAndTitle = clean([
+    job.jobTitle, job.title,
+    job.companyName || job.company || job.hiringOrganization?.name,
+    ...(Array.isArray(job.jobIndustry) ? job.jobIndustry : []),
+    job.industry, job.occupationalCategory, job.category,
+  ].filter(Boolean).join(" "));
+  for (const [label, pattern] of checks) {
+    const haystack = label.startsWith("Finance") || label.startsWith("Armement")
+      ? companyAndTitle
+      : companyAndSector + " " + allText;
+    if (pattern.test(haystack) && !flags.includes(label)) flags.push(label);
+  }
+  return flags;
+}
+
+function textValue(value: unknown): string {
+  if (Array.isArray(value)) return value.map(textValue).filter(Boolean).join(" · ");
+  if (value == null) return "";
+  if (typeof value === "object") return "";
+  return String(value).trim();
+}
+
+function contractType(label: string): string {
+  const value = label.toLowerCase();
+  if (/internship|intern|stage|apprenticeship/.test(value)) return "Stage";
+  if (/part.?time|temps partiel/.test(value)) return "Temps partiel";
+  if (/fixed.?term|temporary|cdd/.test(value)) return "CDD";
+  if (/freelance|self.?employed|contractor/.test(value)) return "Freelance";
+  // "FULL_TIME" is a work schedule, not proof of a permanent CDI.
+  return "Autre";
+}
+
+function cityLabel(job: any): string {
+  const location = Array.isArray(job.jobLocation) ? job.jobLocation[0] : job.jobLocation;
+  const address = location?.address || {};
+  const locality = textValue(address.addressLocality);
+  const region = textValue(address.addressRegion);
+  const country = textValue(address.addressCountry);
+  const parts = [locality, region].filter(Boolean);
+  if (parts.length) return [...new Set(parts)].join(", ").slice(0, 160);
+  if (job.jobLocationType === "TELECOMMUTE") return "Télétravail · France";
+  return country ? country.slice(0, 160) : "France · localisation à confirmer";
+}
+
+function mapJob(job: any) {
+  const identifier = job.identifier?.value || job.identifier || job["x-job-id"] || job.id || job.jobId;
+  const title = textValue(job.title);
+  const company = textValue(job.hiringOrganization?.name || job.hiringOrganization);
+  const applicationUrl = textValue(job["x-apply-url"] || job.url);
+  if (!identifier || !title || !company || !applicationUrl) return null;
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(applicationUrl);
+    if (parsedUrl.protocol !== "https:") return null;
+  } catch {
+    return null;
+  }
+
+  const contractLabel = textValue(job["x-job-type"] || job.employmentType);
+  const industry = textValue(job.industry);
+  const category = textValue(job.occupationalCategory);
+  const datePosted = job.datePosted && !Number.isNaN(Date.parse(job.datePosted))
+    ? new Date(job.datePosted).toISOString()
+    : null;
+  const remote = job.jobLocationType === "TELECOMMUTE" ||
+    ["remote", "hybrid"].includes(textValue(job["x-work-arrangement"]).toLowerCase());
+  const experience = textValue(job["x-experience-level"]).toLowerCase();
+  const salary = textValue(job["x-salary-range"]) || "Non communiqué";
+
+  return {
+    employer_id: null,
+    company_name: company.slice(0, 240),
+    title: title.slice(0, 240),
+    // The YubHub CC BY 4.0 licence covers its data, not the employer's original advert text.
+    // Keep only our own notice and send candidates/moderators to the employer's source page.
+    description: "Annonce externe importée. Consultez la fiche de l’employeur pour le descriptif complet des missions.",
+    city: cityLabel(job),
+    contract_type: contractType(contractLabel),
+    contract_label: contractLabel.slice(0, 120),
+    salary_text: salary.slice(0, 120),
+    activity_sector: (industry || category || "Activité à examiner").slice(0, 160),
+    remote_possible: remote,
+    entry_level: /entry|junior|graduate|intern/.test(experience),
+    dress_code_policy: "",
+    dress_code_status: "not_provided",
+    status: "pending",
+    source_type: "partner",
+    source_name: "YubHub",
+    source_id: "yubhub:" + String(identifier).slice(0, 180),
+    source_url: parsedUrl.toString(),
+    source_updated_at: datePosted,
+    company_activity: industry || category || "",
+    products_services: "",
+    mission_details: "À examiner sur la fiche de poste publiée par l’employeur.",
+    moderation_flags: [
+      ...reviewFlags({ ...job, title, company, industry, category }),
+      ...(!industry && !category ? ["Secteur d'activité non renseigné : vérification nécessaire"] : []),
+    ],
+    charter_status: "pending_review",
+  };
+}
+
+
+const supabaseAdmin=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
+Deno.serve(async(req:Request)=>{
+ if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});
+ if(req.method!=="POST")return json({error:"Méthode non autorisée."},405);
+ try{
+  const payload=await req.json();
+  const token=String(payload?.token||"");
+  const {data:authorized,error:authorizationError}=await supabaseAdmin.rpc("validate_mizan_import_token",{p_token:token});
+  if(authorizationError||authorized!==true)return json({error:"Accès refusé."},401);
+  const terms = ["assistant", "technicien", "commercial", "logistique", "comptable", "developpeur", "marketing", "alternance", "stage", "maintenance", "gestionnaire", "ingenieur", "vente", "support", "manager", "agent de nettoyage", "preparateur de commandes", "manutentionnaire", "chauffeur livreur", "aide a domicile", "agent de securite", "employe polyvalent", "cuisinier", "serveur", "ouvrier du batiment"];
+  const results = await Promise.all(terms.map(async (term) => {
+    const url = new URL("https://api.yubhub.co/search");
+    url.searchParams.set("q", term);
+    url.searchParams.set("country", "France");
+    url.searchParams.set("perPage", "100");
+    url.searchParams.set("page", "1");
+    url.searchParams.set("sort", "newest");
+    try {
+      const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(18000) });
+      if (!response.ok) return { term, status: response.status, jobs: [] };
+      const payload = await response.json();
+      const list = Array.isArray(payload?.jobs) ? payload.jobs
+        : Array.isArray(payload?.data?.jobs) ? payload.data.jobs
+        : Array.isArray(payload?.results) ? payload.results
+        : Array.isArray(payload?.data) ? payload.data
+        : Array.isArray(payload?.items) ? payload.items : [];
+      return { term, status: response.status, jobs: list };
+    } catch (error) {
+      return { term, status: 0, jobs: [], error: error instanceof Error ? error.message : "Erreur réseau" };
+    }
+  }));
+
+  const all = results.flatMap(result => result.jobs);
+  const unique = new Map<string, any>();
+  for (const job of all) {
+    const key = String(job.identifier?.value || job.identifier || job["x-job-id"] || job.id || job.jobId || job.url || job["x-apply-url"] || "");
+    if (key) unique.set(key, job);
+  }
+  const sourceJobs = [...unique.values()];
+  if (!sourceJobs.length) {
+    const statuses = results.map(r => ({ term: r.term, status: r.status, error: r.error || null }));
+    return json({ error: "Aucune annonce renvoyée par la recherche YubHub.", statuses, hint: "Le format de réponse ou le filtre pays doit être vérifié avant de relancer." }, 502);
+  }
+
+  const rows = sourceJobs.map(mapJob).filter(Boolean);
+  if (!rows.length) return json({ source: "YubHub", received: sourceJobs.length, prepared: 0, inserted: 0, message: "Aucune annonce exploitable : identifiants, titre ou URL manquants." });
+
+  const { data: inserted, error } = await supabaseAdmin.from("jobs")
+    .upsert(rows, { onConflict: "source_type,source_id", ignoreDuplicates: true }).select("id");
+  if (error) return json({ error: "Échec de l'enregistrement des annonces YubHub.", detail: error.message }, 500);
+
+  const reviewedAt = new Date().toISOString();
+  const blockedIds = rows.filter((row: any) => row.moderation_flags.some((flag: string) => flag.startsWith("BLOCAGE CHARTE"))).map((row: any) => row.source_id);
+  const reviewIds = rows.filter((row: any) => row.moderation_flags.length > 0 && !row.moderation_flags.some((flag: string) => flag.startsWith("BLOCAGE CHARTE"))).map((row: any) => row.source_id);
+  const approvedIds = rows.filter((row: any) => row.moderation_flags.length === 0).map((row: any) => row.source_id);
+  let autoApproved = 0, rejected = 0;
+
+  if (blockedIds.length) {
+    const { data, error: reviewError } = await supabaseAdmin.from("jobs")
+      .update({ status: "rejected", charter_status: "rejected", charter_reviewed_at: reviewedAt,
+        charter_review_note: "Refus automatique : activité explicitement exclue détectée dans les métadonnées source. Contrôle automatisé MIZAN, contestable auprès de la modération." })
+      .eq("source_type", "partner").eq("status", "pending").eq("charter_status", "pending_review")
+      .in("source_id", blockedIds).select("id");
+    if (reviewError) return json({ error: "Import effectué, mais le blocage automatique a échoué.", detail: reviewError.message }, 500);
+    rejected = data?.length || 0;
+  }
+  if (approvedIds.length) {
+    const { data, error: reviewError } = await supabaseAdmin.from("jobs")
+      .update({ status: "active", charter_status: "approved", charter_reviewed_at: reviewedAt,
+        charter_review_note: "Prévalidation automatique sur les métadonnées fournies par YubHub : aucun signal exclu ou ambigu détecté. La description complète reste à consulter chez l'employeur ; cette prévalidation n'est pas une certification religieuse." })
+      .eq("source_type", "partner").eq("status", "pending").eq("charter_status", "pending_review")
+      .in("source_id", approvedIds).select("id");
+    if (reviewError) return json({ error: "Import effectué, mais la prévalidation a échoué.", detail: reviewError.message }, 500);
+    autoApproved = data?.length || 0;
+  }
+
+  return json({
+    source: "YubHub",
+    queries: terms.length,
+    received: all.length,
+    unique: sourceJobs.length,
+    prepared: rows.length,
+    inserted: inserted?.length || 0,
+    autoApproved,
+    rejected,
+    pendingReview: reviewIds.length,
+    partialFailures: results.filter(r => r.status !== 200).map(r => ({ term: r.term, status: r.status, error: r.error || null })),
+    attribution: "Data by YubHub (https://yubhub.co)",
+    message: "Recherche élargie par mots-clés. Les offres sans signal sont prévalidées, les activités exclues bloquées et les cas ambigus mis en attente. La description complète doit être vérifiée chez l'employeur."
+  });
+ }catch(error){return json({error:error instanceof Error?error.message:"Erreur inattendue."},500);}
+});
