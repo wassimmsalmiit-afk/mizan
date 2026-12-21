@@ -30,7 +30,7 @@ function plainText(html: string): string {
 
 function reviewFlags(job: any): string[] {
   const clean = (value: unknown) => String(value || "")
-    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const companyAndSector = clean([
     job.companyName || job.company || job.hiringOrganization?.name,
     ...(Array.isArray(job.jobIndustry) ? job.jobIndustry : []),
@@ -44,18 +44,18 @@ function reviewFlags(job: any): string[] {
   ].filter(Boolean).join(" "));
 
   const flags: string[] = [];
-  const explicitBankOrRiba = /\\b(bank|banking|banque|riba)\\b|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance|pr[eê]t[s]? [aà] int[eé]r[eê]t[s]?|cr[eé]dit[s]? [aà] int[eé]r[eê]t[s]?|consumer lending|mortgage lending|loan provider|\\blender\\b/;
+  const explicitBankOrRiba = /\b(bank|banking|banque|riba)\b|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance|pr[eê]t[s]? [aà] int[eé]r[eê]t[s]?|cr[eé]dit[s]? [aà] int[eé]r[eê]t[s]?|consumer lending|mortgage lending|loan provider|\blender\b/;
   if (explicitBankOrRiba.test(companyAndSector) || explicitBankOrRiba.test(allText)) {
     flags.push("BLOCAGE CHARTE — banque conventionnelle, prêt/crédit à intérêts ou riba détecté");
   }
   const checks: Array<[string, RegExp]> = [
-    ["Finance / fintech à examiner", /\\b(finance|financial|fintech|credit|cr[eé]dit|assurance)\\b/],
-    ["Alcool à examiner", /\\b(alcohol|beer|wine|spirits|brewery|distillery|winery|beverages|boissons|alcool|bi[eè]re|vin|spiritueux)\\b/],
-    ["Tabac / vapotage à examiner", /\\b(tobacco|cigarette|vape|vaping|nicotine|tabac|vapoteuse)\\b/],
-    ["Jeux d'argent à examiner", /\\b(casino|gambling|betting|sportsbook|wager|pari|paris sportifs|jeux d'argent)\\b/],
-    ["Armement / défense à examiner", /\\b(weapon|firearm|ammunition|arms manufacturer|military weapons|defen[cs]e|armement|armes|munitions)\\b/],
-    ["Porc à examiner", /\\b(pork|bacon|ham|pork products|porc|charcuterie)\\b/],
-    ["Contenu adulte à examiner", /\\b(porn|pornography|adult content|escort service|pornographie|contenu adulte)\\b/],
+    ["Finance / fintech à examiner", /\b(finance|financial|fintech|credit|cr[eé]dit|assurance)\b/],
+    ["Alcool à examiner", /\b(alcohol|beer|wine|spirits|brewery|distillery|winery|beverages|boissons|alcool|bi[eè]re|vin|spiritueux)\b/],
+    ["Tabac / vapotage à examiner", /\b(tobacco|cigarette|vape|vaping|nicotine|tabac|vapoteuse)\b/],
+    ["Jeux d'argent à examiner", /\b(casino|gambling|betting|sportsbook|wager|pari|paris sportifs|jeux d'argent)\b/],
+    ["Armement / défense à examiner", /\b(weapon|firearm|ammunition|arms manufacturer|military weapons|defen[cs]e|armement|armes|munitions)\b/],
+    ["Porc à examiner", /\b(pork|bacon|ham|pork products|porc|charcuterie)\b/],
+    ["Contenu adulte à examiner", /\b(porn|pornography|adult content|escort service|pornographie|contenu adulte)\b/],
   ];
   for (const [label, pattern] of checks) {
     if (pattern.test(companyAndSector + " " + allText) && !flags.includes(label)) flags.push(label);
