@@ -97,6 +97,16 @@ function translatedTitle(original: string): string {
     [/\b(customer success manager)\b/i, "Responsable relation client"],
     [/\b(sales associate|retail sales associate)\b/i, "Vendeur / Vendeuse"],
     [/\b(store associate|retail associate)\b/i, "Employé de magasin"],
+    [/\b(furniture assembler|furniture assembly operative|furniture installer|furniture fitter)\b/i, "Monteur / Monteuse de meubles"],
+    [/\b(removal operative|mover|moving assistant|moving helper)\b/i, "Aide au déménagement"],
+    [/\b(material handler|loader|unloader|general labourer)\b/i, "Manutentionnaire"],
+    [/\b(handyman|maintenance assistant|facilities assistant)\b/i, "Agent polyvalent de maintenance"],
+    [/\b(groundskeeper|grounds maintenance operative|gardener|landscape labourer)\b/i, "Agent d’entretien des espaces verts"],
+    [/\b(domestic cleaner|housekeeper|cleaner)\b/i, "Agent de ménage"],
+    [/\b(dishwasher|kitchen porter|dishwashing operative)\b/i, "Plongeur / Plongeuse"],
+    [/\b(event staff|event crew|event steward|event assistant)\b/i, "Agent événementiel"],
+    [/\b(shelf stacker|stock replenishment|stock assistant)\b/i, "Employé de mise en rayon"],
+    [/\b(packer|packaging operative|packing assistant|warehouse packer)\b/i, "Agent de conditionnement"],
     [/\b(warehouse associate|warehouse worker|warehouse operative)\b/i, "Agent d'entrepôt"],
     [/\b(order picker|order preparer)\b/i, "Préparateur de commandes"],
     [/\b(delivery driver|van driver)\b/i, "Chauffeur-livreur"],
@@ -137,7 +147,7 @@ function sectorLabel(industry: unknown): string {
     customer_service:"Service client", human_resources:"Ressources humaines",
     marketing:"Marketing et communication", sales:"Commerce et vente",
     administration:"Administration", professional_services:"Services aux entreprises",
-    facilities:"Entretien et maintenance", security:"Sécurité", agriculture:"Agriculture",
+    facilities:"Entretien et maintenance", security:"Sécurité", agriculture:"Agriculture", construction_and_trades:"Bâtiment et petits travaux", events:"Événementiel", food_service:"Restauration",
   };
   return map[key] || raw.replace(/_/g," ").replace(/\b\w/g,m=>m.toUpperCase()) || "Secteur non renseigné";
 }
