@@ -43,3 +43,54 @@
 .verification-reminder p,.verification-reminder li{font-size:10px;line-height:1.65;color:#647166}
 .verification-reminder p{margin:0 0 7px}
 .verification-reminder ul{margin:0;padding-left:17px}
+
+
+/* Business Radar: discovery, validation and local action plan */
+.business-hero{display:flex;align-items:center;justify-content:space-between;gap:28px;padding:32px 36px;margin:18px 0 22px;border-radius:22px;background:linear-gradient(120deg,#153f2c,#24563b);color:#fff;overflow:hidden}
+.business-hero h2{max-width:680px;margin:10px 0;font:800 clamp(24px,3vw,36px)/1.12 Manrope, sans-serif;letter-spacing:-1.1px}
+.business-hero h2 em{font-style:normal;color:#d9c18a}
+.business-hero p{max-width:650px;color:#e0e9e1;font-size:13px;line-height:1.7}
+.business-hero-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.business-hero-tags span{padding:7px 10px;border:1px solid #ffffff36;border-radius:30px;color:#f0f5ef;font-size:10px}
+.business-finder{padding:24px;margin:22px 0}
+.business-finder-head,.business-plan-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:18px}
+.business-finder-head h2,.business-plan-head h2,.business-method h2{margin:5px 0 7px;font:800 22px/1.2 Manrope,sans-serif;color:#243b2c}
+.business-finder-head p,.business-method p{margin:0;color:#6b786d;font-size:12px;line-height:1.65}
+.business-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.business-filters .field{display:grid;gap:6px;color:#536258;font-size:11px;font-weight:700}
+.business-filters input,.business-filters select{width:100%;min-height:42px;padding:10px 12px;border:1px solid #dfe6df;border-radius:9px;background:#fff;color:#26382d;font:500 12px inherit}
+.business-filters>.button{align-self:end;min-height:42px}
+.business-results{margin:28px 0}
+.business-results .signal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.business-card-actions{display:flex;align-items:center;gap:8px;margin-top:15px}
+.business-card-actions .button{flex:1;font-size:10px}
+.business-card-actions .save-button{flex:none}
+.business-plan{padding:24px;margin:24px 0;border:1px solid #dce8dc}
+.business-plan-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:22px;margin-top:18px}
+.business-plan-grid h3{margin:15px 0 5px;font:750 12px Manrope,sans-serif;color:#315d45}
+.business-plan-grid p{margin:0;color:#657267;font-size:11px;line-height:1.7}
+.business-guard{padding:17px;border-radius:12px;background:#f5f8f3}
+.business-guard strong{display:block;margin:0 0 6px;color:#315d45;font-size:11px}
+.business-guard p{margin:0 0 14px}
+.business-guard .business-disclaimer{margin:10px 0 0;padding-top:10px;border-top:1px solid #dce6da;font-size:10px}
+.business-week{margin-top:24px;padding-top:18px;border-top:1px solid #e6ebe5}
+.business-week h3{margin:0 0 12px;font:800 15px Manrope,sans-serif;color:#263c2e}
+.business-week label{display:flex;align-items:flex-start;gap:11px;padding:10px 4px;border-bottom:1px solid #edf0ec;cursor:pointer}
+.business-week input{margin-top:3px;accent-color:#315d45}
+.business-week label span{display:grid;gap:3px;color:#667267;font-size:11px;line-height:1.5}
+.business-week label b{color:#315d45;font-size:10px}
+.business-plan-foot{display:flex;align-items:center;gap:12px;margin-top:16px}
+.business-plan-foot span{color:#829086;font-size:10px}
+.business-method{display:grid;grid-template-columns:.9fr 1.1fr;gap:24px;padding:24px;margin:22px 0}
+.business-method-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.business-method-steps>div{display:flex;gap:10px;align-items:flex-start}
+.business-method-steps>div>b{color:#b69b5c;font:800 20px Manrope}
+.business-method-steps span{display:grid;gap:4px;color:#6b786d;font-size:10px;line-height:1.5}
+.business-method-steps strong{color:#315d45;font-size:11px}
+.business-saved{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px 0;border-top:1px solid #e6ebe5}
+.business-saved h2{margin:4px 0;font:800 18px Manrope;color:#263c2e}
+.business-saved p,.business-saved-list>span{margin:0;color:#7a877d;font-size:10px}
+.business-saved-list{display:flex;flex-wrap:wrap;gap:8px}
+.business-disclaimer{margin:16px 0;padding:13px 15px;border-left:3px solid #b69b5c;background:#f8f8f3;color:#768176;font-size:10px;line-height:1.65}
+@media(max-width:900px){.business-results .signal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.business-method{grid-template-columns:1fr}}
+@media(max-width:620px){.business-hero{padding:24px 20px}.business-hero .hero-orbit{display:none}.business-filters{grid-template-columns:1fr}.business-finder{padding:18px}.business-results .signal-grid{grid-template-columns:1fr}.business-plan{padding:18px}.business-plan-head{flex-direction:column}.business-plan-grid{grid-template-columns:1fr}.business-method{padding:18px}.business-method-steps{grid-template-columns:1fr}.business-saved{align-items:flex-start;flex-direction:column}.business-plan-foot{align-items:flex-start;flex-direction:column}}
