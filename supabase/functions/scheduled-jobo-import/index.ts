@@ -99,12 +99,12 @@ function mapJob(job:any){
  const salary=amount?[amount,textValue(compensation.currency),textValue(compensation.period)].filter(Boolean).join(" "):"Non communiqué";
  const description=textValue(job.description||job.summary||"Descriptif non communiqué.")
   .replace(/<[^>]*>/g," ")
-  .replace(/!\\[[^\\]]*\\]\\([^)]*\\)/g,"")
-  .replace(/\\[([^\\]]+)\\]\\([^)]*\\)/g,"$1")
-  .replace(/(^|\\n)\\s{0,3}#{1,6}\\s*/g,"$1")
-  .replace(/[*_~`]/g,"")
-  .replace(/\\r/g,"")
-  .replace(/\\n{3,}/g,"\\n\\n").trim();
+  .replace(/!\[[^\]]*\]\([^)]*\)/g,"")
+  .replace(/\[([^\]]+)\]\([^)]*\)/g,"$1")
+  .replace(/(^|\n)\s{0,3}#{1,6}\s*/g,"$1")
+  .replace(/[*_~\`]/g,"")
+  .replace(/\r/g,"")
+  .replace(/\n{3,}/g,"\n\n").trim();
  const updated=textValue(job.updated_at||job.date_posted||job.created_at);
  const normalizedForReview={
   title,jobTitle:title,company,companyName:company,
