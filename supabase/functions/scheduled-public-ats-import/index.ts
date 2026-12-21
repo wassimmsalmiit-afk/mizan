@@ -5,16 +5,16 @@ const clean=(v:unknown)=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]
 const txt=(v:unknown)=>String(v??"").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/\s+/g," ").trim();
 const html=(v:unknown)=>txt(String(v??"").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<br\s*\/?>/gi,"\n").replace(/<\/(p|div|li|h[1-6])>/gi,"\n"));
 function boardFromUrl(raw:string){
- try{const u=new URL(raw),p=u.pathname.split("/").filter(Boolean);if(u.protocol!=="https:"||!p.length)return null;const h=u.hostname.toLowerCase();
- if(h==="job-boards.greenhouse.io"||h==="boards.greenhouse.io")return {provider:"Greenhouse",slug:p[0],region:""};
- if(h==="jobs.lever.co"||h==="jobs.eu.lever.co")return {provider:"Lever",slug:p[0],region:h==="jobs.eu.lever.co"?"eu":"us"};
- if(h==="jobs.ashbyhq.com")return {provider:"Ashby",slug:p[0],region:""};
+ try{const u=new URL(raw),p=u.pathname.split("/").filter(Boolean);if(u.protocol!=="https:"||!p.length)return null;const slug=decodeURIComponent(p[0]);if(!slug||/\s/.test(slug))return null;const h=u.hostname.toLowerCase();
+ if(h==="job-boards.greenhouse.io"||h==="boards.greenhouse.io")return {provider:"Greenhouse",slug,region:""};
+ if(h==="jobs.lever.co"||h==="jobs.eu.lever.co")return {provider:"Lever",slug,region:h==="jobs.eu.lever.co"?"eu":"us"};
+ if(h==="jobs.ashbyhq.com")return {provider:"Ashby",slug,region:""};
  }catch{}return null;
 }
 function applyUrl(raw:string,provider:string,slug:string){
- try{const u=new URL(String(raw||""));if(u.protocol!=="https:")return "";const h=u.hostname.toLowerCase();
+ try{const u=new URL(String(raw||""));if(u.protocol!=="https:")return "";const h=u.hostname.toLowerCase();const path=decodeURIComponent(u.pathname).toLowerCase();
  const ok=provider==="Greenhouse"?(h==="job-boards.greenhouse.io"||h==="boards.greenhouse.io"):provider==="Lever"?(h==="jobs.lever.co"||h==="jobs.eu.lever.co"):h==="jobs.ashbyhq.com";
- return ok&&u.pathname.toLowerCase().includes("/"+slug.toLowerCase()+"/")?u.href:"";
+ return ok&&path.includes("/"+slug.toLowerCase()+"/")?u.href:"";
  }catch{return ""}
 }
 function frLocation(s:string,remote:boolean){const v=clean(s);return /\b(france|fr|ile de france|paris|lyon|marseille|bordeaux|lille|toulouse|nantes|nice|strasbourg|montpellier|rennes|grenoble|rouen|dijon|tours|reims|angers|metz|nancy|caen|amiens|clermont|limoges|perpignan|orleans|aix en provence|saint denis|bobigny|creteil|nanterre|cergy|evry|versailles|antibes|cannes|pau|bayonne|annecy|chambery|besancon|poitiers|la rochelle|valence|avignon|le havre|saint etienne|mulhouse|colmar|brest|vannes|quimper|lorient|niort|arras|calais|dunkerque)\b/.test(v)||(remote&&/\b(remote|teletravail)\b/.test(v)&&/\b(france|fr)\b/.test(v))}
@@ -27,7 +27,7 @@ function flags(j:any){
  if(bank.test(co+" "+clean(j.title))||banks.test(co))out.push("BLOCAGE CHARTE — banque, crédit, prêt à intérêts ou riba détecté");
  const hard:Array<[string,RegExp]>=[["alcool",/\b(alcohol|beer|wine|spirits|brewery|distillery|winery|diageo|pernod ricard|heineken|carlsberg|alcool|biere|vin|spiritueux)\b/],["tabac / nicotine",/\b(tobacco|cigarette|vape|vaping|nicotine|tabac)\b/],["jeux d'argent",/\b(casino|gambling|betting|sportsbook|wager|lottery|pari sportifs|jeux d argent)\b/],["armement",/\b(weapon|firearm|ammunition|arms manufacturer|military weapons|armement|armes|munitions)\b/],["porc",/\b(pork|bacon|ham|porc|charcuterie)\b/],["contenu adulte",/\b(porn|pornography|adult content|escort service|pornographie)\b/]];
  for(const [name,re] of hard)if(re.test(all))out.push("BLOCAGE CHARTE — activité exclue détectée : "+name);
- const review:Array<[string,RegExp]>=[["Finance / fintech à examiner",/\b(finance|financial|fintech|insurance|assurance|investment|investissement|crypto|payments)\b/],["Alcool à examiner",/\b(beverage|boissons|alcohol|beer|wine|spirits|brewery|alcool|biere|vin)\b/],["Tabac / vapotage à examiner",/\b(tobacco|cigarette|vape|nicotine|tabac)\b/],["Jeux d'argent à examiner",/\b(casino|gambling|betting|sportsbook|pari|jeux d argent)\b/],["Armement / défense à examiner",/\b(military|weapon|firearm|ammunition|defense|defence|armement|armes)\b/],["Porc à examiner",/\b(pork|bacon|ham|porc|charcuterie)\b/]];
+ const review:Array<[string,RegExp]>=[["Finance / fintech à examiner",/\b(fintech|financial services|financial institution|insurance|assurance|investment|investissement|crypto|cryptocurrency|payments|payment processor|asset management|wealth management|brokerage)\b/],["Alcool à examiner",/\b(beverage|boissons|alcohol|beer|wine|spirits|brewery|alcool|biere|vin)\b/],["Tabac / vapotage à examiner",/\b(tobacco|cigarette|vape|nicotine|tabac)\b/],["Jeux d'argent à examiner",/\b(casino|gambling|betting|sportsbook|pari|jeux d argent)\b/],["Armement / défense à examiner",/\b(military|weapon|firearm|ammunition|defense|defence|armement|armes)\b/],["Porc à examiner",/\b(pork|bacon|ham|porc|charcuterie)\b/]];
  for(const [name,re] of review)if(re.test(all)&&!out.includes(name))out.push(name);
  return [...new Set(out)];
 }
