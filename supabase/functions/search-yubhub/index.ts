@@ -93,16 +93,36 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const query = String(body?.query || "").trim().slice(0, 80);
     if (query.length < 2) return json({ jobs: [], total: 0, message: "Saisissez au moins 2 caractères." });
-    const url = new URL("https://api.yubhub.co/search");
-    url.searchParams.set("q", query);
-    url.searchParams.set("country", "France");
-    url.searchParams.set("perPage", "50");
-    url.searchParams.set("page", String(Math.max(1, Math.min(20, Number(body?.page) || 1))));
-    url.searchParams.set("sort", "newest");
-    const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
-    if (!response.ok) return json({ error: "La source YubHub répond HTTP " + response.status + "." }, 502);
-    const payload = await response.json();
-    const source = getList(payload);
+    const normalized = clean(query);
+    let terms = [query];
+    if (/informatique|informaticien|\\bit\\b|systeme|reseau|cybersecurite/.test(normalized)) {
+      terms = [query, "technicien informatique", "développeur informatique"];
+    } else if (/developpeur|developer|software|ingenieur logiciel/.test(normalized)) {
+      terms = [query, "développeur informatique", "ingénieur logiciel"];
+    } else if (/data|donnees|analyste/.test(normalized)) {
+      terms = [query, "data analyst", "data engineer"];
+    } else if (/administratif|assistant|gestionnaire/.test(normalized)) {
+      terms = [query, "assistant administratif", "gestionnaire administratif"];
+    } else if (/logistique|preparateur|transport/.test(normalized)) {
+      terms = [query, "technicien logistique", "préparateur de commandes"];
+    }
+    terms = [...new Set(terms)].slice(0, 3);
+    const page = Math.max(1, Math.min(20, Number(body?.page) || 1));
+    const responses = await Promise.all(terms.map(async (term) => {
+      const url = new URL("https://api.yubhub.co/search");
+      url.searchParams.set("q", term);
+      url.searchParams.set("country", "France");
+      url.searchParams.set("perPage", "100");
+      url.searchParams.set("page", String(page));
+      url.searchParams.set("sort", "newest");
+      const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+      if (!response.ok) return { term, jobs: [], total: 0, error: response.status };
+      const payload = await response.json();
+      return { term, jobs: getList(payload), total: Number(payload?.total || payload?.totalCount || payload?.pagination?.total || getList(payload).length), error: 0 };
+    }));
+    if (responses.every(x => x.error)) return json({ error: "La source YubHub est momentanément indisponible." }, 502);
+    const source = responses.flatMap(x => x.jobs);
+    const sourceTotal = responses.reduce((sum, x) => sum + x.total, 0);
     const cleanJobs: any[] = [], held = { flagged: 0, incomplete: 0 };
     const seen = new Set<string>();
     for (const item of source) {
@@ -119,8 +139,8 @@ Deno.serve(async (req: Request) => {
     }
     return json({
       query, jobs: cleanJobs, received: source.length,
-      total: Number(payload?.total || payload?.totalCount || payload?.pagination?.total || source.length),
-      page: Number(body?.page) || 1, perPage: 50, held,
+      total: sourceTotal,
+      page, perPage: 100, searches: terms, held,
       source: "YubHub", attribution: "Data by YubHub (https://yubhub.co)",
       notice: "Préfiltrage automatique sur les métadonnées disponibles. Vérifiez l'activité réelle et le descriptif complet chez l'employeur avant de candidater. Ce résultat n'est pas une certification halal."
     });
