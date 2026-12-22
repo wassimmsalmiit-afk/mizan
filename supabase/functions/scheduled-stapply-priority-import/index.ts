@@ -36,7 +36,7 @@ Deno.serve(async(req:Request)=>{
   const body=await req.json().catch(()=>({}));
   const {data:authorized,error:authError}=await supabase.rpc("validate_mizan_import_token",{p_token:String(body.token||"")});
   if(authError||authorized!==true)return json({error:"Accès refusé"},401);
-  const {data:lockAcquired,error:lockError}=await supabase.rpc("claim_mizan_import_lock",{p_lock_name:"stapply-priority",p_lease_seconds:65});
+  const {data:lockAcquired,error:lockError}=await supabase.rpc("claim_mizan_import_lock",{p_lock_name:"stapply-priority",p_lease_seconds:35});
   if(lockError)return json({error:"Verrouillage de l'import Stapply impossible",detail:lockError.message},500);
   if(lockAcquired!==true)return json({skipped:true,message:"Un autre import Stapply est déjà en cours."});
   const now=new Date(),nowIso=now.toISOString();
