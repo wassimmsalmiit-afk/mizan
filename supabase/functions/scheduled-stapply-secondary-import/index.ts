@@ -120,17 +120,19 @@ Deno.serve(async(req:Request)=>{
   for(let i=0;i<currentSourceIds.length;i+=200){const r=await supabase.from("jobs").update({source_status:"active",source_status_checked_at:nowIso}).eq("source_name",sourceName).in("source_id",currentSourceIds.slice(i,i+200));if(r.error)return json({error:"Mise à jour des offres existantes impossible",detail:r.error.message},500)}
   let inserted=0;
   for(let i=0;i<newRows.length;i+=200){const r=await supabase.from("jobs").upsert(newRows.slice(i,i+200),{onConflict:"source_type,source_id",ignoreDuplicates:true}).select("id");if(r.error)return json({error:"Import Stapply impossible",detail:r.error.message},500);inserted+=(r.data||[]).length}
-  let approved=0,rejected=0,pendingReview=0;
-  for(let i=0;i<3;i++){
-   const {data:reviewResult,error:reviewError}=await supabase.rpc("review_mizan_imported_jobs_batch",{p_source_name:sourceName,p_limit:10000});
-   if(reviewError)return json({error:"Modération en lot Stapply impossible",detail:reviewError.message},500);
-   const a=Number(reviewResult?.approved||0),r=Number(reviewResult?.rejected||0);
-   approved+=a;rejected+=r;
-   if(a+r===0)break;
+  let approved=0,rejected=0,pendingReview:number|null=null;
+  if(inserted>0){
+   for(let i=0;i<3;i++){
+    const {data:reviewResult,error:reviewError}=await supabase.rpc("review_mizan_imported_jobs_batch",{p_source_name:sourceName,p_limit:10000});
+    if(reviewError)return json({error:"Modération en lot Stapply impossible",detail:reviewError.message},500);
+    const a=Number(reviewResult?.approved||0),r=Number(reviewResult?.rejected||0);
+    approved+=a;rejected+=r;
+    if(a+r===0)break;
+   }
+   const {count:pendingCount,error:pendingError}=await supabase.from("jobs").select("id",{count:"exact",head:true}).eq("source_name",sourceName).eq("status","pending");
+   if(pendingError)return json({error:"Comptage des annonces en attente impossible",detail:pendingError.message},500);
+   pendingReview=pendingCount||0;
   }
-  const {count:pendingCount,error:pendingError}=await supabase.from("jobs").select("id",{count:"exact",head:true}).eq("source_name",sourceName).eq("status","pending");
-  if(pendingError)return json({error:"Comptage des annonces en attente impossible",detail:pendingError.message},500);
-  pendingReview=pendingCount||0;
   const nextCursor=JSON.stringify({offset:end,scan_started_at:scanStartedAt});
   let complete=end>=totalRows,expiredClosed=0,cleanupPending=false;
   if(complete){
