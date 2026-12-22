@@ -37,13 +37,13 @@ function contractDisplay(j){
 }
 function postedDisplay(value){if(!value)return 'Date non précisée';const date=new Date(value);if(Number.isNaN(date.getTime()))return 'Date non précisée';const days=Math.max(0,Math.floor((Date.now()-date.getTime())/86400000));return days===0?'Aujourd’hui':days===1?'Hier':days<7?'Il y a '+days+' jours':date.toLocaleDateString('fr-FR',{day:'2-digit',month:'short'});}
 function card(j){
- const saved=!j.liveSearch&&state.saved.has(j.id);
- return '<article class="job-card"><button class="company-logo '+j.color+'" data-detail="'+j.id+'">'+esc(j.initials)+'</button><div class="job-main"><div class="job-title-row"><button class="job-title-link" data-detail="'+j.id+'">'+esc(j.title)+'</button>'+(j.charterStatus==='approved'?'<span class="halal-badge"><span>✓</span> PRÉFILTRÉE MIZAN</span>':'')+'</div><div class="job-company-line"><strong>'+esc(j.company)+'</strong><span>·</span><span>'+esc(j.city||'Lieu à préciser')+'</span></div><div class="job-facts"><span class="job-fact contract-fact">'+esc(contractDisplay(j))+'</span><span class="job-fact">'+(j.remote?'Télétravail / hybride':'Présentiel ou non précisé')+'</span><span class="job-fact">'+(j.distance!=null?esc(j.distance.toLocaleString('fr-FR'))+' km':'Distance à calculer')+'</span><span class="job-fact">'+esc(postedDisplay(j.postedAt))+'</span></div><div class="job-tags"><span class="tag">'+(j.entry?'Débutant accepté':'Expérience à vérifier')+'</span><span class="tag">'+esc(j.activity||'Secteur à préciser')+'</span></div></div><div class="job-side"><strong>'+esc(j.salary||'Salaire non communiqué')+'</strong><small>Annonce MIZAN'+(j.sourceName?' · '+esc(['SmartRecruiters','Greenhouse','Lever','Ashby'].includes(j.sourceName)?'Site employeur':j.sourceName):'')+'</small><button class="save-button '+(saved?'is-saved':'')+'" data-save="'+j.id+'" aria-label="Enregistrer l’offre">'+(saved?'♥':'♡')+'</button><button class="job-ai-link" data-ai-apply="'+j.id+'">Adapter mon CV</button></div></article>';
+ const saved=state.saved.has(j.id);
+ return '<article class="job-card"><button class="company-logo '+j.color+'" data-detail="'+j.id+'">'+esc(j.initials)+'</button><div class="job-main"><div class="job-title-row"><button class="job-title-link" data-detail="'+j.id+'">'+esc(j.title)+'</button>'+(j.charterStatus==='approved'?'<span class="halal-badge"><span>✓</span> PRÉFILTRÉE MIZAN</span>':'')+'</div><div class="job-company-line"><strong>'+esc(j.company)+'</strong><span>·</span><span>'+esc(j.city||'Lieu à préciser')+'</span></div><div class="job-facts"><span class="job-fact contract-fact">'+esc(contractDisplay(j))+'</span><span class="job-fact">'+(j.remote?'Télétravail / hybride':'Présentiel ou non précisé')+'</span><span class="job-fact">'+(j.distance!=null?esc(j.distance.toLocaleString('fr-FR'))+' km':'Distance à calculer')+'</span><span class="job-fact">'+esc(postedDisplay(j.postedAt))+'</span></div><div class="job-tags"><span class="tag">'+(j.entry?'Débutant accepté':'Expérience à vérifier')+'</span><span class="tag">'+esc(j.activity||'Secteur à préciser')+'</span>'+(j.externalOnly?'<span class="tag">Source partenaire · à vérifier</span>':'')+'</div></div><div class="job-side"><strong>'+esc(j.salary||'Salaire non communiqué')+'</strong><small>Annonce MIZAN'+(j.sourceName?' · '+esc(['SmartRecruiters','Greenhouse','Lever','Ashby'].includes(j.sourceName)?'Site employeur':j.sourceName):'')+'</small><button class="save-button '+(saved?'is-saved':'')+'" data-save="'+j.id+'" aria-label="Enregistrer l’offre">'+(saved?'♥':'♡')+'</button><button class="job-ai-link" data-ai-apply="'+j.id+'">Adapter mon CV</button></div></article>';
 }
 
 function updateLiveStatus(){
  const note=document.querySelector('#live-search-note');
- if(note)note.textContent='Offres publiées sur MIZAN';
+ if(note)note.textContent=state.liveSearchJobs.length?'MIZAN + EasyJobs · annonces externes à vérifier':'Offres publiées sur MIZAN';
 }
 function updateLiveResults(jobs=filtered()){
  const list=document.querySelector('.job-list');
@@ -184,7 +184,7 @@ function jobMatchesSearch(job,query){
   return fields.some(field=>matchesPhrase(alias,field)||(alias.split(' ').length>1&&alias.split(' ').every(token=>field.split(' ').includes(token))));
  }));
 }
-function filtered(){return [...state.jobs].filter(j=>!jobIsBlocked(j)&&jobMatchesSearch(j,state.query)&&(!state.remote||j.remote)&&(!state.entry||j.entry)&&(!state.dress||j.dress!=='Non renseignée')&&(state.sector==='Tous les secteurs'||(j.activity||'À renseigner')===state.sector)&&(state.contract==='Tous les contrats'||j.contract===state.contract)&&!ACTIVITY_OPTIONS.includes(j.activity)&&!state.excludedActivities.includes(j.activity)&&(j.liveSearch||!state.homeCoords||j.remote||(j.distance!=null&&j.distance<=state.radius)))}
+function filtered(){return [...state.jobs,...state.liveSearchJobs].filter(j=>!jobIsBlocked(j)&&jobMatchesSearch(j,state.query)&&(!state.remote||j.remote)&&(!state.entry||j.entry)&&(!state.dress||j.dress!=='Non renseignée')&&(state.sector==='Tous les secteurs'||(j.activity||'À renseigner')===state.sector)&&(state.contract==='Tous les contrats'||j.contract===state.contract)&&!ACTIVITY_OPTIONS.includes(j.activity)&&!state.excludedActivities.includes(j.activity)&&(j.liveSearch||!state.homeCoords||j.remote||(j.distance!=null&&j.distance<=state.radius)))}
 function sourceAttributionHtml(j){
  if(!j?.sourceName)return '';
  const name=String(j.sourceName);
@@ -235,7 +235,7 @@ function jobDetailPanel(){
 }
 function jobsPage(){
  const jobs=filtered();
- const categories=[['Informatique','Informatique'],['Entretien & environnement','Entretien / nettoyage'],['Administration','Administration'],['Logistique','Logistique'],['Commerce & vente','Vente / commerce'],['Restauration','Restauration'],['Bâtiment & travaux','Bâtiment / travaux publics'],['Santé & aide à la personne','Santé / aide à la personne'],['Stages','__contract:Stage'],['Alternance','__contract:Alternance'],['Jobs étudiants','__entry']];
+ const categories=[['Informatique','Informatique'],['Entretien & environnement','Entretien / nettoyage'],['Administration','Administration'],['Logistique','Logistique'],['Commerce & vente','Vente / commerce'],['Restauration','Restauration'],['Bâtiment & travaux','Bâtiment / travaux publics'],['Jardinage & espaces verts','Jardinage'],['Santé & aide à la personne','Santé / aide à la personne'],['Stages','__contract:Stage'],['Alternance','__contract:Alternance'],['Jobs étudiants','__entry']];
  return '<section class="jobs-home"><div class="jobs-home-heading"><div><span class="jobs-home-kicker"><i></i> MIZAN · EMPLOI HALAL</span><h1>Trouvez le travail<br><em>qui vous correspond.</em></h1><p>Des offres examinées selon la charte MIZAN, dans une plateforme ouverte à tous.</p></div><div class="jobs-home-note"><span>✓</span><div><b>La charte au cœur de la recherche</b><small>Consultez les missions et les conditions avant de postuler.</small></div></div></div><div class="jobs-search-box"><label class="jobs-search-field"><span class="jobs-search-icon">⌕</span><span><small>MÉTIER, MOT-CLÉ OU ENTREPRISE</small><input id="job-search" value="'+esc(state.query)+'" placeholder="Ex. Technicien informatique, manutentionnaire..." /></span></label><label class="jobs-search-field jobs-location-field"><span class="jobs-search-icon">⌖</span><span><small>VILLE OU CODE POSTAL</small><input id="job-location" value="'+esc(state.searchLocation||state.profile.city||'Paris')+'" placeholder="Ex. Paris, 75000" /></span></label><button class="jobs-search-submit" data-action="apply-search">Rechercher <b>↗</b></button><div id="rome-suggestions" class="rome-suggestions" hidden></div><div id="location-suggestions" class="rome-suggestions location-suggestions" hidden></div></div><div class="jobs-search-options"><label>Rayon <select id="search-radius">'+[5,10,20,50,100].map(n=>'<option value="'+n+'" '+(state.radius===n?'selected':'')+'>'+n+' km</option>').join('')+'</select></label><span>Recherche autour de '+esc(state.searchLocation||state.profile.city||'Paris')+'</span><button data-page="premium">✧ Optimiser mon CV avec l’IA</button></div><div class="jobs-category-row"><div><b>Recherches populaires</b><small>Choisissez un domaine pour commencer</small></div><div class="jobs-category-list">'+categories.map(([label,query])=>'<button data-quick="'+esc(query)+'" '+(state.quickSearchBusy?'disabled':'')+'>'+(state.quickSearchBusy&&state.query===query?'Recherche… ': '')+esc(label)+' <span>↗</span></button>').join('')+'</div></div><div class="jobs-data-note"><span>✓</span> Offres et missions affichées après examen selon les informations disponibles · <button data-page="approach">Notre charte</button></div></section><section class="opportunities-section jobs-results-section" id="opportunities"><div class="section-heading"><div><span class="eyebrow">LES OPPORTUNITÉS</span><h2>Toutes les opportunités</h2><p>Emplois, stages, alternances, jobs étudiants et missions disponibles.</p></div><button class="button button-light" data-action="filters">Filtres <span>☷</span></button></div><div class="result-line"><span id="live-search-note">Offres publiées sur MIZAN</span><strong>'+jobs.length+' offre(s)</strong></div><div class="jobs-split-layout"><div class="job-list">'+(jobs.length?jobs.map(card).join(''):'<div class="empty-state roomy"><span>⌕</span><strong>Aucune offre examinée ne correspond pour le moment.</strong><p>Essayez un autre métier, élargissez le rayon ou revenez plus tard. MIZAN préfère ne pas afficher d’annonces qui n’ont pas encore été examinées selon sa charte.</p><div class="empty-actions"><button class="button button-dark" data-action="filters">Élargir ma recherche</button><button class="button button-light" data-page="profile">Modifier ma ville</button></div></div>')+'</div>'+jobDetailPanel()+'</div></section>';
 }
 async function runQuickSearch(query){
@@ -259,7 +259,7 @@ async function runQuickSearch(query){
  finally{state.quickSearchBusy=false;render();document.querySelector('#opportunities')?.scrollIntoView({behavior:'smooth',block:'start'});}
 }
 function chip(k,l){return '<button class="chip '+(state[k]?'selected':'')+'" data-filter="'+k+'">'+l+'</button>'}
-function savedPage(){const jobs=state.jobs.filter(j=>state.saved.has(j.id));return intro('VOTRE SÉLECTION','Les offres que vous gardez en tête.','Retrouvez vos opportunités sauvegardées et prenez le temps de comparer.')+'<section class="panel page-panel"><div class="job-list">'+(jobs.length?jobs.map(card).join(''):'<div class="empty-state roomy"><span>♡</span><strong>Votre sélection est encore vide</strong><p>Enregistrez une offre pour la retrouver ici.</p><button class="button button-dark" data-page="jobs">Explorer les offres</button></div>')+'</div></section>'}
+function savedPage(){const jobs=[...state.jobs,...state.liveSearchJobs].filter(j=>state.saved.has(j.id));return intro('VOTRE SÉLECTION','Les offres que vous gardez en tête.','Retrouvez vos opportunités sauvegardées et prenez le temps de comparer.')+'<section class="panel page-panel"><div class="job-list">'+(jobs.length?jobs.map(card).join(''):'<div class="empty-state roomy"><span>♡</span><strong>Votre sélection est encore vide</strong><p>Enregistrez une offre pour la retrouver ici.</p><button class="button button-dark" data-page="jobs">Explorer les offres</button></div>')+'</div></section>'}
 function cvVersionsPanel(){const versions=Object.values(state.cvVersions||{}).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));return '<section class="cv-versions-panel"><div><span class="eyebrow">VOS DOCUMENTS</span><strong>Un CV de base, autant de versions que d’offres.</strong><p>Votre parcours de référence ne change pas. Chaque adaptation IA est enregistrée séparément pour l’emploi visé.</p></div><div class="cv-version-list"><button class="cv-version-chip '+(!state.cvCurrentVersionId?'active':'')+'" data-cv-base>CV de base</button>'+versions.map(v=>'<button class="cv-version-chip '+(state.cvCurrentVersionId===String(v.jobId)?'active':'')+'" data-cv-version="'+esc(v.jobId)+'">'+esc(v.jobTitle||'CV adapté')+(v.companyName?' · '+esc(v.companyName):'')+'</button>').join('')+'</div></section>'}
 function field(label,key,value,type){return '<label class="field">'+label+'<input data-cv="'+key+'" type="'+(type||'text')+'" value="'+esc(value)+'" /></label>'}
 function area(label,key,value){return '<label class="field full-field">'+label+'<textarea data-cv="'+key+'" rows="3">'+esc(value)+'</textarea></label>'}
@@ -569,6 +569,23 @@ function summarizePlainText(value,max=420){
  for(const sentence of sentences){const clean=sentence.trim();if(!clean||out.some(x=>normalizeJobSearch(x)===normalizeJobSearch(clean)))continue;if(used+clean.length>max){if(!out.length)out.push(clean.slice(0,max-1).replace(/\s+\S*$/,'')+'…');break}out.push(clean);used+=clean.length}
  return out.join(' ');
 }
+async function searchEasyJobsLive(query,page=1,append=false){
+ const q=String(query||'').trim();
+ if(q.length<2){if(!append){state.liveSearchJobs=[];state.liveSearchHasMore=false;state.liveSearchPage=1}return true}
+ const {data,error}=await supabase.functions.invoke('easyjobs-live-search',{body:{query:q,page,location:state.searchLocation||'France'}});
+ if(error||data?.error){
+  console.warn('MIZAN EasyJobs:',error?.message||data?.error);
+  if(!append){state.liveSearchJobs=[];state.liveSearchHasMore=false;state.liveSearchPage=1}
+  return false;
+ }
+ const prior=append?state.liveSearchJobs:[];
+ const known=new Set([...state.jobs.map(j=>String(j.sourceUrl||'')),...prior.map(j=>String(j.sourceUrl||''))]);
+ const incoming=(data.jobs||[]).filter(j=>j.sourceUrl&&!known.has(String(j.sourceUrl))&&!jobIsBlocked(j));
+ state.liveSearchJobs=[...prior,...incoming];
+ state.liveSearchPage=page;
+ state.liveSearchHasMore=Boolean(data.hasMore);
+ return true;
+}
 function summarizeJobText(description,missions){
  const parts=[description,missions].map(x=>summarizePlainText(x,900)).filter(Boolean);
  const unique=[];for(const part of parts){for(const sentence of part.split(/(?<=[.!?])\s+/)){const clean=sentence.trim();if(clean&&!unique.some(x=>normalizeJobSearch(x)===normalizeJobSearch(clean)))unique.push(clean)}}
@@ -634,7 +651,9 @@ async function loadRemoteJobs(searchQuery='',append=false){
   const mapped=(data||[]).map(j=>({id:j.id,employerId:j.employer_id||null,company:j.company_name||j.employer_profiles?.company_name||'Employeur',initials:(j.company_name||j.employer_profiles?.company_name||'M').slice(0,1).toUpperCase(),title:titleFR(j.title),originalTitle:j.title,city:j.city||'Lieu à préciser',distance:null,contract:j.contract_type,contractLabel:j.contract_label,salary:j.salary_text,remote:j.remote_possible,entry:j.entry_level,activity:activityFR(j.activity_sector),originalActivity:j.activity_sector,dress:j.dress_code_policy||'Non renseignée',postedAt:String(j.source_id||'').startsWith('joa:')?(j.source_updated_at||j.created_at):j.created_at,sourceUpdatedAt:j.source_updated_at||null,applicationDeadline:j.application_deadline||null,color:'mint',description:j.description,missionDetails:j.mission_details||'',companyActivity:j.company_activity||'',productsServices:j.products_services||'',tasks:[],charterStatus:j.charter_status,sourceUrl:j.source_url,sourceName:j.source_name,sourceId:j.source_id,demo:false}));
   state.jobs=append?[...state.jobs,...mapped]:mapped;
   state.jobSearchOffset=offset+mapped.length;
-  state.jobSearchHasMore=mapped.length===1000;
+  const externalQuery=searchText||(state.contract==='Alternance'?'alternance':'');
+  await searchEasyJobsLive(externalQuery,append?state.liveSearchPage+1:1,append);
+  state.jobSearchHasMore=mapped.length===1000||state.liveSearchHasMore;
   return true;
 }
 async function handleAuth(e){
@@ -666,13 +685,14 @@ async function persistProfile(){
 
 function employerApplicationUrl(job){
   const raw=String(job?.sourceUrl||'').trim();
-  if(!raw||job?.liveSearch)return '';
+  if(!raw||(job?.liveSearch&&job?.sourceName!=='EasyJobs'))return '';
   try{
     const url=new URL(raw);
     if(url.protocol!=='https:')return '';
     const host=url.hostname.toLowerCase();
     const blocked=['indeed.com','linkedin.com','glassdoor.com','jooble.org','jobrapido.com','talent.com','careerjet.com','monster.com','welcometothejungle.com','adzuna.com'];
     if(blocked.some(domain=>host===domain||host.endsWith('.'+domain)))return '';
+    if(job?.sourceName==='EasyJobs'&&(host==='easyjobs.fr'||host==='www.easyjobs.fr'))return url.href;
     if(host==='jobs.smartrecruiters.com'||host==='careers.smartrecruiters.com'||host==='jobs.lever.co'||host==='jobs.ashbyhq.com'||host==='job-boards.greenhouse.io'||host==='apply.workable.com'||host==='jobs.workable.com'||host.endsWith('.recruitee.com')||host.endsWith('.breezy.hr')||host.endsWith('.myworkdayjobs.com')||host.endsWith('.bamboohr.com')||host.endsWith('.softgarden.de'))return url.href;
     return url.href;
   }catch{return ''}
