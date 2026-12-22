@@ -61,7 +61,7 @@ Deno.serve(async(req:Request)=>{
   if(error)return json({error:"Enregistrement GPSO impossible.",detail:error.message},500);
   const currentIds=rows.map(x=>x.source_id);
   for(let i=0;i<currentIds.length;i+=200){
-   const u=await supabase.from("jobs").update({source_status:"active",source_status_checked_at:scanStartedAt,source_updated_at:scanStartedAt}).eq("source_name","Grand Paris Seine Ouest · Open Data").in("source_id",currentIds.slice(i,i+200)).in("status",["active","pending"]);
+   const u=await supabase.from("jobs").update({source_status:"active",source_status_checked_at:scanStartedAt,source_updated_at:scanStartedAt,source_url:"https://data.seineouest.fr/pages/recrutement/"}).eq("source_name","Grand Paris Seine Ouest · Open Data").in("source_id",currentIds.slice(i,i+200)).in("status",["active","pending"]);
    if(u.error)return json({error:"Mise à jour des offres GPSO existantes impossible.",detail:u.error.message},500);
   }
   let expiredClosed=0;
@@ -70,17 +70,11 @@ Deno.serve(async(req:Request)=>{
    if(c.error)return json({error:"Fermeture des offres GPSO périmées impossible.",detail:c.error.message},500);
    const n=Number(c.data||0);expiredClosed+=n;if(n===0)break;
   }
-  let rejected=0,pendingReview=0;
-  const blocked=rows.filter(x=>x.moderation_flags.some((f:string)=>f.startsWith("BLOCAGE CHARTE"))).map(x=>x.source_id);
   const now=new Date().toISOString();
-  if(blocked.length){
-   const r=await supabase.from("jobs").update({status:"rejected",charter_status:"rejected",charter_reviewed_at:now,charter_review_note:"Refus automatique MIZAN : activité explicitement exclue détectée dans le descriptif public."}).eq("source_type","partner").eq("source_name","Grand Paris Seine Ouest · Open Data").eq("status","pending").in("source_id",blocked).select("id");
-   if(r.error)return json({error:"Refus automatique GPSO impossible.",detail:r.error.message},500);
-   rejected=r.data?.length||0;
-  }
+  const {data:reviewResult,error:reviewError}=await supabase.rpc("review_mizan_imported_jobs_batch",{p_source_name:"Grand Paris Seine Ouest · Open Data",p_limit:500});
+  if(reviewError)return json({error:"Validation des offres GPSO impossible.",detail:reviewError.message},500);
   const {count,error:countError}=await supabase.from("jobs").select("id",{count:"exact",head:true}).eq("source_name","Grand Paris Seine Ouest · Open Data").eq("status","pending");
   if(countError)return json({error:"Comptage GPSO impossible.",detail:countError.message},500);
-  pendingReview=count||0;
-  return json({source:"Grand Paris Seine Ouest",received:records.length,eligible:rows.length,inserted:inserted?.length||0,approved:0,rejected,pendingReview,expiredClosed,license:"Licence Ouverte / Open Licence",updatedAt:new Date().toISOString()});
+  return json({source:"Grand Paris Seine Ouest",received:records.length,eligible:rows.length,inserted:inserted?.length||0,approved:Number(reviewResult?.approved||0),rejected:Number(reviewResult?.rejected||0),pendingReview:count||0,expiredClosed,license:"Licence Ouverte / Open Licence",updatedAt:now});
  }catch(e){return json({error:e instanceof Error?e.message:"Erreur inattendue."},500)}
 });
