@@ -203,7 +203,7 @@ Deno.serve(async(req:Request)=>{
    const workdayResponse=await fetch("https://raw.githubusercontent.com/ConorsCode/open-jobs-data/main/companies.json",{headers:{Accept:"application/json","User-Agent":"MIZAN-JobBoard/1.0"},signal:AbortSignal.timeout(12000)});
    if(!workdayResponse.ok)return json({error:"Répertoire Workday public indisponible.",status:workdayResponse.status},502);
    const companies=await workdayResponse.json();
-   const workdayRows=(Array.isArray(companies)?companies:[]).filter((x:any)=>x.platform==="workday"&&x.workday?.tenant&&x.workday?.shard&&x.workday?.site).map((x:any)=>({provider:"workday",company_name:txt(x.name),board_slug:String(x.workday.tenant)+"~"+String(x.workday.shard)+"~"+String(x.workday.site),source_dataset:"ConorsCode open-jobs-data Workday directory",source_license:"MIT (repository)",source_attribution_url:"https://github.com/ConorsCode/open-jobs-data",is_active:true}));
+   const workdayRows=(Array.isArray(companies)?companies:[]).filter((x:any)=>x.platform==="workday"&&x.workday?.tenant&&x.workday?.shard&&x.workday?.site).map((x:any)=>({provider:"workday",company_name:txt(x.name),board_slug:String(x.workday.tenant)+"~"+String(x.workday.shard)+"~"+String(x.workday.site),source_dataset:"WorkdayDirectory - ConorsCode open-jobs-data",source_license:"MIT (repository)",source_attribution_url:"https://github.com/ConorsCode/open-jobs-data",is_active:true}));
    if(workdayRows.length){const saved=await supabase.from("mizan_ats_board_directory").upsert(workdayRows,{onConflict:"provider,board_slug",ignoreDuplicates:true});if(saved.error)return json({error:"Import du répertoire Workday impossible.",detail:saved.error.message},500);}
    workdayBoardsAdded=workdayRows.length;
    const stateSaved=await supabase.from("mizan_source_sync_state").upsert({source_name:"WorkdayDirectory",cursor:String(workdayBoardsAdded),backfill_complete:true,last_run_started_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"source_name"});
@@ -297,6 +297,6 @@ Deno.serve(async(req:Request)=>{
    }
   }
   const next=(index+batch.length)%allCount,now=new Date().toISOString();const saved=await supabase.from("mizan_source_sync_state").update({cursor:String(next),backfill_complete:next===0,updated_at:now,last_run_started_at:now}).eq("source_name","PublicATS");if(saved.error)return json({error:saved.error.message},500);
-  return json({source:"PublicATS",boards:allCount,pinpointBoardsAdded,directoryBoardsAdded,processed:batch.map((b:any)=>b.provider+":"+b.slug),inserted:inserted.length,approved,rejected,pendingReview,errors,message:"Offres publiques Greenhouse, Lever, Ashby, Workable, Recruitee, Teamtailor, Personio et Pinpoint importées depuis les pages carrières employeurs."});
+  return json({source:"PublicATS",boards:allCount,pinpointBoardsAdded,directoryBoardsAdded,processed:batch.map((b:any)=>b.provider+":"+b.slug),inserted:inserted.length,approved,rejected,pendingReview,errors,message:"Offres publiques Greenhouse, Lever, Ashby, Workable, Recruitee, Teamtailor, Personio, Pinpoint, SmartRecruiters, BambooHR, Breezy, Rippling et Workday importées depuis les pages carrières employeurs."});
  }catch(e){return json({error:e instanceof Error?e.message:"Erreur inattendue."},500)}
 });
