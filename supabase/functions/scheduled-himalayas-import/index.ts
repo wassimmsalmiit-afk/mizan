@@ -22,7 +22,7 @@ function flags(j:any){
 }
 const API="https://himalayas.app/jobs/api/search";
 const PAGE_SIZE=20;
-const PAGES_PER_RUN=8;
+const PAGES_PER_RUN=2;
 const delay=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({error:"Méthode non autorisée"},405);
@@ -53,7 +53,7 @@ Deno.serve(async(req:Request)=>{
   let nextPage=Number(cursor.page||2),complete=false,rateLimited=false,totalCount:number|null=null;
   for(const page of pages){
    const u=new URL(API);u.searchParams.set("country","FR");u.searchParams.set("sort","recent");u.searchParams.set("ai_training","hide");u.searchParams.set("page",String(page));
-   const response=await fetch(u,{headers:{Accept:"application/json","User-Agent":"MIZAN/1.0"},signal:AbortSignal.timeout(20000)});
+   const response=await fetch(u,{headers:{Accept:"application/json","User-Agent":"MIZAN/1.0"},signal:AbortSignal.timeout(12000)});
    if(response.status===429){rateLimited=true;break}
    if(!response.ok)return json({error:"API Himalayas indisponible",status:response.status,page},502);
    const payload=await response.json();
@@ -63,7 +63,7 @@ Deno.serve(async(req:Request)=>{
    if(page===1){}else nextPage=page+1;
    if(pageJobs.length===0&&page!==1){complete=true;break}
    jobs.push(...pageJobs);
-   if(page!==1)await delay(600);
+   if(page!==1)await delay(250);
   }
   const rows:any[]=[],currentIds:string[]=[],candidateUrls:string[]=[];
   for(const j of jobs){
