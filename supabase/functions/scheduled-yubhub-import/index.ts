@@ -266,11 +266,15 @@ Deno.serve(async(req:Request)=>{
     inserted = data || [];
   }
 
-  const {data:reviewResult,error:reviewError}=await supabaseAdmin.rpc("review_mizan_imported_jobs_batch",{p_source_name:"YubHub",p_limit:10000});
-  if(reviewError)return json({error:"Import effectué, mais la prévalidation YubHub a échoué.",detail:reviewError.message},500);
-  const autoApproved=Number(reviewResult?.approved||0),rejected=Number(reviewResult?.rejected||0);
-  const {count:pendingReview,error:pendingError}=await supabaseAdmin.from("jobs").select("id",{count:"exact",head:true}).eq("source_name","YubHub").eq("status","pending");
-  if(pendingError)return json({error:"Comptage des annonces YubHub en attente impossible.",detail:pendingError.message},500);
+  let autoApproved=0,rejected=0,pendingReview:number|null=null;
+  if((inserted||[]).length){
+    const {data:reviewResult,error:reviewError}=await supabaseAdmin.rpc("review_mizan_imported_jobs_batch",{p_source_name:"YubHub",p_limit:10000});
+    if(reviewError)return json({error:"Import effectué, mais la prévalidation YubHub a échoué.",detail:reviewError.message},500);
+    autoApproved=Number(reviewResult?.approved||0);rejected=Number(reviewResult?.rejected||0);
+    const {count:pending,error:pendingError}=await supabaseAdmin.from("jobs").select("id",{count:"exact",head:true}).eq("source_name","YubHub").eq("status","pending");
+    if(pendingError)return json({error:"Comptage des annonces YubHub en attente impossible",detail:pendingError.message},500);
+    pendingReview=pending||0;
+  }
 
   return json({
     source: "YubHub",
