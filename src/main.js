@@ -195,6 +195,19 @@ function sourceAttributionHtml(j){
   const allowed=(name==='Jobicy'&&(host==='jobicy.com'||host.endsWith('.jobicy.com')))||(name==='RemoteOK'&&(host==='remoteok.com'||host.endsWith('.remoteok.com')));
   if(u.protocol==='https:'&&allowed)return '<p class="source-link">Source : <a href="'+esc(u.href)+'" target="_blank" rel="noopener noreferrer">'+esc(name)+' · annonce d’origine ↗</a></p>';
  }catch{}
+ if(name.startsWith('data.gouv.fr · ')){
+  const key=String(j.sourceId||'').split(':')[1]||'';
+  const pages={
+   'region-idf':'offres-demploi-de-la-region-ile-de-france',
+   'tours-metropole':'offres-demploi-tours-metropole-val-de-loire',
+   'ville-tours':'offres-demploi-tours'
+  };
+  const slug=pages[key];
+  const datasetUrl=slug?'https://www.data.gouv.fr/datasets/'+slug:'https://www.data.gouv.fr/';
+  const label=name.replace(/^data\.gouv\.fr · /,'');
+  const note=key==='region-idf'?' · Candidature sur le portail régional avec la référence indiquée dans l’annonce.':'';
+  return '<p class="source-link">Données : <a href="'+esc(datasetUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' · Licence Ouverte 2.0</a> · <a href="https://www.etalab.gouv.fr/wp-content/uploads/2017/04/ETALAB-Licence-Ouverte-v2.0.pdf" target="_blank" rel="noopener noreferrer">licence</a>'+esc(note)+'</p>';
+ }
  if(name.startsWith('Stapply · ')){
   const slug=String(j.sourceId||'').split(':')[1]||'';
   const label=name.replace(/^Stapply · /,'').replace(/\s*\(lieux Eurostat NUTS CC BY 4\.0\)$/,'');
