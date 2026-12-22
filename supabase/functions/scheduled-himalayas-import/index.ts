@@ -22,7 +22,7 @@ function flags(j:any){
 }
 const API="https://himalayas.app/jobs/api/search";
 const PAGE_SIZE=20;
-const PAGES_PER_RUN=20;
+const PAGES_PER_RUN=8;
 const delay=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({error:"Méthode non autorisée"},405);
@@ -63,7 +63,7 @@ Deno.serve(async(req:Request)=>{
    if(page===1){}else nextPage=page+1;
    if(pageJobs.length===0&&page!==1){complete=true;break}
    jobs.push(...pageJobs);
-   if(page!==1)await delay(1400);
+   if(page!==1)await delay(600);
   }
   const rows:any[]=[],currentIds:string[]=[],candidateUrls:string[]=[];
   for(const j of jobs){
