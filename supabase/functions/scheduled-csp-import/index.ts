@@ -61,7 +61,7 @@ Deno.serve(async(req:Request)=>{
   const discovered=new Set<string>();
   for(const pageUrl of directoryUrls){
    try{
-    const page=await fetch(pageUrl,{headers:{Accept:"text/html","User-Agent":"MIZAN-JobRadar/1.0"},signal:AbortSignal.timeout(15000)});
+    const page=await fetch(pageUrl,{headers:{Accept:"text/html","User-Agent":"MIZAN-JobRadar/1.0"},signal:AbortSignal.timeout(3000)});
     if(!page.ok)continue;
     const directoryHtml=await page.text();
     const matches=directoryHtml.match(/https?:\/\/place-ep-recrute\.talent-soft\.com\/+handlers\/offerRss\.ashx\?LCID=1036[^"'<> ]*/gi)||[];
@@ -76,14 +76,14 @@ Deno.serve(async(req:Request)=>{
   const {data:feedState}=await supabase.from("mizan_source_sync_state").select("cursor").eq("source_name",stateName).maybeSingle();
   let feedOffset=0;try{feedOffset=Number(JSON.parse(String(feedState?.cursor||"{}")).offset||0)}catch{}
   if(feeds.length)feedOffset=feedOffset%feeds.length;
-  const feedBatch=feeds.slice(feedOffset,feedOffset+12);
+  const feedBatch=feeds.slice(feedOffset,feedOffset+2);
   const nextOffset=feeds.length?(feedOffset+feedBatch.length)%feeds.length:0;
   const feedUrls=[defaultFeed,...feedBatch];
   const feedResults:any[]=[];
   for(let i=0;i<feedUrls.length;i+=4){
    const part=await Promise.all(feedUrls.slice(i,i+4).map(async url=>{
     try{
-     const response=await fetch(url,{headers:{Accept:"application/rss+xml, application/xml, text/xml","User-Agent":"MIZAN-JobRadar/1.0"},signal:AbortSignal.timeout(20000)});
+     const response=await fetch(url,{headers:{Accept:"application/rss+xml, application/xml, text/xml","User-Agent":"MIZAN-JobRadar/1.0"},signal:AbortSignal.timeout(8000)});
      if(!response.ok)return {url,status:response.status,items:[]};
      const xml=await response.text();
      return {url,status:response.status,items:[...xml.matchAll(/<item\b[\s\S]*?<\/item>/gi)].map(m=>m[0])};
