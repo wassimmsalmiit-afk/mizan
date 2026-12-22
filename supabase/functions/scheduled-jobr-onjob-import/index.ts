@@ -76,6 +76,8 @@ async function touchAndCloseStale(source:string,rows:any[],ttlDays:number){
   const {error}=await supabase.from("jobs").update({source_status_checked_at:now}).eq("source_name",source).in("source_id",ids.slice(i,i+200)).in("status",["active","pending"]);
   if(error)throw new Error(source+" source check update: "+error.message);
  }
+ const {error:initError}=await supabase.from("jobs").update({source_status_checked_at:now}).eq("source_name",source).is("source_status_checked_at",null).in("status",["active","pending"]);
+ if(initError)throw new Error(source+" initial source check: "+initError.message);
  const cutoff=new Date(Date.now()-ttlDays*86400000).toISOString();
  const {data,error}=await supabase.from("jobs").update({status:"closed",source_status:"closed",source_status_checked_at:now,updated_at:now})
   .eq("source_name",source).in("status",["active","pending"]).lt("source_status_checked_at",cutoff).select("id");
