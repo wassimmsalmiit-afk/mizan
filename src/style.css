@@ -630,3 +630,24 @@
 @media(max-width:600px){.services-toolbar-title{gap:10px}.service-brand-mark{width:42px;height:42px;border-radius:13px}.service-brand-mark svg{width:20px;height:20px}}
 
 .service-expiry-note{display:block;margin-top:7px;color:#718174;font-size:11px;font-weight:600}
+
+
+/* MIZAN CV assistant: guided entry points */
+.cv-start-panel{margin:18px 0;padding:22px;border:1px solid #e0e9e1;border-radius:17px;background:#fff;box-shadow:0 10px 28px #173a2108}
+.cv-start-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.cv-start-heading h2{margin:5px 0 6px;font:800 21px Manrope;color:#203a29}
+.cv-start-heading p{margin:0;color:#77827a;font-size:12px;line-height:1.55}
+.cv-start-spark{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#edf5ee;color:#267348;font-size:22px}
+.cv-mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-top:18px}
+.cv-mode-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:132px;padding:15px;text-align:left;border:1px solid #e2e9e3;border-radius:13px;background:#fff;color:#26382d;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
+.cv-mode-card:hover{border-color:#9cbea4;transform:translateY(-1px)}
+.cv-mode-card.active{border-color:#39845a;background:#f2f8f2;box-shadow:inset 0 0 0 1px #39845a}
+.cv-mode-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#edf4ee;color:#267348;font-size:18px}
+.cv-mode-card strong{font:800 13px Manrope}
+.cv-mode-card small{color:#758078;font-size:10px;line-height:1.45}
+.cv-mode-explain{margin:13px 0 0;padding:11px 13px;border-radius:9px;background:#f6f8f6;color:#536258;font-size:11px;line-height:1.5}
+.cv-upload-large{display:grid;grid-template-columns:1fr auto;align-items:center;margin-top:15px}
+.cv-upload-large .cv-privacy-note{grid-column:1/-1}
+.cv-ai-panel .cv-ai-actions{align-items:flex-start}
+.cv-ai-panel .cv-ai-actions small{max-width:560px;line-height:1.5}
+@media(max-width:720px){.cv-mode-grid{grid-template-columns:1fr}.cv-mode-card{min-height:0}.cv-start-panel{padding:16px}.cv-upload-large{grid-template-columns:1fr}.cv-upload-large .cv-privacy-note{grid-column:auto}}
