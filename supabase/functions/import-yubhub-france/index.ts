@@ -141,7 +141,7 @@ function mapJob(job: any) {
     // Keep only our own notice and send candidates/moderators to the employer's source page.
     description: "Annonce externe importée. Consultez la fiche de l’employeur pour le descriptif complet des missions.",
     city: cityLabel(job),
-    contract_type: contractType(contractLabel),
+    contract_type: contractType([contractLabel, title].filter(Boolean).join(" ")),
     contract_label: contractLabel.slice(0, 120),
     salary_text: salary.slice(0, 120),
     activity_sector: (industry || category || "Activité à examiner").slice(0, 160),
