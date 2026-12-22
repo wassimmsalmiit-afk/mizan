@@ -45,6 +45,7 @@ function moderationFlags(input: {
   const companyAndSector = clean([input.company, input.industry, input.department, input.functionName].join(" "));
   const titleAndDescription = clean([input.title, input.description].join(" "));
   const context = companyAndSector + " " + titleAndDescription;
+  const reviewContext = companyAndSector + " " + clean(input.title);
   const flags: string[] = [];
 
   const bankOrRiba = /\b(banks?|banking|banques?|banquier|riba|credits?|loans?|lending|mortgages?|prets?|emprunts?|credit unions?)\b|courtier en (credits?|prets?)|consumer finance|consumer lending|mortgage lending|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance/;
@@ -66,7 +67,7 @@ function moderationFlags(input: {
   }
 
   const reviewChecks: Array<[string, RegExp]> = [
-    ["Finance / fintech à examiner", /\b(fintech|financial services|financial institution|insurance|assurance|investment|investissement|crypto|cryptocurrency|payment processor|payments|asset management|wealth management|brokerage)\b/],
+    ["Finance / fintech à examiner", /\b(fintech|financial services|financial institution|insurance|investment|investissement|crypto|cryptocurrency|payment processor|payments|asset management|wealth management|brokerage|assurance (vie|auto|habitation|emprunteur|sante|iard)|assureur|courtier en assurance|gestionnaire (en )?assurance|conseiller (en )?assurance|souscripteur assurance)\b/],
     ["Alcool à examiner", /\b(beverage|boissons|alcohol|beer|wine|spirits|brewery|distillery|winery|alcool|biere|vin)\b/],
     ["Tabac / vapotage à examiner", /\b(tobacco|cigarette|vape|vaping|nicotine|tabac)\b/],
     ["Jeux d'argent à examiner", /\b(casino|gambling|betting|sportsbook|wager|pari|jeux d'argent)\b/],
@@ -75,9 +76,10 @@ function moderationFlags(input: {
     ["Contenu adulte à examiner", /\b(porn|pornography|adult content|escort service|pornographie)\b/],
   ];
   for (const [label, pattern] of reviewChecks) {
-    if (pattern.test(context) && !flags.includes(label)) flags.push(label);
+    const target = label === "Finance / fintech à examiner" || label === "Armement / défense à examiner" ? reviewContext : context;
+    if (pattern.test(target) && !flags.includes(label)) flags.push(label);
   }
-  const defenseSectorContext = clean([input.title, input.industry, input.department, input.functionName].join(" "));
+  const defenseSectorContext = clean([input.company, input.title, input.industry, input.department, input.functionName].join(" "));
   const defenseDescriptionContext = /(?:aeronautique|aeronautics|naval|spatial|military|weapons?|armement)[\s\S]{0,120}\bdefense\b|\bdefense\b[\s\S]{0,120}(?:aeronautique|naval|spatial|military|weapons?|armement)/.test(titleAndDescription);
   if ((/\b(defense|defence)\b/.test(defenseSectorContext) || defenseDescriptionContext) && !flags.includes("Armement / défense à examiner")) {
     flags.push("Armement / défense à examiner");
