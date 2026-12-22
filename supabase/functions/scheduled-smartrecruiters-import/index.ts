@@ -125,10 +125,12 @@ Deno.serve(async (req: Request) => {
     const { data: authorized, error: authError } = await supabaseAdmin.rpc("validate_mizan_import_token", { p_token: token });
     if (authError || authorized !== true) return json({ error: "Accès refusé." }, 401);
 
-    const { data: seedRows, error: seedError } = await supabaseAdmin
-      .from("jobs").select("company_name,source_url").in("source_name", ["Jobo", "YubHub", "SmartRecruiters"])
-      .like("source_url", "%jobs.smartrecruiters.com%").range(0, 4999);
-    if (seedError) return json({ error: "Impossible de lire les employeurs SmartRecruiters déjà identifiés.", detail: seedError.message }, 500);
+    const seedRows:any[]=[];
+    for(let start=0;start<20000;start+=1000){
+      const page=await supabaseAdmin.from("jobs").select("company_name,source_url").in("source_name",["Jobo","YubHub","SmartRecruiters"]).like("source_url","%jobs.smartrecruiters.com%").order("id",{ascending:true}).range(start,start+999);
+      if(page.error)return json({error:"Impossible de lire les employeurs SmartRecruiters déjà identifiés.",detail:page.error.message},500);
+      seedRows.push(...(page.data||[]));if((page.data||[]).length<1000)break;
+    }
 
     const companies = new Map<string, string>();
     const joboIds = new Set<string>();
@@ -147,9 +149,12 @@ Deno.serve(async (req: Request) => {
     const companyList = [...companies.entries()].sort((a, b) => a[0].localeCompare(b[0]));
     if (!companyList.length) return json({ source: "SmartRecruiters", companies: 0, inserted: 0, message: "Aucun employeur SmartRecruiters détecté dans les sources déjà importées." });
 
-    const { data: existingRows, error: existingError } = await supabaseAdmin
-      .from("jobs").select("source_id").eq("source_name", "SmartRecruiters").range(0, 9999);
-    if (existingError) return json({ error: "Impossible de vérifier les annonces déjà importées.", detail: existingError.message }, 500);
+    const existingRows:any[]=[];
+    for(let start=0;start<20000;start+=1000){
+      const page=await supabaseAdmin.from("jobs").select("source_id").eq("source_name","SmartRecruiters").order("id",{ascending:true}).range(start,start+999);
+      if(page.error)return json({error:"Impossible de vérifier les annonces déjà importées.",detail:page.error.message},500);
+      existingRows.push(...(page.data||[]));if((page.data||[]).length<1000)break;
+    }
     const existingIds = new Set((existingRows || []).map((row: any) => String(row.source_id || "").replace(/^smartrecruiters:/, "")));
 
     let { data: syncState, error: stateError } = await supabaseAdmin
