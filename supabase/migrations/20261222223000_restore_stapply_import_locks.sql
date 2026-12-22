@@ -20,3 +20,6 @@ begin
   return coalesce(v_claimed,false);
 end;
 $function$;
+
+revoke all on function public.claim_mizan_import_lock(text,integer) from public,anon,authenticated;
+grant execute on function public.claim_mizan_import_lock(text,integer) to service_role;
