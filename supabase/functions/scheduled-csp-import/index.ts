@@ -33,9 +33,15 @@ function mapItem(item:string){
  const companyMatch=description.match(/(?:Employeur|Organisme|Établissement|Etablissement)\s*[:：-]\s*([^|·;]{3,140})/i);
  const cityMatch=description.match(/(?:Localisation|Lieu du poste|Lieu)\s*[:：-]\s*([^|·;]{2,100})/i);
  const reference=(new URL(link)).pathname.split("/").filter(Boolean).pop()||"";
- const employerCode=(reference.match(/^([A-Z0-9]{2,8})[_-]/i)||[])[1]?.toUpperCase()||"";
- const employerByCode:Record<string,string>={CMN:"Centre des monuments nationaux",MINT:"Ministère de l’Intérieur",DGAC:"Direction générale de l'aviation civile",DGDDI:"Direction générale des douanes et droits indirects",DGCCRF:"Direction générale de la concurrence, de la consommation et de la répression des fraudes",DREAL:"Direction régionale de l'environnement, de l'aménagement et du logement",DDETS:"Direction départementale de l'emploi, du travail et des solidarités",ARS:"Agence régionale de santé",CNRS:"Centre national de la recherche scientifique",ANAH:"Agence nationale de l'habitat",CIRAD:"Centre de coopération internationale en recherche agronomique pour le développement",CEA:"Commissariat à l'énergie atomique et aux énergies alternatives",INRAE:"Institut national de recherche pour l'agriculture, l'alimentation et l'environnement",MNHN:"Muséum national d'histoire naturelle",ONF:"Office national des forêts",CROUS:"Centre régional des œuvres universitaires et scolaires",APHP:"Assistance publique - Hôpitaux de Paris"};
- const company=(companyMatch?.[1]||author||employerByCode[employerCode]||"Employeur public").trim();
+ const employerCode=((reference.match(/^([A-Z]{2,8})[_-]/i)||title.match(/^([A-Z]{2,8})[_-]/i)||[])[1]||"").toUpperCase();
+ const employerByCode:Record<string,string>={CMN:"Centre des monuments nationaux",MINT:"Ministère de l’Intérieur",AGRI:"Ministère de l’Agriculture et de la Souveraineté alimentaire",ARS:"Agence régionale de santé",MAE:"Ministère de l’Europe et des Affaires étrangères",DGAC:"Direction générale de l'aviation civile",DGDDI:"Direction générale des douanes et droits indirects",DGCCRF:"Direction générale de la concurrence, de la consommation et de la répression des fraudes",DREAL:"Direction régionale de l'environnement, de l'aménagement et du logement",DDETS:"Direction départementale de l'emploi, du travail et des solidarités",ARS:"Agence régionale de santé",CNRS:"Centre national de la recherche scientifique",ANAH:"Agence nationale de l'habitat",CIRAD:"Centre de coopération internationale en recherche agronomique pour le développement",CEA:"Commissariat à l'énergie atomique et aux énergies alternatives",INRAE:"Institut national de recherche pour l'agriculture, l'alimentation et l'environnement",MNHN:"Muséum national d'histoire naturelle",ONF:"Office national des forêts",CROUS:"Centre régional des œuvres universitaires et scolaires",APHP:"Assistance publique - Hôpitaux de Paris"};
+ let company=(companyMatch?.[1]||author||employerByCode[employerCode]||"").trim();
+ const employerContext=title+" "+description;
+ if(!company&&/\bDDETS\b/i.test(employerContext))company="Direction départementale de l'emploi, du travail et des solidarités";
+ if(!company&&/\bDDTM\b/i.test(employerContext))company="Direction départementale des territoires et de la mer";
+ if(!company&&/\bDREAL\b/i.test(employerContext))company="Direction régionale de l'environnement, de l'aménagement et du logement";
+ if(!company&&/\bDDT\b/i.test(employerContext))company="Direction départementale des territoires";
+ if(!company)company="Employeur public";
  const cityMatch2=description.match(/(?:Lieu de travail|Localisation|Lieu d'affectation|Localisation administrative|Affectation)\\s*[:：-]\\s*([^|·;]{2,100})/i);
  const city=(cityMatch?.[1]||cityMatch2?.[1]||"France · localisation à confirmer").trim();
  if(!title||!link||!guid)return null;
@@ -47,6 +53,7 @@ function mapItem(item:string){
  const contract=contractType(title+" "+description);
  const flagsFound=reviewFlags(job);
  if(employerCode==="MINT"&&/\b(CRS|DTPN|police|gendarmerie|sûreté|sécurité)\b/i.test(title+" "+description))flagsFound.push("Forces de l'ordre / sécurité à examiner");
+ if(employerCode==="MAE"&&/Algérie|Chili|Santiago|Oran|Constantine/i.test(title+" "+description))return null;
  return {employer_id:null,company_name:company.slice(0,240),title:title.slice(0,240),description:description||"Annonce publique importée. Consultez la fiche d'origine pour les missions complètes.",city:city.slice(0,160),contract_type:contract,contract_label:contract,salary_text:"Non communiqué",activity_sector:category.slice(0,160),remote_possible:/télétravail possible|teletravail possible|100 ?% télétravail/i.test(description),entry_level:/débutant accepté|sans expérience|junior|débutant/i.test(title+" "+description),dress_code_policy:"",dress_code_status:"not_provided",status:"pending",source_type:"partner",source_name:"Choisir le service public",source_id:"csp:"+String(guid).slice(0,180),source_url:url.toString(),source_updated_at:date,source_status:"active",source_status_checked_at:new Date().toISOString(),company_activity:"Fonction publique",products_services:"Services publics",mission_details:description.slice(0,12000),moderation_flags:flagsFound,charter_status:"pending_review"};
 }
 Deno.serve(async(req:Request)=>{
