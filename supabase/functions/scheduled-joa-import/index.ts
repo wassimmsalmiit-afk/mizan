@@ -54,7 +54,6 @@ Deno.serve(async(req:Request)=>{
   const filterParams=new URLSearchParams({
    country:"FR",
    source_type:"public_agency",
-   country_confidence:"high",
    language:"fr",
    has_description:"true",
    include_description:"true",
@@ -82,7 +81,7 @@ Deno.serve(async(req:Request)=>{
   const nextCursor=payload.next_cursor||null,hasMore=Boolean(payload.has_more);
   const rows:any[]=[];
   for(const j of jobs){
-   if(String(j.country||"").toUpperCase()!=="FR"||String(j.source_type||"")!=="public_agency"||!j.has_description)continue;
+   if(String(j.country||"").toUpperCase()!=="FR"||String(j.source_type||"")!=="public_agency"||!j.has_description||(j.country_confidence&&j.country_confidence!=="high"))continue;
    const sourceUrl=safeHttps(j.apply_url||j.canonical_url);
    const description=html(j.description||"");
    if(!sourceUrl||description.length<80)continue;
@@ -98,7 +97,7 @@ Deno.serve(async(req:Request)=>{
    const salaryMin=j.salary_min??j.salary?.min??null,salaryMax=j.salary_max??j.salary?.max??null;
    const salaryCurrency=j.salary_currency||j.salary?.currency||"";
    const salaryPeriod=j.salary_period||j.salary?.period||"";
-   const salaryText=j.salary_text||j.salary||((salaryMin!==null||salaryMax!==null)?[salaryMin,salaryMax].filter(x=>x!==null&&x!==undefined).join("–")+" "+salaryCurrency+(salaryPeriod?"/"+salaryPeriod:""):"Non communiqué");
+   const salaryText=(typeof j.salary_text==="string"&&j.salary_text)||(typeof j.salary==="string"&&j.salary)||((salaryMin!==null||salaryMax!==null)?[salaryMin,salaryMax].filter(x=>x!==null&&x!==undefined).join("–")+" "+salaryCurrency+(salaryPeriod?"/"+salaryPeriod:""):"Non communiqué");
    const flagsFound=flags({company,title:j.title,description,sector,department:""});
    rows.push({
     employer_id:null,
