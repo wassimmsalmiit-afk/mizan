@@ -3,8 +3,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { asyncBufferFromUrl, parquetMetadataAsync, parquetReadObjects } from "npm:hyparquet@1.35.3";
 import { compressors } from "npm:hyparquet-compressors@1.1.5";
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}});
-const clean=(v:unknown)=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-const txt=(v:unknown)=>String(v??"").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/\s+/g," ").trim();
+const safeUnicode=(v:unknown)=>{const s=String(v??"");let out="";for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c>=0xd800&&c<=0xdbff){const n=s.charCodeAt(i+1);if(n>=0xdc00&&n<=0xdfff){out+=s[i]+s[i+1];i++;}else out+="�";}else if(c>=0xdc00&&c<=0xdfff)out+="�";else out+=s[i];}return out;};
+const clean=(v:unknown)=>safeUnicode(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const txt=(v:unknown)=>safeUnicode(v).replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/\s+/g," ").trim();
 const html=(v:unknown)=>txt(String(v??"").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<br\s*\/?>/gi,"\n").replace(/<\/(p|div|li|h[1-6])>/gi,"\n"));
 function dateIso(v:any){if(!v)return null;const d=new Date(v);return Number.isNaN(d.getTime())?null:d.toISOString()}
 function contract(v:string){const x=clean(v);if(/apprent|altern/.test(x))return ["Alternance",v];if(/intern|stage/.test(x))return ["Stage",v];if(/permanent|full time|fulltime|indefinite|cdi/.test(x))return ["CDI",v||"CDI"];if(/fixed term|temporary|contract|cdd/.test(x))return ["CDD",v];if(/part time/.test(x))return ["Temps partiel",v];if(/freelance|independent contractor/.test(x))return ["Freelance",v];return ["Autre",v||"Contrat à préciser"]}
@@ -93,11 +94,11 @@ Deno.serve(async(req:Request)=>{
    const description=html(x.description||"");
    if(urls.has(norm)){duplicateSkipped++;sourceUrlById.set(id,sourceUrl);continue}
    urls.add(norm);sourceUrlById.set(id,sourceUrl);
-   const category=String(x.job_category||x.department||x.team||"Secteur à préciser");
-   const ct=contract(String(x.employment_type||""));
+   const category=safeUnicode(x.job_category||x.department||x.team||"Secteur à préciser");
+   const ct=contract(safeUnicode(x.employment_type||""));
    const salary=x.salary_summary||((x.salary_min||x.salary_max)?[x.salary_min,x.salary_max].filter(Boolean).join("–")+" "+String(x.salary_currency||""):"Non communiqué");
    const f=flags({title:x.title,description,company:x.company,sector:category,department:x.department});
-   newRows.push({employer_id:null,company_name:String(x.company).slice(0,240),title:String(x.title).slice(0,240),description:description.slice(0,30000),city:String(x.location||"France · localisation à confirmer").slice(0,180),contract_type:ct[0],contract_label:ct[1],salary_text:String(salary).slice(0,140),activity_sector:category.slice(0,160),remote_possible:Boolean(x.is_remote),entry_level:/entry|junior|intern|graduate|debutant/i.test(clean(String(x.title)+" "+String(x.experience||""))),dress_code_policy:"",dress_code_status:"not_provided",status:"pending",source_type:"partner",source_name:sourceName,source_id:sourceId,source_url:sourceUrl,source_updated_at:dateIso(x.source_updated_at||x.posted_at||x.fetched_at),source_status:"active",source_status_checked_at:nowIso,company_activity:category,products_services:"",mission_details:description.slice(0,3000),moderation_flags:f,charter_status:"pending_review"});
+   newRows.push({employer_id:null,company_name:safeUnicode(x.company).slice(0,240),title:safeUnicode(x.title).slice(0,240),description:description.slice(0,30000),city:safeUnicode(x.location||"France · localisation à confirmer").slice(0,180),contract_type:ct[0],contract_label:ct[1],salary_text:safeUnicode(salary).slice(0,140),activity_sector:category.slice(0,160),remote_possible:Boolean(x.is_remote),entry_level:/entry|junior|intern|graduate|debutant/i.test(clean(String(x.title)+" "+String(x.experience||""))),dress_code_policy:"",dress_code_status:"not_provided",status:"pending",source_type:"partner",source_name:sourceName,source_id:sourceId,source_url:sourceUrl,source_updated_at:dateIso(x.source_updated_at||x.posted_at||x.fetched_at),source_status:"active",source_status_checked_at:nowIso,company_activity:category,products_services:"",mission_details:description.slice(0,3000),moderation_flags:f,charter_status:"pending_review"});
   }
   const currentSourceIds=sourceIds.map(id=>"stapply:"+selected.id+":"+id);
   for(let i=0;i<currentSourceIds.length;i+=200){const r=await supabase.from("jobs").update({source_status:"active",source_status_checked_at:nowIso}).eq("source_name",sourceName).in("source_id",currentSourceIds.slice(i,i+200));if(r.error)return json({error:"Mise à jour des offres existantes impossible",detail:r.error.message},500)}
