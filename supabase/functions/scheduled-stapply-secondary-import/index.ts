@@ -23,7 +23,7 @@ function flags(j:any){
 function safeHttps(v:any){try{const u=new URL(String(v||""));return u.protocol==="https:"?u.href:""}catch{return ""}}
 function normalizedUrl(v:string){try{const u=new URL(v);u.search="";u.hash="";u.pathname=u.pathname.replace(/\/apply\/?$/i,"").replace(/\/+$/,"");return u.href.toLowerCase()}catch{return v.toLowerCase()}}
 const SOURCES=[{id:"softgarden",label:"Softgarden"},{id:"personio",label:"Personio"},{id:"breezy",label:"Breezy"},{id:"bamboohr",label:"BambooHR"},{id:"eures",label:"EURES (lieux Eurostat NUTS CC BY 4.0)"},{id:"bundesagentur",label:"Bundesagentur für Arbeit"},{id:"workday",label:"Workday"},{id:"successfactors",label:"SAP SuccessFactors"},{id:"oracle",label:"Oracle Recruiting Cloud"},{id:"phenom",label:"Phenom"},{id:"builtin",label:"Built In"},{id:"pandape",label:"Pandapé"},{id:"beisen",label:"Beisen"},{id:"manatal",label:"Manatal"},{id:"careerplug",label:"CareerPlug"},{id:"paylocity",label:"Paylocity"},{id:"teamtailor",label:"Teamtailor"},{id:"workable",label:"Workable"},{id:"jazzhr",label:"JazzHR"},{id:"zoho_recruit",label:"Zoho Recruit"},{id:"eightfold",label:"Eightfold"},{id:"dayforce",label:"Dayforce"},{id:"talentbrew",label:"TalentBrew"},{id:"applitrack",label:"AppliTrack"},{id:"gupy",label:"Gupy"},{id:"ashby",label:"Ashby"},{id:"moka",label:"Moka"},{id:"recruitee",label:"Recruitee"},{id:"lever",label:"Lever"},{id:"avature",label:"Avature"},{id:"hrmos",label:"HRMOS"},{id:"hireology",label:"Hireology"},{id:"wintalent",label:"Wintalent"},{id:"cornerstone",label:"Cornerstone"},{id:"adp",label:"ADP"},{id:"talentsoft",label:"Talentsoft"},{id:"career_site",label:"Career Site"},{id:"clearcompany",label:"ClearCompany"},{id:"isolved_hire",label:"isolved Hire"},{id:"applicantpro",label:"ApplicantPro"},{id:"feishu_hire",label:"Feishu Hire"},{id:"taleo_enterprise",label:"Taleo Enterprise"},{id:"catsone",label:"CATS"},{id:"join_com",label:"JOIN"},{id:"hiringthing",label:"HiringThing"},{id:"rippling",label:"Rippling"},{id:"darwinbox",label:"Darwinbox"},{id:"bite",label:"Bite"},{id:"keka",label:"Keka"},{id:"jobvite",label:"Jobvite"},{id:"herp",label:"HERP"},{id:"rexx",label:"rexx"},{id:"magnit",label:"Magnit"},{id:"pageup",label:"PageUp"},{id:"bizneo",label:"Bizneo"},{id:"taleo",label:"Taleo Business Edition"},{id:"peopleadmin",label:"PeopleAdmin"},{id:"onlyfy",label:"onlyfy"},{id:"recruiterbox",label:"Recruiterbox"},{id:"teaching_vacancies",label:"Teaching Vacancies"},{id:"paradox_olivia",label:"Paradox Olivia"},{id:"jobsch",label:"jobs.ch"},{id:"jobs_cz",label:"Jobs.cz"},{id:"wanted",label:"Wanted"},{id:"jobberman",label:"Jobberman"},{id:"varbi",label:"Varbi"},{id:"ycombinator",label:"Y Combinator"},{id:"brightermonday",label:"BrighterMonday"},{id:"comeet",label:"Comeet"},{id:"greeting",label:"Greeting"},{id:"ninehire",label:"Ninehire"},{id:"talentio",label:"Talentio"},{id:"emploitic",label:"Emploitic"},{id:"wellfound",label:"Wellfound"},{id:"pingan",label:"Pingan"},{id:"gem",label:"Gem"},{id:"tiktok",label:"TikTok"},{id:"hiretrue",label:"HireTrue"},{id:"jobtoolz",label:"Jobtoolz"},{id:"beisen_legacy",label:"Beisen legacy"},{id:"brassring",label:"Brassring"},{id:"onapply",label:"Onapply"},{id:"reachmee",label:"Reachmee"},{id:"google",label:"Google"},{id:"gusto",label:"Gusto"},{id:"gr8people",label:"GR8 People"},{id:"coveto",label:"Coveto"},{id:"applicantstack",label:"ApplicantStack"},{id:"meta",label:"Meta"},{id:"bytedance",label:"ByteDance"},{id:"jd",label:"JD.com"},{id:"getonbrd",label:"Get on Board"},{id:"uber",label:"Uber"},{id:"homerun",label:"Homerun"},{id:"dvinci",label:"d.vinci"},{id:"mercor",label:"Mercor"},{id:"shopify",label:"Shopify"},{id:"bending_spoons",label:"Bending Spoons"},{id:"programathor",label:"ProgramaThor"},{id:"manfred",label:"Manfred"},{id:"jobbankca",label:"Job Bank Canada"},{id:"arbetsformedlingen",label:"Arbetsförmedlingen"},{id:"amazon",label:"Amazon"},{id:"tesla",label:"Tesla"},{id:"apple",label:"Apple"},{id:"taiwanjobs",label:"Taiwanjobs"},{id:"betterteam",label:"Betterteam"},{id:"recruiterflow",label:"Recruiterflow"},{id:"edjoin",label:"EdJoin"},{id:"paradox",label:"Paradox"},{id:"getonbrd",label:"Get on Board"}];
-const CHUNK=5000;
+const CHUNK=2000;
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({error:"Méthode non autorisée"},405);
  try{
@@ -73,17 +73,17 @@ Deno.serve(async(req:Request)=>{
    const remote=Boolean(x.is_remote)&&/France|Europe|Worldwide|Global|EMEA|Anywhere/i.test(loc);
    const deadline=x.application_deadline?new Date(x.application_deadline):null;
    const description=html(x.description||"");
-   return (france||remote)&&x.is_stale!==true&&(!deadline||Number.isNaN(deadline.getTime())||deadline.getTime()>=now.getTime())&&x.title&&x.company&&description.length>=80&&safeHttps(x.apply_url||x.url);
+   return (france||remote)&&x.is_stale!==true&&(!deadline||Number.isNaN(deadline.getTime())||deadline.getTime()>=now.getTime())&&x.title&&x.company&&description.length>=80&&(safeHttps(x.apply_url)||safeHttps(x.url));
   });
-  const existing:any[]=[];
-  for(let start=0;start<100000;start+=1000){
-   const page=await supabase.from("jobs").select("source_url").in("status",["active","pending"]).order("id",{ascending:true}).range(start,start+999);
-   if(page.error)return json({error:"Lecture des offres existantes impossible",detail:page.error.message},500);
-   existing.push(...(page.data||[]));if((page.data||[]).length<1000)break;
+  const candidateNorms=[...new Set(eligible.map((x:any)=>normalizedUrl(safeHttps(x.apply_url)||safeHttps(x.url))).filter(Boolean))];
+  let existingRows:any[]=[];
+  if(candidateNorms.length){
+   const {data:found,error:foundError}=await supabase.from("jobs").select("source_url_normalized").in("status",["active","pending"]).in("source_url_normalized",candidateNorms);
+   if(foundError)return json({error:"Déduplication des offres Stapply impossible",detail:foundError.message},500);
+   existingRows=found||[];
   }
-  const urls=new Set(existing.map((x:any)=>normalizedUrl(String(x.source_url||""))).filter(Boolean));
+  const urls=new Set(existingRows.map((x:any)=>String(x.source_url_normalized||"")).filter(Boolean));
   const sourceIds=eligible.map((x:any)=>String(x.global_id||x.url));
-  const sourceUrlById=new Map<string,string>();
   const newRows:any[]=[];
   let duplicateSkipped=0;
   for(const x of eligible){
@@ -92,8 +92,8 @@ Deno.serve(async(req:Request)=>{
    const sourceUrl=safeHttps(x.apply_url)||safeHttps(x.url);
    const norm=normalizedUrl(sourceUrl);
    const description=html(x.description||"");
-   if(urls.has(norm)){duplicateSkipped++;sourceUrlById.set(id,sourceUrl);continue}
-   urls.add(norm);sourceUrlById.set(id,sourceUrl);
+   if(urls.has(norm)){duplicateSkipped++;continue}
+   urls.add(norm);
    const category=safeUnicode(x.job_category||x.department||x.team||"Secteur à préciser");
    const ct=contract(safeUnicode(x.employment_type||""));
    const salary=x.salary_summary||((x.salary_min||x.salary_max)?[x.salary_min,x.salary_max].filter(Boolean).join("–")+" "+String(x.salary_currency||""):"Non communiqué");
