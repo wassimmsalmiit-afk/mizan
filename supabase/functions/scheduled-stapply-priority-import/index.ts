@@ -124,8 +124,8 @@ Deno.serve(async(req:Request)=>{
   for(let i=0;i<newRows.length;i+=200){const r=await supabase.from("jobs").upsert(newRows.slice(i,i+200),{onConflict:"source_type,source_id",ignoreDuplicates:true}).select("id");if(r.error)return json({error:"Import Stapply impossible",detail:r.error.message},500);inserted+=(r.data||[]).length}
   let approved=0,rejected=0,pendingReview:number|null=null;
   if(inserted>0){
-   for(let i=0;i<3;i++){
-    const {data:reviewResult,error:reviewError}=await supabase.rpc("review_mizan_imported_jobs_batch",{p_source_name:sourceName,p_limit:10000});
+   for(let i=0;i<4;i++){
+    const {data:reviewResult,error:reviewError}=await supabase.rpc("review_mizan_imported_jobs_batch",{p_source_name:sourceName,p_limit:500});
     if(reviewError)return json({error:"Modération en lot Stapply impossible",detail:reviewError.message},500);
     const a=Number(reviewResult?.approved||0),r=Number(reviewResult?.rejected||0);
     approved+=a;rejected+=r;
