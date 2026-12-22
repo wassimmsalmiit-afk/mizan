@@ -110,9 +110,9 @@ Deno.serve(async(req:Request)=>{
   if(authError||authorized!==true)return json({error:"Accès refusé."},401);
   const base="https://onjob.io/feeds/jobs.json";
   let current=base;const visited=new Set<string>();const rawJobs:any[]=[];let pagesRead=0;
-  while(current&&pagesRead<15&&!visited.has(current)){
+  while(current&&pagesRead<3&&!visited.has(current)){
    visited.add(current);
-   const response=await fetch(current,{headers:{Accept:"application/json","User-Agent":"MIZAN-JobBoard/1.0"},signal:AbortSignal.timeout(35000)});
+   const response=await fetch(current,{headers:{Accept:"application/json","User-Agent":"MIZAN-JobBoard/1.0"},signal:AbortSignal.timeout(60000)});
    if(!response.ok)return json({source:"OnJob.io",error:"Flux indisponible",status:response.status,pagesRead,received:rawJobs.length},502);
    const data=await response.json();
    rawJobs.push(...getJobs(data));
