@@ -69,6 +69,19 @@ async function upsertRows(rows:any[],source:string){
  }
  return {received:rows.length,inserted,approved,rejected,pendingReview};
 }
+async function touchAndCloseStale(source:string,rows:any[],ttlDays:number){
+ const now=new Date().toISOString();
+ const ids=[...new Set(rows.map((x:any)=>x.source_id).filter(Boolean))];
+ for(let i=0;i<ids.length;i+=200){
+  const {error}=await supabase.from("jobs").update({source_status_checked_at:now}).eq("source_name",source).in("source_id",ids.slice(i,i+200)).in("status",["active","pending"]);
+  if(error)throw new Error(source+" source check update: "+error.message);
+ }
+ const cutoff=new Date(Date.now()-ttlDays*86400000).toISOString();
+ const {data,error}=await supabase.from("jobs").update({status:"closed",source_status:"closed",source_status_checked_at:now,updated_at:now})
+  .eq("source_name",source).in("status",["active","pending"]).lt("source_status_checked_at",cutoff).select("id");
+ if(error)throw new Error(source+" stale close: "+error.message);
+ return (data||[]).length;
+}
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});
  if(req.method!=="POST")return json({error:"Method not allowed"},405);
@@ -88,18 +101,20 @@ Deno.serve(async(req:Request)=>{
   }
   const uniqueJobr=[...new Map(jobrRows.map((x:any)=>[x.source_id,x])).values()];
   const jobr=await upsertRows(uniqueJobr,"Jobr.pro");
-  let onjob={received:0,inserted:0,approved:0,rejected:0,pendingReview:0,pages:0};const onjobErrors:string[]=[];
+  let jobrClosed=0;if(jobrErrors.length===0)jobrClosed=await touchAndCloseStale("Jobr.pro",uniqueJobr,14);
+  let onjob={received:0,inserted:0,approved:0,rejected:0,pendingReview:0,pages:0};const onjobErrors:string[]=[];const onjobRows:any[]=[];
   let next="https://onjob.io/feeds/jobs.json";const seen=new Set<string>();
   for(let page=0;page<20&&next;page++){
    try{
     if(seen.has(next))break;seen.add(next);
     const raw=await fetchText(next);const root=JSON.parse(raw);
-    const rows=parseOnJob(root);const result=await upsertRows(rows,"OnJob.io");
+    const rows=parseOnJob(root);onjobRows.push(...rows);const result=await upsertRows(rows,"OnJob.io");
     onjob.received+=result.received;onjob.inserted+=result.inserted;onjob.approved+=result.approved;onjob.rejected+=result.rejected;onjob.pendingReview+=result.pendingReview;onjob.pages++;
     let pointer=str(root?.next??root?.pagination?.next??root?.links?.next??"");
     if(pointer){try{next=new URL(pointer,next).toString();}catch{next="";}}else next="";
    }catch(e){onjobErrors.push(e instanceof Error?e.message:String(e));next="";}
   }
-  return json({success:true,jobr:{...jobr,queries:roles.length,errors:jobrErrors.slice(0,6),attribution:"Jobs via jobr.pro"},onjob:{...onjob,errors:onjobErrors,attribution:"Jobs via OnJob.io"},message:"Les offres sont importées en attente puis examinées selon la charte MIZAN. Les annonces OnJob ne sont conservées que si leur localisation indique la France."});
+  let onjobClosed=0;if(onjobErrors.length===0&&!next)onjobClosed=await touchAndCloseStale("OnJob.io",onjobRows,2);
+  return json({success:true,jobr:{...jobr,closedStale:jobrClosed,queries:roles.length,errors:jobrErrors.slice(0,6),attribution:"Jobs via jobr.pro"},onjob:{...onjob,closedStale:onjobClosed,errors:onjobErrors,attribution:"Jobs via OnJob.io"},message:"Les offres sont importées en attente puis examinées selon la charte MIZAN. Les annonces OnJob ne sont conservées que si leur localisation indique la France."});
  }catch(e){return json({error:e instanceof Error?e.message:String(e)},500);}
 });
