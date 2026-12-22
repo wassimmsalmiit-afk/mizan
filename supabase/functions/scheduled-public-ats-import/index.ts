@@ -163,10 +163,15 @@ Deno.serve(async(req:Request)=>{
    const batch:any[]=(page.data||[]).map((row:any)=>({provider:providerNames[String(row.provider||"").toLowerCase()],slug:String(row.board_slug||""),region:"",company:txt(row.company_name)||String(row.board_slug||"")}));
    if(batch.length<20&&total>batch.length){const wrap=await supabase.from("mizan_ats_board_directory").select("provider,company_name,board_slug,source_dataset").eq("is_active",true).order("source_dataset",{ascending:false}).order("board_slug").order("provider").range(0,19-batch.length);if(wrap.error)return json({error:"Lecture du lot ATS complémentaire impossible.",detail:wrap.error.message},500);for(const row of wrap.data||[])batch.push({provider:providerNames[String(row.provider||"").toLowerCase()],slug:String(row.board_slug||""),region:"",company:txt(row.company_name)||String(row.board_slug||"")});}
    const allCount=total;
-   const {data:existing,error:existingErr}=await supabase.from("jobs").select("source_url,company_name,title,city").range(0,9999);if(existingErr)return json({error:existingErr.message},500);
-  const urls=new Set((existing||[]).map((x:any)=>normUrl(String(x.source_url||""))).filter(Boolean));
-  const keys=new Set((existing||[]).map((x:any)=>[clean(x.company_name),clean(x.title),clean(x.city)].join("|")));
-  const rows:any[]=[],errors:string[]=[];
+   const existing:any[]=[];
+   for(let start=0;start<30000;start+=1000){
+    const page=await supabase.from("jobs").select("source_url,company_name,title,city").in("status",["active","pending"]).order("id",{ascending:true}).range(start,start+999);
+    if(page.error)return json({error:page.error.message},500);
+    existing.push(...(page.data||[]));if((page.data||[]).length<1000)break;
+   }
+   const urls=new Set(existing.map((x:any)=>normUrl(String(x.source_url||""))).filter(Boolean));
+   const keys=new Set(existing.map((x:any)=>[clean(x.company_name),clean(x.title),clean(x.city)].join("|")));
+   const rows:any[]=[],errors:string[]=[];
   for(let offset=0;offset<batch.length;offset+=4){
     const chunk=batch.slice(offset,offset+4);
     const fetched=await Promise.all(chunk.map(async(b:any)=>{
