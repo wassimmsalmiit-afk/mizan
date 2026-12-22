@@ -64,9 +64,9 @@ Deno.serve(async(req:Request)=>{
     const page=await fetch(pageUrl,{headers:{Accept:"text/html","User-Agent":"MIZAN-JobRadar/1.0"},signal:AbortSignal.timeout(15000)});
     if(!page.ok)continue;
     const directoryHtml=await page.text();
-    const matches=directoryHtml.match(/https?:\/\/place-ep-recrute\.talent-soft\.com\/+handlers\/offerRss\.ashx\?LCID=1036[^"'<>\\s]*/gi)||[];
+    const matches=directoryHtml.match(/https?:\/\/place-ep-recrute\.talent-soft\.com\/+handlers\/offerRss\.ashx\?LCID=1036[^"'<> ]*/gi)||[];
     for(let value of matches){
-     value=value.replace(/&amp;/gi,"&").replace(/\/+handlers/,"/handlers");
+     value=value.trim().split("\n")[0].split("\r")[0].replace(/&amp;/gi,"&").replace(/\/+handlers/,"/handlers");
      try{const u=new URL(value);if(u.hostname==="place-ep-recrute.talent-soft.com"&&(u.searchParams.has("Rss_Entity")||u.searchParams.has("Rss_JobDepartment")))discovered.add(u.toString());}catch{}
     }
    }catch{}
