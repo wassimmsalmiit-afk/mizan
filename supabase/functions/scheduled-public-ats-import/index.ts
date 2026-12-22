@@ -1,23 +1,44 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { XMLParser } from "npm:fast-xml-parser@4.5.3";
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}});
 const clean=(v:unknown)=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const txt=(v:unknown)=>String(v??"").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/\s+/g," ").trim();
 const html=(v:unknown)=>txt(String(v??"").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<br\s*\/?>/gi,"\n").replace(/<\/(p|div|li|h[1-6])>/gi,"\n"));
 function boardFromUrl(raw:string){
- try{const u=new URL(raw),p=u.pathname.split("/").filter(Boolean);if(u.protocol!=="https:"||!p.length)return null;const slug=decodeURIComponent(p[0]);if(!slug||/\s/.test(slug))return null;const h=u.hostname.toLowerCase();
- if(h==="job-boards.greenhouse.io"||h==="boards.greenhouse.io")return {provider:"Greenhouse",slug,region:""};
- if(h==="jobs.lever.co"||h==="jobs.eu.lever.co")return {provider:"Lever",slug,region:h==="jobs.eu.lever.co"?"eu":"us"};
- if(h==="jobs.ashbyhq.com")return {provider:"Ashby",slug,region:""};
+ try{
+  const u=new URL(raw),p=u.pathname.split("/").filter(Boolean),h=u.hostname.toLowerCase();
+  if(u.protocol!=="https:")return null;
+  if(h==="job-boards.greenhouse.io"||h==="boards.greenhouse.io"){const slug=decodeURIComponent(p[0]||"");return slug?{provider:"Greenhouse",slug,region:""}:null}
+  if(h==="jobs.lever.co"||h==="jobs.eu.lever.co"){const slug=decodeURIComponent(p[0]||"");return slug?{provider:"Lever",slug,region:h==="jobs.eu.lever.co"?"eu":"us"}:null}
+  if(h==="jobs.ashbyhq.com"){const slug=decodeURIComponent(p[0]||"");return slug?{provider:"Ashby",slug,region:""}:null}
+  if(h.endsWith(".recruitee.com"))return {provider:"Recruitee",slug:h.split(".")[0],region:""};
+  if(h.endsWith(".pinpointhq.com"))return {provider:"Pinpoint",slug:h.split(".")[0],region:""};
+  if(h.endsWith(".teamtailor.com"))return {provider:"Teamtailor",slug:h.split(".")[0],region:""};
+  if(h.endsWith(".jobs.personio.de")||h.endsWith(".jobs.personio.com"))return {provider:"Personio",slug:h.split(".")[0],region:h.endsWith(".com")?"com":"de"};
+  if(h==="apply.workable.com"||h==="jobs.workable.com"){
+   const at=decodeURIComponent(u.pathname).match(/-at-([a-z0-9-]+)/i);
+   const first=p[0]||"";
+   const slug=at?.[1]||(first&&first!=="j"&&first!=="view"?first:"");
+   return slug?{provider:"Workable",slug,region:""}:null;
+  }
  }catch{}return null;
 }
 function applyUrl(raw:string,provider:string,slug:string){
- try{const u=new URL(String(raw||""));if(u.protocol!=="https:")return "";const h=u.hostname.toLowerCase();const path=decodeURIComponent(u.pathname).toLowerCase();
- const ok=provider==="Greenhouse"?(h==="job-boards.greenhouse.io"||h==="boards.greenhouse.io"):provider==="Lever"?(h==="jobs.lever.co"||h==="jobs.eu.lever.co"):h==="jobs.ashbyhq.com";
- return ok&&path.includes("/"+slug.toLowerCase()+"/")?u.href:"";
+ try{
+  const u=new URL(String(raw||""));if(u.protocol!=="https:")return "";const h=u.hostname.toLowerCase();
+  const ok=provider==="Greenhouse"?(h==="job-boards.greenhouse.io"||h==="boards.greenhouse.io")
+   :provider==="Lever"?(h==="jobs.lever.co"||h==="jobs.eu.lever.co")
+   :provider==="Ashby"?h==="jobs.ashbyhq.com"
+   :provider==="Workable"?(h==="apply.workable.com"||h==="jobs.workable.com"||h==="www.workable.com")
+   :provider==="Recruitee"?h===slug.toLowerCase()+".recruitee.com"
+   :provider==="Teamtailor"?h===slug.toLowerCase()+".teamtailor.com"
+   :provider==="Personio"?(h===slug.toLowerCase()+".jobs.personio.de"||h===slug.toLowerCase()+".jobs.personio.com")
+   :provider==="Pinpoint"?h===slug.toLowerCase()+".pinpointhq.com":false;
+  return ok?u.href:"";
  }catch{return ""}
 }
-function frLocation(s:string,remote:boolean){const v=clean(s);return /\b(france|fr|ile de france|paris|lyon|marseille|bordeaux|lille|toulouse|nantes|nice|strasbourg|montpellier|rennes|grenoble|rouen|dijon|tours|reims|angers|metz|nancy|caen|amiens|clermont|limoges|perpignan|orleans|aix en provence|saint denis|bobigny|creteil|nanterre|cergy|evry|versailles|antibes|cannes|pau|bayonne|annecy|chambery|besancon|poitiers|la rochelle|valence|avignon|le havre|saint etienne|mulhouse|colmar|brest|vannes|quimper|lorient|niort|arras|calais|dunkerque)\b/.test(v)||(remote&&/\b(remote|teletravail)\b/.test(v)&&/\b(france|fr)\b/.test(v))}
+function frLocation(s:string,remote:boolean){const v=clean(s);return /\b(france|fr|ile de france|paris|lyon|marseille|bordeaux|lille|toulouse|nantes|nice|strasbourg|montpellier|rennes|grenoble|rouen|dijon|tours|reims|angers|metz|nancy|caen|amiens|clermont|limoges|perpignan|orleans|aix en provence|saint denis|bobigny|creteil|nanterre|cergy|evry|versailles|antibes|cannes|pau|bayonne|annecy|chambery|besancon|poitiers|la rochelle|valence|avignon|le havre|saint etienne|mulhouse|colmar|brest|vannes|quimper|lorient|niort|arras|calais|dunkerque)\b/.test(v)||(remote&&/\b(remote|teletravail|work from home)\b/.test(v)&&/\b(france|fr|europe|worldwide|global|emea|european union|anywhere)\b/.test(v))}
 function dateIso(v:any){if(!v)return null;const n=Number(v);const d=typeof v==="number"||/^\d{10,13}$/.test(String(v))?new Date(n<1e12?n*1000:n):new Date(String(v));return Number.isNaN(d.getTime())?null:d.toISOString()}
 function contract(v:string){const x=clean(v);if(/apprent|altern/.test(x))return ["Alternance",v];if(/intern|stage/.test(x))return ["Stage",v];if(/permanent|full time|fulltime|indefinite|cdi/.test(x))return ["CDI",v||"CDI"];if(/fixed term|temporary|contract|cdd/.test(x))return ["CDD",v];if(/part time/.test(x))return ["Temps partiel",v];if(/freelance/.test(x))return ["Freelance",v];return ["Autre",v||"Contrat à préciser"]}
 function flags(j:any){
@@ -31,18 +52,61 @@ function flags(j:any){
  for(const [name,re] of review)if(re.test(all)&&!out.includes(name))out.push(name);
  return [...new Set(out)];
 }
+const xmlParser=new XMLParser({ignoreAttributes:false,removeNSPrefix:true,cdataPropName:"__cdata",textNodeName:"#text",parseTagValue:false,trimValues:true});
+const xmlValue=(v:any):string=>{if(v==null)return "";if(typeof v==="string"||typeof v==="number")return String(v).trim();if(typeof v==="object")return String(v.__cdata??v["#text"]??"").trim();return ""};
+const asArray=(v:any):any[]=>v==null?[]:Array.isArray(v)?v:[v];
+function parseCsv(input:string){
+ const rows:string[][]=[];let row:string[]=[],field="",quoted=false;
+ for(let i=0;i<input.length;i++){const ch=input[i];
+  if(quoted){if(ch==='"'&&input[i+1]==='"'){field+='"';i++;}else if(ch==='"')quoted=false;else field+=ch;}
+  else if(ch==='"')quoted=true;
+  else if(ch===','){row.push(field);field="";}
+  else if(ch==='\\n'){row.push(field);rows.push(row);row=[];field="";}
+  else if(ch!=='\\r')field+=ch;
+ }
+ if(field.length||row.length){row.push(field);rows.push(row);}
+ return rows;
+}
 async function getBoard(b:any){
  const s=encodeURIComponent(b.slug);let url="";
  if(b.provider==="Greenhouse")url="https://boards-api.greenhouse.io/v1/boards/"+s+"/jobs?content=true";
  else if(b.provider==="Lever")url="https://api"+(b.region==="eu"?".eu":"")+".lever.co/v0/postings/"+s+"?mode=json";
- else url="https://api.ashbyhq.com/posting-api/job-board/"+s+"?includeCompensation=true";
- const r=await fetch(url,{headers:{Accept:"application/json","User-Agent":"MIZAN-JobBoard/1.0"}});if(!r.ok)throw new Error("HTTP "+r.status);const data=await r.json();
- const list=b.provider==="Greenhouse"?(data.jobs||[]):b.provider==="Lever"?(Array.isArray(data)?data:[]):(data.jobs||[]);
- return list.filter((x:any)=>b.provider!=="Ashby"||x.isListed!==false).map((x:any)=>{
-  if(b.provider==="Greenhouse"){const loc=txt(x.location?.name||"");return {id:String(x.id||""),title:txt(x.title),city:loc,description:html(x.content),type:txt(x.metadata?.find?.((m:any)=>/employment/i.test(m.name||""))?.value||""),salary:txt(x.pay_range||""),remote:/remote|teletravail/i.test(loc),date:dateIso(x.first_published||x.updated_at),url:applyUrl(x.absolute_url,b.provider,b.slug),sector:txt((x.departments||[]).map((v:any)=>v.name).join(" · ")),department:txt((x.offices||[]).map((v:any)=>v.name).join(" · "))}}
-  if(b.provider==="Lever"){const loc=txt(x.categories?.location||x.categories?.allLocations||"");return {id:String(x.id||""),title:txt(x.text),city:loc,description:txt(x.descriptionPlain)||html(x.description),type:txt(x.categories?.commitment||""),salary:txt(x.salaryDescription||""),remote:/remote|teletravail/i.test(String(x.workplaceType||"")+" "+loc),date:dateIso(x.createdAt),url:applyUrl(x.applyUrl||x.hostedUrl,b.provider,b.slug)||applyUrl(x.hostedUrl,b.provider,b.slug),sector:txt(x.categories?.team||x.categories?.department||""),department:txt(x.categories?.department||"")}}
-  const loc=txt(x.location||x.locationName||"");return {id:String(x.id||x.jobId||""),title:txt(x.title),city:loc,description:txt(x.descriptionPlain)||html(x.descriptionHtml||x.description),type:txt(x.employmentType||""),salary:txt(x.compensation?.compensationTierSummary||x.compensation?.scrapeableCompensationSalarySummary||""),remote:Boolean(x.isRemote)||/remote|teletravail/i.test(String(x.workplaceType||"")+" "+loc),date:dateIso(x.publishedAt),url:applyUrl(x.applyUrl||x.jobUrl,b.provider,b.slug)||applyUrl(x.jobUrl,b.provider,b.slug),sector:txt(x.department||x.team||""),department:txt(x.team||"")}
- }).filter((x:any)=>x.id&&x.title&&x.url);
+ else if(b.provider==="Ashby")url="https://api.ashbyhq.com/posting-api/job-board/"+s+"?includeCompensation=true";
+ else if(b.provider==="Workable")url="https://www.workable.com/api/accounts/"+s+"?details=true";
+ else if(b.provider==="Recruitee")url="https://"+s+".recruitee.com/api/offers";
+ else if(b.provider==="Pinpoint")url="https://"+s+".pinpointhq.com/postings.json?utm_medium=job_board&utm_source=MIZAN";
+ else if(b.provider==="Teamtailor")url="https://"+s+".teamtailor.com/jobs.rss?per_page=100&offset=0";
+ else if(b.provider==="Personio")url="https://"+s+".jobs.personio.de/xml?language=en";
+ let r=await fetch(url,{headers:{Accept:b.provider==="Teamtailor"||b.provider==="Personio"?"application/xml":"application/json","User-Agent":"MIZAN-JobBoard/1.0"},signal:AbortSignal.timeout(8000)});
+ if(!r.ok&&b.provider==="Lever"&&b.region!=="eu"){const eu=await fetch("https://api.eu.lever.co/v0/postings/"+s+"?mode=json",{headers:{Accept:"application/json","User-Agent":"MIZAN-JobBoard/1.0"},signal:AbortSignal.timeout(8000)});if(eu.ok)r=eu;}
+ if(!r.ok&&b.provider==="Personio"){const alt=await fetch("https://"+s+".jobs.personio.com/xml?language=en",{headers:{Accept:"application/xml","User-Agent":"MIZAN-JobBoard/1.0"},signal:AbortSignal.timeout(8000)});if(alt.ok)r=alt;}
+ if(!r.ok)throw new Error("HTTP "+r.status);
+ let list:any[]=[];
+ if(b.provider==="Teamtailor"){
+  const parsed=xmlParser.parse(await r.text()),items=asArray(parsed?.rss?.channel?.item);
+  list=items.map((x:any)=>{const locations=asArray(x.locations?.location||x.location);const loc=locations.map((v:any)=>[xmlValue(v.name),xmlValue(v.city),xmlValue(v.country)].filter(Boolean).join(", ")).filter(Boolean).join(" · ");const link=xmlValue(x.link);return {id:xmlValue(x.guid)||link,title:xmlValue(x.title),city:loc||xmlValue(x.location),description:html(xmlValue(x.description)),type:xmlValue(x.employmentType||x.employment_type),salary:"",remote:/fully|hybrid|remote/i.test(xmlValue(x.remoteStatus||x.remote_status)+" "+loc),date:dateIso(xmlValue(x.pubDate)),url:link,sector:xmlValue(x.department),department:xmlValue(x.role)};});
+ }else if(b.provider==="Personio"){
+  const parsed=xmlParser.parse(await r.text()),positions=asArray(parsed?.["workzag-jobs"]?.position);
+  list=positions.map((x:any)=>{const extra=asArray(x.additionalOffices?.office).map(xmlValue);const loc=[xmlValue(x.office),...extra].filter(Boolean).join(" · ");const sections=asArray(x.jobDescriptions?.jobDescription).map((d:any)=>[xmlValue(d.name),xmlValue(d.value)].filter(Boolean).join("\n"));const id=xmlValue(x.id);const salary=x.salaryInformation?JSON.stringify(x.salaryInformation):"";return {id,title:xmlValue(x.name),city:loc,description:html(sections.join("\n\n")),type:xmlValue(x.employmentType)+" "+xmlValue(x.schedule),salary,remote:/remote|home office|mobile|mobil|telework|teletravail/i.test(loc),date:dateIso(xmlValue(x.createdAt)),url:"https://"+s+".jobs.personio.de/job/"+id,sector:xmlValue(x.recruitingCategory),department:xmlValue(x.department)};});
+ }else{
+  const data=await r.json();
+  if(b.provider==="Greenhouse")list=data.jobs||[];
+  else if(b.provider==="Lever")list=Array.isArray(data)?data:[];
+  else if(b.provider==="Ashby")list=data.jobs||[];
+  else if(b.provider==="Workable")list=data.jobs||data.positions||[];
+  else if(b.provider==="Recruitee")list=Array.isArray(data)?data:data.offers||data.jobs||data.data||[];
+  else if(b.provider==="Pinpoint")list=data.data||data.jobs||data.postings||[];
+  list=list.map((x:any)=>{
+   if(b.provider==="Pinpoint"){const loc=txt(x.location?.name||x.location_name||"");const dep=txt(x.department?.name||x.department||"");const description=[x.description,x.key_responsibilities,x.skills_knowledge_expertise,x.benefits].filter(Boolean).join("\n\n");return {id:String(x.id||""),title:txt(x.title),city:loc,description:html(description),type:txt(x.employment_type_text||x.employment_type||""),salary:txt(x.compensation||""),remote:/remote|teletravail/i.test(String(x.workplace_type||x.workplace_type_text||"")),date:dateIso(x.published_at||x.created_at),url:applyUrl(x.url,b.provider,b.slug),sector:dep,department:txt(x.division?.name||"")};}
+   if(b.provider==="Greenhouse"){const loc=txt(x.location?.name||"");return {id:String(x.id||""),title:txt(x.title),city:loc,description:html(x.content),type:txt(x.metadata?.find?.((m:any)=>/employment/i.test(m.name||""))?.value||""),salary:txt(x.pay_range||""),remote:/remote|teletravail/i.test(loc),date:dateIso(x.first_published||x.updated_at),url:applyUrl(x.absolute_url,b.provider,b.slug),sector:txt((x.departments||[]).map((v:any)=>v.name).join(" · ")),department:txt((x.offices||[]).map((v:any)=>v.name).join(" · "))};}
+   if(b.provider==="Lever"){const loc=txt(x.categories?.location||x.categories?.allLocations||"");return {id:String(x.id||""),title:txt(x.text),city:loc,description:txt(x.descriptionPlain)||html(x.description),type:txt(x.categories?.commitment||""),salary:txt(x.salaryDescription||""),remote:/remote|teletravail/i.test(String(x.workplaceType||"")+" "+loc),date:dateIso(x.createdAt),url:applyUrl(x.applyUrl||x.hostedUrl,b.provider,b.slug)||applyUrl(x.hostedUrl,b.provider,b.slug),sector:txt(x.categories?.team||x.categories?.department||""),department:txt(x.categories?.department||"")};}
+   if(b.provider==="Ashby"){const loc=txt(x.location||x.locationName||"");return {id:String(x.id||x.jobId||""),title:txt(x.title),city:loc,description:txt(x.descriptionPlain)||html(x.descriptionHtml||x.description),type:txt(x.employmentType||""),salary:txt(x.compensation?.compensationTierSummary||x.compensation?.scrapeableCompensationSalarySummary||""),remote:Boolean(x.isRemote)||/remote|teletravail/i.test(String(x.workplaceType||"")+" "+loc),date:dateIso(x.publishedAt),url:applyUrl(x.applyUrl||x.jobUrl,b.provider,b.slug)||applyUrl(x.jobUrl,b.provider,b.slug),sector:txt(x.department||x.team||""),department:txt(x.team||"")};}
+   if(b.provider==="Workable"){const location=x.location||{};const loc=txt(location.location_str||[location.city,location.region,location.country].filter(Boolean).join(", ")||x.location_str||"");const url=applyUrl(x.application_url||x.shortlink||x.url,b.provider,b.slug)||applyUrl(x.shortlink||x.url,b.provider,b.slug);const salary=x.salary? [x.salary.salary_from,x.salary.salary_to,x.salary.salary_currency].filter(Boolean).join("– "):"";return {id:String(x.id||x.shortcode||""),title:txt(x.title||x.full_title),city:loc,description:html(x.description||x.description_html||""),type:txt(x.employment_type||x.type||""),salary,remote:Boolean(location.telecommuting)||/remote|hybrid/i.test(String(location.workplace_type||"")),date:dateIso(x.created_at),url,sector:txt(x.department||""),department:txt(x.department||"")};}
+   if(b.provider==="Recruitee"){const loc=txt(x.city||x.location||x.location_name||"");const url=applyUrl(x.careers_apply_url||x.careers_url||x.url,b.provider,b.slug)||"https://"+b.slug+".recruitee.com/o/"+String(x.slug||x.id||"");return {id:String(x.id||x.reference||""),title:txt(x.title),city:loc,description:html(x.description||x.description_requirements||""),type:txt(x.employment_type||x.employmentType||""),salary:txt(x.salary||""),remote:/remote|hybrid|teletravail/i.test(loc+" "+String(x.remote||"")),date:dateIso(x.created_at||x.published_at),url,sector:txt(x.department||x.category||""),department:txt(x.department||"")};}
+   return x;
+  });
+ }
+ return list.filter((x:any)=>x.id&&x.title&&x.url);
 }
 function normUrl(raw:string){try{const u=new URL(raw);u.search="";u.hash="";return (u.origin+u.pathname).replace(/\/$/,"").toLowerCase()}catch{return ""}}
 Deno.serve(async(req:Request)=>{
@@ -51,21 +115,80 @@ Deno.serve(async(req:Request)=>{
   const supabase=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
   const body=await req.json().catch(()=>({}));const {data:authorized,error:authError}=await supabase.rpc("validate_mizan_import_token",{p_token:String(body.token||"")});
   if(authError||authorized!==true)return json({error:"Accès refusé."},401);
-  const {data:seeds,error:seedError}=await supabase.from("jobs").select("company_name,source_url").in("source_name",["Jobo","YubHub","SmartRecruiters","Greenhouse","Lever","Ashby"]).not("source_url","is",null).range(0,9999);
-  if(seedError)return json({error:"Lecture des pages carrières impossible.",detail:seedError.message},500);
-  const boards=new Map<string,any>();for(const row of seeds||[]){const b=boardFromUrl(String(row.source_url||""));if(!b)continue;const key=b.provider+":"+b.slug.toLowerCase();if(!boards.has(key))boards.set(key,{...b,company:txt(row.company_name)||b.slug})}
-  const all=[...boards.values()].sort((a,b)=>(a.provider+":"+a.slug).localeCompare(b.provider+":"+b.slug));if(!all.length)return json({source:"PublicATS",boards:0,inserted:0});
-  let {data:state,error:stateErr}=await supabase.from("mizan_source_sync_state").select("*").eq("source_name","PublicATS").maybeSingle();if(stateErr)return json({error:stateErr.message},500);
-  if(!state){const r=await supabase.from("mizan_source_sync_state").insert({source_name:"PublicATS",cursor:"0",backfill_complete:false,updated_at:new Date().toISOString()}).select("*").single();if(r.error)return json({error:r.error.message},500);state=r.data}
-  const index=(Number.parseInt(String(state.cursor||"0"),10)||0)%all.length,batch=Array.from({length:5},(_,i)=>all[(index+i)%all.length]);
-  const {data:existing,error:existingErr}=await supabase.from("jobs").select("source_url,company_name,title,city").range(0,9999);if(existingErr)return json({error:existingErr.message},500);
+  let {data:pinpointState,error:pinpointStateError}=await supabase.from("mizan_source_sync_state").select("source_name,last_run_started_at").eq("source_name","PinpointDirectory").maybeSingle();
+  if(pinpointStateError)return json({error:"Lecture du curseur Pinpoint impossible.",detail:pinpointStateError.message},500);
+  const pinpointSeedDue=!pinpointState?.last_run_started_at||Date.now()-new Date(pinpointState.last_run_started_at).getTime()>86400000;
+  let pinpointBoardsAdded=0;
+  if(pinpointSeedDue){
+   const feed=await fetch("https://storage.stapply.ai/jobs/v1/pinpoint/companies.csv",{headers:{Accept:"text/csv","User-Agent":"MIZAN-JobBoard/1.0"},signal:AbortSignal.timeout(12000)});
+   if(!feed.ok)return json({error:"Répertoire public Pinpoint indisponible.",status:feed.status},502);
+   const csvRows=parseCsv(await feed.text());
+   const pinRows=csvRows.slice(1).map((cols:any[])=>({company_name:txt(cols[0]),board_slug:String(cols[1]||"").trim().toLowerCase(),provider:"pinpoint",source_dataset:"Stapply public company directory",source_license:"CC0 1.0",source_attribution_url:"https://data.stapply.ai/sources/pinpoint",is_active:true})).filter((x:any)=>x.company_name&&/^[a-z0-9-]{1,100}$/.test(x.board_slug));
+   if(pinRows.length){
+    const saved=await supabase.from("mizan_ats_board_directory").upsert(pinRows,{onConflict:"provider,board_slug",ignoreDuplicates:true});
+    if(saved.error)return json({error:"Import du répertoire Pinpoint impossible.",detail:saved.error.message},500);
+    pinpointBoardsAdded=pinRows.length;
+   }
+   const seedState=await supabase.from("mizan_source_sync_state").upsert({source_name:"PinpointDirectory",cursor:String(pinpointBoardsAdded),last_run_started_at:new Date().toISOString(),updated_at:new Date().toISOString(),backfill_complete:true},{onConflict:"source_name"});
+   if(seedState.error)return json({error:"Enregistrement du curseur Pinpoint impossible.",detail:seedState.error.message},500);
+  }
+  let {data:discoveryState}=await supabase.from("mizan_source_sync_state").select("*").eq("source_name","ATSDiscovery").maybeSingle();
+  if(!discoveryState){const created=await supabase.from("mizan_source_sync_state").insert({source_name:"ATSDiscovery",cursor:"",backfill_complete:false,updated_at:new Date().toISOString()}).select("*").single();if(created.error)return json({error:"Création du curseur de découverte impossible.",detail:created.error.message},500);discoveryState=created.data;}
+  const since=discoveryState?.last_run_started_at?new Date(new Date(discoveryState.last_run_started_at).getTime()-120000).toISOString():"2020-01-01T00:00:00.000Z";
+  const {data:recent,error:recentError}=await supabase.from("jobs").select("company_name,source_url").eq("source_name","YubHub").not("source_url","is",null).gt("created_at",since).order("created_at",{ascending:true}).limit(1000);
+  if(recentError)return json({error:"Découverte des nouvelles pages carrières impossible.",detail:recentError.message},500);
+  const discovered:any[]=[];
+  for(const row of recent||[]){
+   let b=boardFromUrl(String(row.source_url||""));
+   if(!b){try{const u=new URL(String(row.source_url||""));if(u.hostname==="apply.workable.com"&&u.pathname.startsWith("/j/")){const slug=clean(row.company_name).replace(/\\s+/g,"-");if(slug)b={provider:"Workable",slug,region:""};}}catch{}}
+   if(!b)continue;
+   const providerKey=String(b.provider).toLowerCase();
+   if(!["greenhouse","lever","ashby","workable","recruitee","teamtailor","personio","pinpoint"].includes(providerKey))continue;
+   const attribution:any={workable:"https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page",recruitee:"https://support.recruitee.com/en/articles/1066282-api-documentation",teamtailor:"https://support.teamtailor.com/en/articles/11171756-rss-feed-how-to-guide",personio:"https://developer.personio.de/v1.0/reference/get_xml",pinpoint:"https://developers.pinpointhq.com/docs/jobs-json-endpoint"};
+   discovered.push({provider:providerKey,company_name:txt(row.company_name)||b.slug,board_slug:b.slug,source_dataset:"MIZAN discovered public ATS links",source_license:"Public employer career feed; vendor documentation",source_attribution_url:attribution[providerKey]||"https://github.com/wassimmsalmiit-afk/mizan",is_active:true});
+  }
+  if(discovered.length){const saved=await supabase.from("mizan_ats_board_directory").upsert(discovered,{onConflict:"provider,board_slug",ignoreDuplicates:true});if(saved.error)return json({error:"Enregistrement des nouveaux ATS impossible.",detail:saved.error.message},500);}
+  const discoverySaved=await supabase.from("mizan_source_sync_state").update({last_run_started_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("source_name","ATSDiscovery");
+  if(discoverySaved.error)return json({error:"Mise à jour du curseur de découverte impossible.",detail:discoverySaved.error.message},500);
+  let {data:state,error:stateErr}=await supabase.from("mizan_source_sync_state").select("*").eq("source_name","PublicATS").maybeSingle();
+   if(stateErr)return json({error:stateErr.message},500);
+   if(!state){const r=await supabase.from("mizan_source_sync_state").insert({source_name:"PublicATS",cursor:"0",backfill_complete:false,updated_at:new Date().toISOString()}).select("*").single();if(r.error)return json({error:r.error.message},500);state=r.data}
+   const countResult=await supabase.from("mizan_ats_board_directory").select("provider",{count:"exact",head:true}).eq("is_active",true);
+   if(countResult.error)return json({error:"Comptage du répertoire ATS impossible.",detail:countResult.error.message},500);
+   const total=countResult.count||0;if(!total)return json({source:"PublicATS",boards:0,inserted:0});
+   let index=Number.parseInt(String(state.cursor||"0"),10)||0;if(index>=total)index=0;
+   const providerNames:any={greenhouse:"Greenhouse",lever:"Lever",ashby:"Ashby",workable:"Workable",recruitee:"Recruitee",teamtailor:"Teamtailor",personio:"Personio",pinpoint:"Pinpoint"};
+   const page=await supabase.from("mizan_ats_board_directory").select("provider,company_name,board_slug,source_dataset").eq("is_active",true).order("source_dataset",{ascending:false}).order("board_slug").order("provider").range(index,Math.min(index+19,total-1));
+   if(page.error)return json({error:"Lecture du lot ATS impossible.",detail:page.error.message},500);
+   const batch:any[]=(page.data||[]).map((row:any)=>({provider:providerNames[String(row.provider||"").toLowerCase()],slug:String(row.board_slug||""),region:"",company:txt(row.company_name)||String(row.board_slug||"")}));
+   if(batch.length<20&&total>batch.length){const wrap=await supabase.from("mizan_ats_board_directory").select("provider,company_name,board_slug,source_dataset").eq("is_active",true).order("source_dataset",{ascending:false}).order("board_slug").order("provider").range(0,19-batch.length);if(wrap.error)return json({error:"Lecture du lot ATS complémentaire impossible.",detail:wrap.error.message},500);for(const row of wrap.data||[])batch.push({provider:providerNames[String(row.provider||"").toLowerCase()],slug:String(row.board_slug||""),region:"",company:txt(row.company_name)||String(row.board_slug||"")});}
+   const allCount=total;
+   const {data:existing,error:existingErr}=await supabase.from("jobs").select("source_url,company_name,title,city").range(0,9999);if(existingErr)return json({error:existingErr.message},500);
   const urls=new Set((existing||[]).map((x:any)=>normUrl(String(x.source_url||""))).filter(Boolean));
   const keys=new Set((existing||[]).map((x:any)=>[clean(x.company_name),clean(x.title),clean(x.city)].join("|")));
   const rows:any[]=[],errors:string[]=[];
-  for(const b of batch){try{const offers=await getBoard(b);for(const j of offers){if(!frLocation(j.city,j.remote))continue;const u=normUrl(j.url),k=[clean(b.company),clean(j.title),clean(j.city)].join("|");if(!u||urls.has(u)||keys.has(k))continue;const f=flags({...j,company:b.company});const ct=contract(j.type);rows.push({employer_id:null,company_name:b.company.slice(0,240),title:j.title.slice(0,240),description:j.description.slice(0,30000),city:(j.city||"France · localisation à confirmer").slice(0,180),contract_type:ct[0],contract_label:ct[1],salary_text:(j.salary||"Non communiqué").slice(0,140),activity_sector:(j.sector||j.department||"Secteur à préciser").slice(0,160),remote_possible:Boolean(j.remote),entry_level:/entry|junior|intern|graduate|debutant/i.test(clean(j.title+" "+j.description.slice(0,1200))),dress_code_policy:"",dress_code_status:"not_provided",status:"pending",source_type:"partner",source_name:b.provider,source_id:"publicats:"+b.provider.toLowerCase()+":"+b.slug+":"+j.id,source_url:j.url,source_updated_at:j.date,company_activity:[j.sector,j.department].filter(Boolean).join(" · ").slice(0,1000),products_services:"",mission_details:j.description.slice(0,3000),moderation_flags:f,charter_status:"pending_review"});urls.add(u);keys.add(k)}}catch(e){errors.push(b.provider+":"+b.slug+" "+(e instanceof Error?e.message:"erreur réseau"))}}
+  for(let offset=0;offset<batch.length;offset+=4){
+    const chunk=batch.slice(offset,offset+4);
+    const fetched=await Promise.all(chunk.map(async(b:any)=>{
+     try{return {b,offers:await getBoard(b),error:""}}
+     catch(e){return {b,offers:[],error:e instanceof Error?e.message:"erreur réseau"}}
+    }));
+    for(const result of fetched){
+     const b=result.b;
+     if(result.error){errors.push(b.provider+":"+b.slug+" "+result.error);continue}
+     for(const j of result.offers){
+      if(!frLocation(j.city,j.remote))continue;
+      const u=normUrl(j.url),k=[clean(b.company),clean(j.title),clean(j.city)].join("|");
+      if(!u||urls.has(u)||keys.has(k))continue;
+      const f=flags({...j,company:b.company}),ct=contract(j.type);
+      rows.push({employer_id:null,company_name:b.company.slice(0,240),title:j.title.slice(0,240),description:j.description.slice(0,30000),city:(j.city||"France · localisation à confirmer").slice(0,180),contract_type:ct[0],contract_label:ct[1],salary_text:(j.salary||"Non communiqué").slice(0,140),activity_sector:(j.sector||j.department||"Secteur à préciser").slice(0,160),remote_possible:Boolean(j.remote),entry_level:/entry|junior|intern|graduate|debutant/i.test(clean(j.title+" "+j.description.slice(0,1200))),dress_code_policy:"",dress_code_status:"not_provided",status:"pending",source_type:"partner",source_name:b.provider,source_id:"publicats:"+b.provider.toLowerCase()+":"+b.slug+":"+j.id,source_url:j.url,source_updated_at:j.date,company_activity:[j.sector,j.department].filter(Boolean).join(" · ").slice(0,1000),products_services:"",mission_details:j.description.slice(0,3000),moderation_flags:f,charter_status:"pending_review"});
+      urls.add(u);keys.add(k);
+     }
+    }
+   }
   let inserted:any[]=[];if(rows.length){const r=await supabase.from("jobs").upsert(rows,{onConflict:"source_type,source_id",ignoreDuplicates:true}).select("id,moderation_flags");if(r.error)return json({error:r.error.message},500);inserted=r.data||[]}
   let approved=0,rejected=0,pendingReview=0;for(const row of inserted){const f=Array.isArray(row.moderation_flags)?row.moderation_flags:[];const blocked=f.some((x:string)=>x.startsWith("BLOCAGE CHARTE"));const decision=blocked?"rejected":f.length===0?"approved":"pending_review";if(decision==="pending_review"){pendingReview++;continue}const r=await supabase.rpc("review_mizan_imported_job",{p_job_id:row.id,p_decision:decision,p_note:blocked?"Refus automatique MIZAN : activité explicitement exclue détectée dans les données publiques de l'employeur.":"Prévalidation automatique MIZAN à partir des informations publiques du site employeur. Ce contrôle n'est pas une certification religieuse ; vérifiez les missions et conditions auprès de l'employeur."});if(r.error)return json({error:r.error.message},500);if(blocked)rejected++;else approved++}
-  const next=(index+batch.length)%all.length,now=new Date().toISOString();const saved=await supabase.from("mizan_source_sync_state").update({cursor:String(next),backfill_complete:next===0,updated_at:now,last_run_started_at:now}).eq("source_name","PublicATS");if(saved.error)return json({error:saved.error.message},500);
-  return json({source:"PublicATS",boards:all.length,processed:batch.map((b:any)=>b.provider+":"+b.slug),inserted:inserted.length,approved,rejected,pendingReview,errors,message:"Offres publiques Greenhouse, Lever et Ashby importées depuis les pages carrières employeurs."});
+  const next=(index+batch.length)%allCount,now=new Date().toISOString();const saved=await supabase.from("mizan_source_sync_state").update({cursor:String(next),backfill_complete:next===0,updated_at:now,last_run_started_at:now}).eq("source_name","PublicATS");if(saved.error)return json({error:saved.error.message},500);
+  return json({source:"PublicATS",boards:allCount,pinpointBoardsAdded,processed:batch.map((b:any)=>b.provider+":"+b.slug),inserted:inserted.length,approved,rejected,pendingReview,errors,message:"Offres publiques Greenhouse, Lever, Ashby, Workable, Recruitee, Teamtailor, Personio et Pinpoint importées depuis les pages carrières employeurs."});
  }catch(e){return json({error:e instanceof Error?e.message:"Erreur inattendue."},500)}
 });
