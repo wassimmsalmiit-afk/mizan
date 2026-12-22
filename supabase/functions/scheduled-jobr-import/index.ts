@@ -69,7 +69,7 @@ function mapJob(raw:any){
  return {
   employer_id:null,company_name:company.slice(0,240),title:title.slice(0,240),
   description:description.slice(0,30000),city:location.slice(0,180),
-  contract_type,contract_label:contractLabel.slice(0,120),salary_text:salary.slice(0,140),
+  contract_type:contractType,contract_label:contractLabel.slice(0,120),salary_text:salary.slice(0,140),
   activity_sector:category.slice(0,160),remote_possible:remote,
   entry_level:/\b(entry level|junior|no experience|debutant|alternance|apprentice)\b/i.test(clean(title+" "+description)),
   dress_code_policy:"",dress_code_status:"not_provided",
