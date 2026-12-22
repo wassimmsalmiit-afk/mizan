@@ -41,7 +41,7 @@ Deno.serve(async(req:Request)=>{
   if(lockAcquired!==true)return json({skipped:true,message:"Un autre import Stapply est déjà en cours."});
   const now=new Date(),nowIso=now.toISOString();
   let selected:any=null,selectedState:any=null,scanStartedAt=nowIso,offset=0;
-  for(const src of SOURCES.filter(src=>PRIORITY_IDS.includes(src.id))){
+  for(const src of SOURCES.filter(src=>PRIORITY_IDS.includes(src.id)).sort((a,b)=>PRIORITY_IDS.indexOf(a.id)-PRIORITY_IDS.indexOf(b.id))){
    const sourceName="Stapply · "+src.label;
    let {data:st,error:stErr}=await supabase.from("mizan_source_sync_state").select("*").eq("source_name","StapplyPriority:"+src.id).maybeSingle();
    if(stErr)return json({error:"Lecture du curseur Stapply impossible",detail:stErr.message},500);
