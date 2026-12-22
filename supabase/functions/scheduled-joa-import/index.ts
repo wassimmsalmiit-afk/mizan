@@ -44,7 +44,7 @@ Deno.serve(async(req:Request)=>{
   const plan=String(me.plan||"").toLowerCase();
   if(!plan.includes("explore")&&plan!=="free")return json({skipped:true,reason:"Only the no-card Explore/free key is allowed; no paid plan will be used.",plan});
   if(me.status!=="active")return json({skipped:true,reason:"JOA key is not active."});
-  const now=new Date(),nowIso=now.toISOString(),stateName="JOA:FR:public_agency";
+  const now=new Date(),nowIso=now.toISOString(),stateName="JOA:FR:employer_direct";
   let {data:state,error:stateError}=await supabase.from("mizan_source_sync_state").select("*").eq("source_name",stateName).maybeSingle();
   if(stateError)return json({error:"Lecture du curseur JOA impossible",detail:stateError.message},500);
   let stateCursor:any={mode:"seed",cursor:null,last_sync_at:nowIso};
@@ -53,7 +53,7 @@ Deno.serve(async(req:Request)=>{
   const pageSize=20;
   const filterParams=new URLSearchParams({
    country:"FR",
-   source_type:"public_agency",
+   source_type:"ats,career_site",
    language:"fr",
    has_description:"true",
    include_description:"true",
@@ -81,11 +81,11 @@ Deno.serve(async(req:Request)=>{
   const nextCursor=payload.next_cursor||null,hasMore=Boolean(payload.has_more);
   const rows:any[]=[];
   for(const j of jobs){
-   if(String(j.country||"").toUpperCase()!=="FR"||String(j.source_type||"")!=="public_agency"||!j.has_description||(j.country_confidence&&j.country_confidence!=="high"))continue;
+   if(String(j.country||"").toUpperCase()!=="FR"||!["ats","career_site"].includes(String(j.source_type||""))||!j.has_description||(j.country_confidence&&j.country_confidence!=="high"))continue;
    const sourceUrl=safeHttps(j.apply_url||j.canonical_url);
    const description=html(j.description||"");
    if(!sourceUrl||description.length<80)continue;
-   const sourceLabel=String(j.attribution||j.source||"Public agency");
+   const sourceLabel=String(j.provider||j.attribution||j.source||j.source_type||"Employer direct");
    const sourceName=["Emploi-Territorial","Choisir le service public"].includes(sourceLabel)?sourceLabel:"JOA · "+sourceLabel;
    const company=String(j.company||"Employeur public").slice(0,240);
    const sector=String(j.category||j.esco_occupation_label||"Secteur à préciser").slice(0,160);
@@ -122,7 +122,7 @@ Deno.serve(async(req:Request)=>{
     application_deadline:iso(j.application_deadline||j.valid_through),
     source_status:"active",
     source_status_checked_at:nowIso,
-    company_activity:"Administration publique",
+    company_activity:String(j.industry||j.category||"Activité à vérifier"),
     products_services:"",
     mission_details:description.slice(0,3000),
     moderation_flags:flagsFound,
@@ -161,6 +161,6 @@ Deno.serve(async(req:Request)=>{
    : {mode:"incremental",cursor:hasMore&&nextCursor?nextCursor:null,last_sync_at:hasMore&&nextCursor?String(stateCursor.last_sync_at||nowIso):nowIso};
   const save=await supabase.from("mizan_source_sync_state").upsert({source_name:stateName,cursor:JSON.stringify(nextState),backfill_complete:nextState.mode==="incremental",last_run_started_at:nowIso,updated_at:nowIso},{onConflict:"source_name"});
   if(save.error)return json({error:"Enregistrement du curseur JOA impossible",detail:save.error.message},500);
-  return json({source:"Job Opportunities API · France public agencies",plan,remainingBefore:remaining,seedMode,received:jobs.length,eligible:rows.length,duplicates:rows.length-filtered.length,inserted,approved,rejected,hasMore,nextCursor:Boolean(nextCursor),updatedAt:nowIso});
+  return json({source:"Job Opportunities API · employeurs directs France",plan,remainingBefore:remaining,seedMode,received:jobs.length,eligible:rows.length,duplicates:rows.length-filtered.length,inserted,approved,rejected,hasMore,nextCursor:Boolean(nextCursor),updatedAt:nowIso});
  }catch(e){return json({error:e instanceof Error?e.message:String(e)},500)}
 });
