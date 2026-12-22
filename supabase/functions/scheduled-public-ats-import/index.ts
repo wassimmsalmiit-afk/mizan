@@ -208,14 +208,16 @@ Deno.serve(async(req:Request)=>{
     rows.push({employer_id:null,company_name:b.company.slice(0,240),title:j.title.slice(0,240),description:j.description.slice(0,30000),city:(j.city||"France · localisation à confirmer").slice(0,180),contract_type:ct[0],contract_label:ct[1],salary_text:(j.salary||"Non communiqué").slice(0,140),activity_sector:(j.sector||j.department||"Secteur à préciser").slice(0,160),remote_possible:Boolean(j.remote),entry_level:/entry|junior|intern|graduate|debutant/i.test(clean(j.title+" "+j.description.slice(0,1200))),dress_code_policy:"",dress_code_status:"not_provided",status:"pending",source_type:"partner",source_name:b.provider,source_id:"publicats:"+b.provider.toLowerCase()+":"+b.slug+":"+j.id,source_url:j.url,source_updated_at:j.date,company_activity:[j.sector,j.department].filter(Boolean).join(" · ").slice(0,1000),products_services:"",mission_details:j.description.slice(0,3000),moderation_flags:f,charter_status:"pending_review"});
    }
   let inserted:any[]=[];if(rows.length){const r=await supabase.from("jobs").upsert(rows,{onConflict:"source_type,source_id",ignoreDuplicates:true}).select("id,moderation_flags");if(r.error)return json({error:r.error.message},500);inserted=r.data||[]}
-  let approved=0,rejected=0,pendingReview=0;
-  for(const provider of [...new Set(batch.map((b:any)=>b.provider).filter(Boolean))] as string[]){
-   const {data:reviewResult,error:reviewError}=await supabase.rpc("review_mizan_imported_jobs_batch",{p_source_name:provider,p_limit:10000});
-   if(reviewError)return json({error:"Modération en lot ATS impossible.",detail:reviewError.message},500);
-   approved+=Number(reviewResult?.approved||0);rejected+=Number(reviewResult?.rejected||0);
-   const {count,error:pendingError}=await supabase.from("jobs").select("id",{count:"exact",head:true}).eq("source_name",provider).eq("status","pending");
-   if(pendingError)return json({error:"Comptage des annonces ATS en attente impossible.",detail:pendingError.message},500);
-   pendingReview+=count||0;
+  let approved=0,rejected=0,pendingReview:number|null=null;
+  if(inserted.length){
+   for(const provider of [...new Set(batch.map((b:any)=>b.provider).filter(Boolean))] as string[]){
+    const {data:reviewResult,error:reviewError}=await supabase.rpc("review_mizan_imported_jobs_batch",{p_source_name:provider,p_limit:10000});
+    if(reviewError)return json({error:"Modération en lot ATS impossible.",detail:reviewError.message},500);
+    approved+=Number(reviewResult?.approved||0);rejected+=Number(reviewResult?.rejected||0);
+    const {count,error:pendingError}=await supabase.from("jobs").select("id",{count:"exact",head:true}).eq("source_name",provider).eq("status","pending");
+    if(pendingError)return json({error:"Comptage des annonces ATS en attente impossible.",detail:pendingError.message},500);
+    pendingReview=(pendingReview||0)+(count||0);
+   }
   }
   const next=(index+batch.length)%allCount,now=new Date().toISOString();const saved=await supabase.from("mizan_source_sync_state").update({cursor:String(next),backfill_complete:next===0,updated_at:now,last_run_started_at:now}).eq("source_name","PublicATS");if(saved.error)return json({error:saved.error.message},500);
   return json({source:"PublicATS",boards:allCount,pinpointBoardsAdded,processed:batch.map((b:any)=>b.provider+":"+b.slug),inserted:inserted.length,approved,rejected,pendingReview,errors,message:"Offres publiques Greenhouse, Lever, Ashby, Workable, Recruitee, Teamtailor, Personio et Pinpoint importées depuis les pages carrières employeurs."});
