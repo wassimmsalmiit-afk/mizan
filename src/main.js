@@ -449,7 +449,7 @@ async function subscribePremium(){
 }
 async function launchPremiumCampaign(){
  if(!state.user){state.modal='auth';render();return}
- if(!state.subscription||!['active','trialing'].includes(state.subscription.status)){toast('Un abonnement Premium actif est nécessaire.');return}
+ if(!premiumIsActive()){toast('Un abonnement Premium actif est nécessaire.');return}
  if(!state.campaignConsent){toast('Confirmez l’envoi de vos candidatures avant de continuer.');return}
  const ids=[...state.campaignSelected].filter(id=>state.jobs.some(j=>String(j.id)===String(id)&&(j.employerId||employerApplicationUrl(j)))).slice(0,8);if(!ids.length){toast('Sélectionnez au moins une offre avec un formulaire employeur direct.');return}
  if(!state.cv.experience&&!state.cv.skills&&!state.cv.summary){toast('Complétez votre CV avant de lancer une campagne.');return}
