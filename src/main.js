@@ -204,6 +204,10 @@ function sourceAttributionHtml(j){
  }
  if(name==='YubHub')return '<p class="source-link">Source : <a href="https://yubhub.co" target="_blank" rel="noopener noreferrer">YubHub (CC BY 4.0)</a></p>';
  const sourceLabel=['SmartRecruiters','Greenhouse','Lever','Ashby','Workable','Recruitee','Teamtailor','Personio','Pinpoint'].includes(name)?'site employeur':name;
+ try{
+  const u=new URL(raw);
+  if(u.protocol==='https:')return '<p class="source-link">Source : <a href="'+esc(u.href)+'" target="_blank" rel="noopener noreferrer">'+esc(sourceLabel)+' · annonce d’origine ↗</a></p>';
+ }catch{}
  return '<p class="source-link">Source de données : '+esc(sourceLabel)+'</p>';
 }
 function jobDetailPanel(){
