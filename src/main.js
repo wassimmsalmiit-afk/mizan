@@ -340,7 +340,7 @@ function startClassicCVApplication(jobId){
 }
 function startAiApplication(jobId){
  const job=state.jobs.find(x=>String(x.id)===String(jobId))||state.liveSearchJobs.find(x=>String(x.id)===String(jobId));if(!job)return;
- state.aiTargetJobId=String(job.id);state.aiTargetJobTitle=job.title;state.aiJobDescription=job.description||'';
+ state.aiTargetJobId=String(job.id);state.aiTargetJobTitle=job.title;state.aiJobDescription=job.description||'';state.cvMode='tailor';
  const savedVersion=state.cvVersions[String(job.id)];state.cvCurrentVersionId=savedVersion?String(job.id):'';state.cv=savedVersion?{...savedVersion.cvData}:{...state.cvBase};state.aiCoverLetter=savedVersion?.coverLetter||'';
  state.page='cv';
  if(!state.user){state.modal='auth';render();toast('Connectez-vous pour accéder au CV IA.');return}
@@ -357,6 +357,7 @@ async function generateCvWithAI(){
  const source=mode==='import'?String(state.cvPdfText||'').trim():'';
  if(mode==='import'&&source.length<40){toast('Importez d’abord un PDF lisible.');return}
  const base=mode==='tailor'?{...state.cvBase}:{...state.cv};
+ if(mode==='import'){for(const key of ['name','role','city','email','phone','summary','experience','education','skills'])if(/Votre prénom|Présentez ici|Votre formation/i.test(String(base[key]||'')))base[key]=''}
  const useful=[base.name,base.role,base.summary,base.experience,base.education,base.skills,source].join(' ').replace(/Votre prénom|Présentez ici|Votre formation/gi,'').trim();
  if(useful.length<30){toast('Ajoutez quelques informations sur votre parcours avant de lancer la création.');return}
  state.aiBusy=true;render();
