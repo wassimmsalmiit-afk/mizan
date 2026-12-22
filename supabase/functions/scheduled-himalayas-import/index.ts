@@ -22,7 +22,7 @@ function flags(j:any){
 }
 const API="https://himalayas.app/jobs/api/search";
 const PAGE_SIZE=20;
-const PAGES_PER_RUN=4;
+const PAGES_PER_RUN=20;
 const delay=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({error:"Méthode non autorisée"},405);
