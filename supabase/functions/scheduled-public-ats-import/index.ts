@@ -211,9 +211,13 @@ Deno.serve(async(req:Request)=>{
   let approved=0,rejected=0,pendingReview:number|null=null;
   if(inserted.length){
    for(const provider of [...new Set(batch.map((b:any)=>b.provider).filter(Boolean))] as string[]){
-    const {data:reviewResult,error:reviewError}=await supabase.rpc("review_mizan_imported_jobs_batch",{p_source_name:provider,p_limit:10000});
-    if(reviewError)return json({error:"Modération en lot ATS impossible.",detail:reviewError.message},500);
-    approved+=Number(reviewResult?.approved||0);rejected+=Number(reviewResult?.rejected||0);
+    for(let i=0;i<4;i++){
+     const {data:reviewResult,error:reviewError}=await supabase.rpc("review_mizan_imported_jobs_batch",{p_source_name:provider,p_limit:500});
+     if(reviewError)return json({error:"Modération en lot ATS impossible.",detail:reviewError.message},500);
+     const a=Number(reviewResult?.approved||0),r=Number(reviewResult?.rejected||0);
+     approved+=a;rejected+=r;
+     if(a+r===0)break;
+    }
     const {count,error:pendingError}=await supabase.from("jobs").select("id",{count:"exact",head:true}).eq("source_name",provider).eq("status","pending");
     if(pendingError)return json({error:"Comptage des annonces ATS en attente impossible.",detail:pendingError.message},500);
     pendingReview=(pendingReview||0)+(count||0);
