@@ -89,7 +89,7 @@ async function getBoard(b:any){
   const [tenant,domain]=String(b.slug||"").split("~");
   if(!tenant||!domain||!/^[a-z0-9.-]+$/.test(tenant)||!/^[a-z0-9.-]+$/.test(domain))throw new Error("Identifiants Eightfold invalides");
   const host=tenant+".eightfold.ai",base="https://"+host,postings:any[]=[];let total=0;
-  for(let page=0;page<4;page++){
+  for(let page=0;page<2;page++){
    const endpoint=base+"/api/pcsx/search?domain="+encodeURIComponent(domain)+"&query=&location=&start="+(page*10)+"&sort_by=timestamp";
    const response=await fetch(endpoint,{headers:{Accept:"application/json","User-Agent":"MIZAN-JobBoard/1.0"},signal:AbortSignal.timeout(9000)});
    if(!response.ok)throw new Error("Eightfold HTTP "+response.status);
@@ -105,11 +105,11 @@ async function getBoard(b:any){
     const url=raw.startsWith("https://")?raw:(id?base+"/careers/job/"+encodeURIComponent(id)+"?domain="+encodeURIComponent(domain):"");
     return {id,title:txt(x.title||x.name),city:loc||txt(x.location||x.locationsText||""),description:html(x.job_description||x.description||""),type:txt(x.employment_type||x.employmentType||""),salary:txt(x.salary||""),remote:/remote|hybrid|teletravail/i.test(String(x.work_location_option||x.workplaceType||"")+" "+loc),date:dateIso(x.t_create||x.created_at||x.posted_at),url,sector:txt(x.department||x.job_family||""),department:txt(x.team||"")};
    }).filter((x:any)=>x.id&&x.title&&x.url&&frLocation(x.city,x.remote));
-   const details=await Promise.all(normalized.slice(0,8).map(async(j:any)=>{
+   const details=await Promise.all(normalized.slice(0,4).map(async(j:any)=>{
     try{const d=await fetch(base+"/api/pcsx/position_details?position_id="+encodeURIComponent(j.id)+"&domain="+encodeURIComponent(domain)+"&hl=en",{headers:{Accept:"application/json","User-Agent":"MIZAN-JobBoard/1.0"},signal:AbortSignal.timeout(7000)});if(!d.ok)return j;const raw=await d.json(),v=raw.data||raw;return {...j,description:html(v.jobDescription||v.job_description||v.description||j.description),city:j.city||txt(v.location||v.primaryLocation||""),url:v.publicUrl||v.public_url||j.url};}catch{return j}
    }));
    postings.push(...normalized.map((j:any)=>details.find((x:any)=>x.id===j.id)||j));
-   if((page+1)*10>=Math.min(total||10,40))break;
+   if((page+1)*10>=Math.min(total||10,20))break;
   }
   return postings;
  }
@@ -234,7 +234,7 @@ Deno.serve(async(req:Request)=>{
    if(!rosterResponse.ok)return json({error:"Répertoire Eightfold public indisponible.",status:rosterResponse.status},502);
    const yaml=await rosterResponse.text();
    const matches=[...yaml.matchAll(/- company:\s*(?:"([^"]+)"|'([^']+)'|([^\n]+))\s*\n\s+tenant:\s*([a-z0-9-]+)\s*\n\s+domain:\s*([a-z0-9.-]+)/gi)];
-   const rows=matches.map((m:any)=>({provider:"eightfold",company_name:txt(m[1]||m[2]||m[3]),board_slug:String(m[4]).toLowerCase()+"~"+String(m[5]).toLowerCase(),source_dataset:"Eightfold public careers roster - openings-mcp",source_license:"MIT",source_attribution_url:"https://github.com/amikai/openings-mcp",is_active:true})).filter((x:any)=>x.company_name&&/^[a-z0-9-]+~[a-z0-9.-]+$/.test(x.board_slug));
+   const rows=matches.map((m:any)=>({provider:"eightfold",company_name:txt(m[1]||m[2]||m[3]),board_slug:String(m[4]).toLowerCase()+"~"+String(m[5]).toLowerCase(),source_dataset:"ZZZ Eightfold public careers roster - openings-mcp",source_license:"MIT",source_attribution_url:"https://github.com/amikai/openings-mcp",is_active:true})).filter((x:any)=>x.company_name&&/^[a-z0-9-]+~[a-z0-9.-]+$/.test(x.board_slug));
    for(let i=0;i<rows.length;i+=100){const saved=await supabase.from("mizan_ats_board_directory").upsert(rows.slice(i,i+100),{onConflict:"provider,board_slug",ignoreDuplicates:true});if(saved.error)return json({error:"Import du répertoire Eightfold impossible.",detail:saved.error.message},500);}
    eightfoldBoardsAdded=rows.length;
    const savedState=await supabase.from("mizan_source_sync_state").upsert({source_name:"EightfoldDirectory",cursor:String(eightfoldBoardsAdded),backfill_complete:true,last_run_started_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"source_name"});
