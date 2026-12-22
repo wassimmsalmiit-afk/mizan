@@ -53,11 +53,50 @@ Deno.serve(async(req:Request)=>{
   const supabase=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:authorized,error:authError}=await supabase.rpc("validate_mizan_import_token",{p_token:String(body.token||"")});
   if(authError||authorized!==true)return json({error:"Accès refusé."},401);
-  const response=await fetch("https://place-ep-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036",{headers:{Accept:"application/rss+xml, application/xml, text/xml","User-Agent":"MIZAN-JobRadar/1.0"},signal:AbortSignal.timeout(25000)});
-  if(!response.ok)return json({error:"Flux CSP HTTP "+response.status},502);
-  const xml=await response.text(),items=[...xml.matchAll(/<item\b[\s\S]*?<\/item>/gi)].map(m=>m[0]);
-  if(!items.length)return json({error:"Aucune annonce RSS détectée.",contentType:response.headers.get("content-type")},502);
+  const defaultFeed="https://place-ep-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036";
+  const directoryUrls=["https://atlasflux.saynete.com/atlas_des_flux_rss_fra_administration.htm","https://atlasflux.saynete.com/atlas_des_flux_rss_fra_emploi.htm"];
+  const discovered=new Set<string>();
+  for(const pageUrl of directoryUrls){
+   try{
+    const page=await fetch(pageUrl,{headers:{Accept:"text/html","User-Agent":"MIZAN-JobRadar/1.0"},signal:AbortSignal.timeout(15000)});
+    if(!page.ok)continue;
+    const directoryHtml=await page.text();
+    const matches=directoryHtml.match(/https?:\/\/place-ep-recrute\.talent-soft\.com\/+handlers\/offerRss\.ashx\?LCID=1036[^"'<>\\s]*/gi)||[];
+    for(let value of matches){
+     value=value.replace(/&amp;/gi,"&").replace(/\/+handlers/,"/handlers");
+     try{const u=new URL(value);if(u.hostname==="place-ep-recrute.talent-soft.com"&&(u.searchParams.has("Rss_Entity")||u.searchParams.has("Rss_JobDepartment")))discovered.add(u.toString());}catch{}
+    }
+   }catch{}
+  }
+  const feeds=[...discovered].sort();
+  const stateName="CSP:entity-feeds";
+  const {data:feedState}=await supabase.from("mizan_source_sync_state").select("cursor").eq("source_name",stateName).maybeSingle();
+  let feedOffset=0;try{feedOffset=Number(JSON.parse(String(feedState?.cursor||"{}")).offset||0)}catch{}
+  if(feeds.length)feedOffset=feedOffset%feeds.length;
+  const feedBatch=feeds.slice(feedOffset,feedOffset+12);
+  const nextOffset=feeds.length?(feedOffset+feedBatch.length)%feeds.length:0;
+  const feedUrls=[defaultFeed,...feedBatch];
+  const feedResults:any[]=[];
+  for(let i=0;i<feedUrls.length;i+=4){
+   const part=await Promise.all(feedUrls.slice(i,i+4).map(async url=>{
+    try{
+     const response=await fetch(url,{headers:{Accept:"application/rss+xml, application/xml, text/xml","User-Agent":"MIZAN-JobRadar/1.0"},signal:AbortSignal.timeout(20000)});
+     if(!response.ok)return {url,status:response.status,items:[]};
+     const xml=await response.text();
+     return {url,status:response.status,items:[...xml.matchAll(/<item\b[\s\S]*?<\/item>/gi)].map(m=>m[0])};
+    }catch(e){return {url,error:e instanceof Error?e.message:String(e),items:[]}}
+   }));
+   feedResults.push(...part);
+  }
+  const itemMap=new Map<string,string>();
+  for(const feed of feedResults)for(const item of feed.items){
+   const guid=rawTag(item,"guid")||rawTag(item,"link")||rawTag(item,"title");
+   if(guid&&!itemMap.has(guid))itemMap.set(guid,item);
+  }
+  const items=[...itemMap.values()];
+  if(!items.length)return json({error:"Aucune annonce RSS détectée.",feedsScanned:feedUrls.length,feedErrors:feedResults.filter(x=>x.error||x.status!==200).map(x=>({url:x.url,status:x.status,error:x.error}))},502);
   const rows=items.map(mapItem).filter(Boolean) as any[];
+  await supabase.from("mizan_source_sync_state").upsert({source_name:stateName,cursor:JSON.stringify({offset:nextOffset,feedCount:feeds.length}),backfill_complete:true,last_run_started_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"source_name"});
   if(!rows.length)return json({source:"Choisir le service public",received:items.length,prepared:0,inserted:0});
   const {data:inserted,error}=await supabase.from("jobs").upsert(rows,{onConflict:"source_type,source_id",ignoreDuplicates:true}).select("id");
   if(error)return json({error:"Enregistrement impossible.",detail:error.message},500);
@@ -87,6 +126,6 @@ Deno.serve(async(req:Request)=>{
   for(let i=0;i<blocked.length;i+=200){const batch=blocked.slice(i,i+200);const r=await supabase.from("jobs").update({status:"rejected",charter_status:"rejected",charter_reviewed_at:now,charter_review_note:"Refus automatique MIZAN : activité explicitement exclue détectée dans le descriptif public."}).eq("source_type","partner").eq("source_name","Choisir le service public").eq("status","pending").eq("charter_status","pending_review").in("source_id",batch).select("id");if(r.error)return json({error:"Refus automatique impossible.",detail:r.error.message},500);rejected+=r.data?.length||0;}
   for(let i=0;i<safe.length;i+=200){const batch=safe.slice(i,i+200);const r=await supabase.from("jobs").update({status:"active",charter_status:"approved",charter_reviewed_at:now,charter_review_note:"Prévalidation automatique MIZAN sur le flux public sous Licence Ouverte 2.0. Ce contrôle n'est pas une certification religieuse ; vérifiez les missions et conditions auprès de l'employeur."}).eq("source_type","partner").eq("source_name","Choisir le service public").eq("status","pending").eq("charter_status","pending_review").in("source_id",batch).select("id");if(r.error)return json({error:"Prévalidation impossible.",detail:r.error.message},500);autoApproved+=r.data?.length||0;}
   pendingReview=ambiguous.length;
-  return json({source:"Choisir le service public",feedCount:items.length,prepared:rows.length,inserted:ids.length,autoApproved,rejected,pendingReview,license:"Licence Ouverte / Open Licence 2.0",updatedAt:new Date().toISOString()});
+  return json({source:"Choisir le service public",feedsDiscovered:feeds.length,feedsScanned:feedUrls.length,feedCount:items.length,prepared:rows.length,inserted:ids.length,autoApproved,rejected,pendingReview,feedErrors:feedResults.filter(x=>x.error||x.status!==200).length,license:"Licence Ouverte / Open Licence 2.0",updatedAt:new Date().toISOString()});
  }catch(e){return json({error:e instanceof Error?e.message:"Erreur inattendue."},500)}
 });
