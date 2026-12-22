@@ -22,6 +22,7 @@ Deno.serve(async(req:Request)=>{
   const response=await fetch("https://data.seineouest.fr/api/explore/v2.1/catalog/datasets/postes-ouverts-au-recrutement/records?limit=100",{headers:{Accept:"application/json","User-Agent":"MIZAN-JobRadar/1.0"},signal:AbortSignal.timeout(20000)});
   if(!response.ok)return json({error:"API Grand Paris Seine Ouest HTTP "+response.status},502);
   const payload=await response.json(),records=Array.isArray(payload?.results)?payload.results:[];
+  const scanStartedAt=new Date().toISOString();
   if(!records.length)return json({error:"Aucune annonce reçue.",total:payload?.total_count??null,keys:Object.keys(payload||{})},502);
   const rows:any[]=[];
   for(const raw of records){
@@ -53,11 +54,22 @@ Deno.serve(async(req:Request)=>{
     "Source officielle : https://data.seineouest.fr/pages/recrutement/"
    ].filter(Boolean).join("\n");
    const sourceId="gpso:"+ref;
-   rows.push({employer_id:null,company_name:company,title:title.slice(0,240),description,city:city.slice(0,160),contract_type:"Autre",contract_label:"Statut à préciser",salary_text:"Non communiqué",activity_sector:category||filiere||"Administration publique",remote_possible:false,entry_level:false,dress_code_policy:"",dress_code_status:"not_provided",status:"pending",source_type:"partner",source_name:"Grand Paris Seine Ouest · Open Data",source_id:sourceId,source_url:fileUrl||"https://data.seineouest.fr/explore/dataset/postes-ouverts-au-recrutement/",source_updated_at:opening?new Date(opening).toISOString():null,source_status:"active",source_status_checked_at:new Date().toISOString(),company_activity:"Administration publique territoriale",products_services:"Services publics locaux",mission_details:description.slice(0,3000),moderation_flags:flags(company,title,description),charter_status:"pending_review"});
+   rows.push({employer_id:null,company_name:company,title:title.slice(0,240),description,city:city.slice(0,160),contract_type:"Autre",contract_label:"Statut à préciser",salary_text:"Non communiqué",activity_sector:category||filiere||"Administration publique",remote_possible:false,entry_level:false,dress_code_policy:"",dress_code_status:"not_provided",status:"pending",source_type:"partner",source_name:"Grand Paris Seine Ouest · Open Data",source_id:sourceId,source_url:fileUrl||"https://data.seineouest.fr/explore/dataset/postes-ouverts-au-recrutement/",source_updated_at:scanStartedAt,source_status:"active",source_status_checked_at:scanStartedAt,company_activity:"Administration publique territoriale",products_services:"Services publics locaux",mission_details:description.slice(0,3000),moderation_flags:flags(company,title,description),charter_status:"pending_review"});
   }
   if(!rows.length)return json({source:"Grand Paris Seine Ouest",received:records.length,eligible:0,inserted:0});
   const {data:inserted,error}=await supabase.from("jobs").upsert(rows,{onConflict:"source_type,source_id",ignoreDuplicates:true}).select("id");
   if(error)return json({error:"Enregistrement GPSO impossible.",detail:error.message},500);
+  const currentIds=rows.map(x=>x.source_id);
+  for(let i=0;i<currentIds.length;i+=200){
+   const u=await supabase.from("jobs").update({source_status:"active",source_status_checked_at:scanStartedAt,source_updated_at:scanStartedAt}).eq("source_name","Grand Paris Seine Ouest · Open Data").in("source_id",currentIds.slice(i,i+200)).in("status",["active","pending"]);
+   if(u.error)return json({error:"Mise à jour des offres GPSO existantes impossible.",detail:u.error.message},500);
+  }
+  let expiredClosed=0;
+  for(let i=0;i<10;i++){
+   const c=await supabase.rpc("close_stale_stapply_source_jobs",{p_source_name:"Grand Paris Seine Ouest · Open Data",p_scan_started_at:scanStartedAt,p_limit:5000});
+   if(c.error)return json({error:"Fermeture des offres GPSO périmées impossible.",detail:c.error.message},500);
+   const n=Number(c.data||0);expiredClosed+=n;if(n===0)break;
+  }
   let rejected=0,pendingReview=0;
   const blocked=rows.filter(x=>x.moderation_flags.some((f:string)=>f.startsWith("BLOCAGE CHARTE"))).map(x=>x.source_id);
   const now=new Date().toISOString();
@@ -69,6 +81,6 @@ Deno.serve(async(req:Request)=>{
   const {count,error:countError}=await supabase.from("jobs").select("id",{count:"exact",head:true}).eq("source_name","Grand Paris Seine Ouest · Open Data").eq("status","pending");
   if(countError)return json({error:"Comptage GPSO impossible.",detail:countError.message},500);
   pendingReview=count||0;
-  return json({source:"Grand Paris Seine Ouest",received:records.length,eligible:rows.length,inserted:inserted?.length||0,approved:0,rejected,pendingReview,license:"Licence Ouverte / Open Licence",updatedAt:new Date().toISOString()});
+  return json({source:"Grand Paris Seine Ouest",received:records.length,eligible:rows.length,inserted:inserted?.length||0,approved:0,rejected,pendingReview,expiredClosed,license:"Licence Ouverte / Open Licence",updatedAt:new Date().toISOString()});
  }catch(e){return json({error:e instanceof Error?e.message:"Erreur inattendue."},500)}
 });
