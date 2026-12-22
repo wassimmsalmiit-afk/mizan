@@ -32,14 +32,19 @@ function mapItem(item:string){
  const category=rawTag(item,"category")||"Fonction publique",author=rawTag(item,"author")||rawTag(item,"dc:creator");
  const companyMatch=description.match(/(?:Employeur|Organisme|Établissement|Etablissement)\s*[:：-]\s*([^|·;]{3,140})/i);
  const cityMatch=description.match(/(?:Localisation|Lieu du poste|Lieu)\s*[:：-]\s*([^|·;]{2,100})/i);
- const company=(companyMatch?.[1]||author||"Employeur public").trim(),city=(cityMatch?.[1]||"France · localisation à confirmer").trim();
+ const reference=(new URL(link)).pathname.split("/").filter(Boolean).pop()||"";
+ const employerCode=(reference.match(/^([A-Z0-9]{2,8})[_-]/i)||[])[1]?.toUpperCase()||"";
+ const employerByCode:Record<string,string>={CMN:"Centre des monuments nationaux",DGAC:"Direction générale de l'aviation civile",DGDDI:"Direction générale des douanes et droits indirects",DGCCRF:"Direction générale de la concurrence, de la consommation et de la répression des fraudes",DREAL:"Direction régionale de l'environnement, de l'aménagement et du logement",DDETS:"Direction départementale de l'emploi, du travail et des solidarités",ARS:"Agence régionale de santé",CNRS:"Centre national de la recherche scientifique",ANAH:"Agence nationale de l'habitat",CIRAD:"Centre de coopération internationale en recherche agronomique pour le développement",CEA:"Commissariat à l'énergie atomique et aux énergies alternatives",INRAE:"Institut national de recherche pour l'agriculture, l'alimentation et l'environnement",MNHN:"Muséum national d'histoire naturelle",ONF:"Office national des forêts",CROUS:"Centre régional des œuvres universitaires et scolaires",APHP:"Assistance publique - Hôpitaux de Paris"};
+ const company=(companyMatch?.[1]||author||employerByCode[employerCode]||"Employeur public").trim();
+ const cityMatch2=description.match(/(?:Lieu de travail|Localisation|Lieu d'affectation|Localisation administrative|Affectation)\\s*[:：-]\\s*([^|·;]{2,100})/i);
+ const city=(cityMatch?.[1]||cityMatch2?.[1]||"France · localisation à confirmer").trim();
  if(!title||!link||!guid)return null;
  let url:URL;try{url=new URL(link);if(url.protocol!=="https:")return null;}catch{return null;}
  const published=rawTag(item,"pubDate")||rawTag(item,"published")||rawTag(item,"dc:date");
  const date=published&&!Number.isNaN(Date.parse(published))?new Date(published).toISOString():null;
  const job={title,company,description,industry:category,category};
  const contract=contractType(title+" "+description);
- return {employer_id:null,company_name:company.slice(0,240),title:title.slice(0,240),description:description||"Annonce publique importée. Consultez la fiche d'origine pour les missions complètes.",city:city.slice(0,160),contract_type:contract,contract_label:contract,salary_text:"Non communiqué",activity_sector:category.slice(0,160),remote_possible:/télétravail possible|teletravail possible|100 ?% télétravail/i.test(description),entry_level:/débutant accepté|sans expérience|junior|débutant/i.test(title+" "+description),dress_code_policy:"",dress_code_status:"not_provided",status:"pending",source_type:"partner",source_name:"Choisir le service public",source_id:"csp:"+String(guid).slice(0,180),source_url:url.toString(),source_updated_at:date,company_activity:"Fonction publique",products_services:"Services publics",mission_details:description.slice(0,12000),moderation_flags:reviewFlags(job),charter_status:"pending_review"};
+ return {employer_id:null,company_name:company.slice(0,240),title:title.slice(0,240),description:description||"Annonce publique importée. Consultez la fiche d'origine pour les missions complètes.",city:city.slice(0,160),contract_type:contract,contract_label:contract,salary_text:"Non communiqué",activity_sector:category.slice(0,160),remote_possible:/télétravail possible|teletravail possible|100 ?% télétravail/i.test(description),entry_level:/débutant accepté|sans expérience|junior|débutant/i.test(title+" "+description),dress_code_policy:"",dress_code_status:"not_provided",status:"pending",source_type:"partner",source_name:"Choisir le service public",source_id:"csp:"+String(guid).slice(0,180),source_url:url.toString(),source_updated_at:date,source_status:"active",source_status_checked_at:new Date().toISOString(),company_activity:"Fonction publique",products_services:"Services publics",mission_details:description.slice(0,12000),moderation_flags:reviewFlags(job),charter_status:"pending_review"};
 }
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({error:"Méthode non autorisée."},405);
@@ -58,15 +63,23 @@ Deno.serve(async(req:Request)=>{
   if(error)return json({error:"Enregistrement impossible.",detail:error.message},500);
   const ids=(inserted||[]).map((x:any)=>x.id);
   let autoApproved=0,rejected=0,pendingReview=0;
-  if(ids.length){
-   const blocked=rows.filter(x=>x.moderation_flags.some((f:string)=>f.startsWith("BLOCAGE CHARTE"))).map(x=>x.source_id);
-   const ambiguous=rows.filter(x=>x.moderation_flags.length&&!x.moderation_flags.some((f:string)=>f.startsWith("BLOCAGE CHARTE"))).map(x=>x.source_id);
-   const safe=rows.filter(x=>!x.moderation_flags.length).map(x=>x.source_id);
-   const now=new Date().toISOString();
-   for(let i=0;i<blocked.length;i+=200){const batch=blocked.slice(i,i+200);const r=await supabase.from("jobs").update({status:"rejected",charter_status:"rejected",charter_reviewed_at:now,charter_review_note:"Refus automatique MIZAN : activité explicitement exclue détectée dans le descriptif public."}).eq("source_type","partner").eq("source_name","Choisir le service public").eq("status","pending").in("source_id",batch).select("id");if(r.error)return json({error:"Refus automatique impossible.",detail:r.error.message},500);rejected+=r.data?.length||0;}
-   for(let i=0;i<safe.length;i+=200){const batch=safe.slice(i,i+200);const r=await supabase.from("jobs").update({status:"active",charter_status:"approved",charter_reviewed_at:now,charter_review_note:"Prévalidation automatique MIZAN sur le flux public sous Licence Ouverte 2.0. Ce contrôle n'est pas une certification religieuse ; vérifiez les missions et conditions auprès de l'employeur."}).eq("source_type","partner").eq("source_name","Choisir le service public").eq("status","pending").in("source_id",batch).select("id");if(r.error)return json({error:"Prévalidation impossible.",detail:r.error.message},500);autoApproved+=r.data?.length||0;}
-   pendingReview=ambiguous.length;
+  const sourceIds=rows.map((x:any)=>x.source_id);
+  const now=new Date().toISOString();
+  for(let i=0;i<rows.length;i+=100){
+   const batch=rows.slice(i,i+100);
+   const {error:enrichError}=await supabase.from("jobs").update({
+    company_name:batch.map((x:any)=>x.company_name)[0],
+    source_status:"active",
+    source_status_checked_at:now
+   }).eq("source_type","partner").eq("source_name","Choisir le service public").eq("status","pending").eq("charter_status","pending_review").in("source_id",batch.map((x:any)=>x.source_id));
+   if(enrichError)return json({error:"Enrichissement des annonces CSP impossible.",detail:enrichError.message},500);
   }
+  const blocked=rows.filter(x=>x.moderation_flags.some((f:string)=>f.startsWith("BLOCAGE CHARTE"))).map(x=>x.source_id);
+  const ambiguous=rows.filter(x=>x.moderation_flags.length&&!x.moderation_flags.some((f:string)=>f.startsWith("BLOCAGE CHARTE"))).map(x=>x.source_id);
+  const safe=rows.filter(x=>!x.moderation_flags.length).map(x=>x.source_id);
+  for(let i=0;i<blocked.length;i+=200){const batch=blocked.slice(i,i+200);const r=await supabase.from("jobs").update({status:"rejected",charter_status:"rejected",charter_reviewed_at:now,charter_review_note:"Refus automatique MIZAN : activité explicitement exclue détectée dans le descriptif public."}).eq("source_type","partner").eq("source_name","Choisir le service public").eq("status","pending").eq("charter_status","pending_review").in("source_id",batch).select("id");if(r.error)return json({error:"Refus automatique impossible.",detail:r.error.message},500);rejected+=r.data?.length||0;}
+  for(let i=0;i<safe.length;i+=200){const batch=safe.slice(i,i+200);const r=await supabase.from("jobs").update({status:"active",charter_status:"approved",charter_reviewed_at:now,charter_review_note:"Prévalidation automatique MIZAN sur le flux public sous Licence Ouverte 2.0. Ce contrôle n'est pas une certification religieuse ; vérifiez les missions et conditions auprès de l'employeur."}).eq("source_type","partner").eq("source_name","Choisir le service public").eq("status","pending").eq("charter_status","pending_review").in("source_id",batch).select("id");if(r.error)return json({error:"Prévalidation impossible.",detail:r.error.message},500);autoApproved+=r.data?.length||0;}
+  pendingReview=ambiguous.length;
   return json({source:"Choisir le service public",feedCount:items.length,prepared:rows.length,inserted:ids.length,autoApproved,rejected,pendingReview,license:"Licence Ouverte / Open Licence 2.0",updatedAt:new Date().toISOString()});
  }catch(e){return json({error:e instanceof Error?e.message:"Erreur inattendue."},500)}
 });
