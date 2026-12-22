@@ -7,7 +7,7 @@ const html=(v:unknown)=>txt(String(v??"").replace(/<script[\s\S]*?<\/script>/gi,
 const dateIso=(v:any)=>{if(!v)return null;const d=new Date(v);return Number.isNaN(d.getTime())?null:d.toISOString()};
 const safeHttps=(v:any)=>{try{const u=new URL(String(v||""));return u.protocol==="https:"?u.href:""}catch{return ""}};
 const normalizedUrl=(v:string)=>{try{const u=new URL(v);u.search="";u.hash="";u.pathname=u.pathname.replace(/\/+$/,"");return u.href.toLowerCase()}catch{return v.toLowerCase()}};
-function contract(v:string){const x=clean(v);if(/apprent|altern/.test(x))return ["Alternance",v];if(/intern|stage/.test(x))return ["Stage",v];if(/permanent|full time|fulltime|indefinite|cdi/.test(x))return ["CDI",v||"CDI"];if(/fixed term|temporary|contract|cdd/.test(x))return ["CDD",v];if(/part time/.test(x))return ["Temps partiel",v];if(/freelance|independent contractor/.test(x))return ["Freelance",v];return ["Autre",v||"Contrat à préciser"]}
+function contract(v:string,title:string=""){const x=clean(v),t=clean(title);if(/apprent|altern/.test(t)||/apprent|altern/.test(x))return ["Alternance",v||"Alternance détectée dans le titre"];if(/intern|stage/.test(x))return ["Stage",v];if(/permanent|full time|fulltime|indefinite|cdi/.test(x))return ["CDI",v||"CDI"];if(/fixed term|temporary|contract|cdd/.test(x))return ["CDD",v];if(/part time/.test(x))return ["Temps partiel",v];if(/freelance|independent contractor/.test(x))return ["Freelance",v];return ["Autre",v||"Contrat à préciser"]}
 function flags(j:any){
  const co=clean([j.company,j.sector,j.department].join(" ")),td=clean(j.title+" "+j.description),all=co+" "+td,reviewContext=co+" "+clean(j.title),out:string[]=[];
  const bank=/\b(banks?|banking|banques?|banquier|riba|credits?|loans?|lending|mortgages?|prets?|emprunts?|credit unions?)\b|consumer finance|mortgage lending|interest based|interest bearing|conventional banking|conventional finance/;
@@ -78,7 +78,7 @@ Deno.serve(async(req:Request)=>{
     const sourceUrl=safeHttps(applicationUrl);
     if(!sourceUrl)continue;
     const contractLabel=txt(r.vac_type_contrat||r.contract_type_name||r.contract_type_abbreviation||r.contract||"");
-    const ct=contract(contractLabel);
+    const ct=contract(contractLabel,title);
     const salary=(r.salary_min||r.salary_max)?[r.salary_min,r.salary_max].filter(Boolean).join("–")+" "+String(r.salary_currency||"EUR"):"Non communiqué";
     const fullDescription=ds.key==="region-idf"&&ref
       ?description+"\n\nRéférence de l'offre : "+ref+". Pour candidater, ouvrez le portail officiel de la Région Île-de-France et recherchez cette référence."
