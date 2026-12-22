@@ -17,6 +17,7 @@ function boardFromUrl(raw:string){
   if(h.endsWith(".breezy.hr"))return {provider:"Breezy",slug:h.split(".")[0],region:""};
   if(h==="ats.rippling.com"||h==="jobs.rippling.com"){const slug=decodeURIComponent(p[0]||"");return slug?{provider:"Rippling",slug,region:""}:null}
   if(h==="careers.smartrecruiters.com"){const slug=decodeURIComponent(p[0]||"");return slug?{provider:"SmartRecruiters",slug,region:""}:null}
+  if(h.endsWith(".eightfold.ai")){const tenant=h.split(".")[0];const domain=u.searchParams.get("domain")||tenant+".com";return {provider:"Eightfold",slug:tenant+"~"+domain.toLowerCase(),region:""}}
   const wd=h.match(/^([a-z0-9-]+)\.(wd\d+)\.myworkdayjobs\.com$/);
   if(wd){const parts=p.filter(x=>!/^([a-z]{2}-[A-Z]{2})$/.test(x));const site=parts[0]||"";return site?{provider:"Workday",slug:wd[1]+"~"+wd[2]+"~"+site,region:""}:null}
   if(h.endsWith(".recruitee.com"))return {provider:"Recruitee",slug:h.split(".")[0],region:""};
@@ -46,7 +47,8 @@ function applyUrl(raw:string,provider:string,slug:string){
    :provider==="Breezy"?h===slug.toLowerCase()+".breezy.hr"
    :provider==="Rippling"?(h==="ats.rippling.com"||h==="jobs.rippling.com")
    :provider==="SmartRecruiters"?h==="careers.smartrecruiters.com"
-   :provider==="Workday"?h===slug.split("~")[0]+"."+slug.split("~")[1]+".myworkdayjobs.com":false;
+   :provider==="Workday"?h===slug.split("~")[0]+"."+slug.split("~")[1]+".myworkdayjobs.com"
+   :provider==="Eightfold"?h===slug.split("~")[0]+".eightfold.ai":false;
   return ok?u.href:"";
  }catch{return ""}
 }
@@ -83,6 +85,34 @@ function parseCsv(input:string){
  return rows;
 }
 async function getBoard(b:any){
+ if(b.provider==="Eightfold"){
+  const [tenant,domain]=String(b.slug||"").split("~");
+  if(!tenant||!domain||!/^[a-z0-9.-]+$/.test(tenant)||!/^[a-z0-9.-]+$/.test(domain))throw new Error("Identifiants Eightfold invalides");
+  const host=tenant+".eightfold.ai",base="https://"+host,postings:any[]=[];let total=0;
+  for(let page=0;page<4;page++){
+   const endpoint=base+"/api/pcsx/search?domain="+encodeURIComponent(domain)+"&query=&location=&start="+(page*10)+"&sort_by=timestamp";
+   const response=await fetch(endpoint,{headers:{Accept:"application/json","User-Agent":"MIZAN-JobBoard/1.0"},signal:AbortSignal.timeout(9000)});
+   if(!response.ok)throw new Error("Eightfold HTTP "+response.status);
+   const payload=await response.json(),data=payload.data||payload;
+   const batch=Array.isArray(data.positions)?data.positions:(Array.isArray(payload.positions)?payload.positions:[]);
+   if(page===0)total=Number(data.count||payload.count||0);
+   if(!batch.length)break;
+   const normalized=batch.map((x:any)=>{
+    const id=String(x.position_id||x.positionId||x.id||"");
+    const locations=x.standardizedLocations||x.locations||[];
+    const loc=txt(Array.isArray(locations)?locations.map((v:any)=>[v.city,v.region,v.country,v.name].filter(Boolean).join(", ")).join(" · "):(x.location||x.locationsText||""));
+    const raw=String(x.publicUrl||x.public_url||x.jobUrl||x.url||"");
+    const url=raw.startsWith("https://")?raw:(id?base+"/careers/job/"+encodeURIComponent(id)+"?domain="+encodeURIComponent(domain):"");
+    return {id,title:txt(x.title||x.name),city:loc||txt(x.location||x.locationsText||""),description:html(x.job_description||x.description||""),type:txt(x.employment_type||x.employmentType||""),salary:txt(x.salary||""),remote:/remote|hybrid|teletravail/i.test(String(x.work_location_option||x.workplaceType||"")+" "+loc),date:dateIso(x.t_create||x.created_at||x.posted_at),url,sector:txt(x.department||x.job_family||""),department:txt(x.team||"")};
+   }).filter((x:any)=>x.id&&x.title&&x.url&&frLocation(x.city,x.remote));
+   const details=await Promise.all(normalized.slice(0,8).map(async(j:any)=>{
+    try{const d=await fetch(base+"/api/pcsx/position_details?position_id="+encodeURIComponent(j.id)+"&domain="+encodeURIComponent(domain)+"&hl=en",{headers:{Accept:"application/json","User-Agent":"MIZAN-JobBoard/1.0"},signal:AbortSignal.timeout(7000)});if(!d.ok)return j;const raw=await d.json(),v=raw.data||raw;return {...j,description:html(v.jobDescription||v.job_description||v.description||j.description),city:j.city||txt(v.location||v.primaryLocation||""),url:v.publicUrl||v.public_url||j.url};}catch{return j}
+   }));
+   postings.push(...normalized.map((j:any)=>details.find((x:any)=>x.id===j.id)||j));
+   if((page+1)*10>=Math.min(total||10,40))break;
+  }
+  return postings;
+ }
  if(b.provider==="Workday"){
   const [tenant,shard,site]=String(b.slug||"").split("~");
   if(!tenant||!shard||!site)throw new Error("Identifiants Workday incomplets");
@@ -196,6 +226,20 @@ Deno.serve(async(req:Request)=>{
    const stateSaved=await supabase.from("mizan_source_sync_state").upsert({source_name:"StoreSignalDirectory",cursor:String(directoryBoardsAdded),backfill_complete:true,last_run_started_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"source_name"});
    if(stateSaved.error)return json({error:"Enregistrement du répertoire StoreSignal impossible.",detail:stateSaved.error.message},500);
   }
+  let eightfoldState=await supabase.from("mizan_source_sync_state").select("last_run_started_at").eq("source_name","EightfoldDirectory").maybeSingle();
+  const eightfoldSeedDue=!eightfoldState.data?.last_run_started_at||Date.now()-new Date(eightfoldState.data.last_run_started_at).getTime()>86400000;
+  let eightfoldBoardsAdded=0;
+  if(eightfoldSeedDue){
+   const rosterResponse=await fetch("https://raw.githubusercontent.com/amikai/openings-mcp/main/internal/provider/eightfold/companies.yaml",{headers:{Accept:"text/plain","User-Agent":"MIZAN-JobBoard/1.0"},signal:AbortSignal.timeout(12000)});
+   if(!rosterResponse.ok)return json({error:"Répertoire Eightfold public indisponible.",status:rosterResponse.status},502);
+   const yaml=await rosterResponse.text();
+   const matches=[...yaml.matchAll(/- company:\s*(?:"([^"]+)"|'([^']+)'|([^\n]+))\s*\n\s+tenant:\s*([a-z0-9-]+)\s*\n\s+domain:\s*([a-z0-9.-]+)/gi)];
+   const rows=matches.map((m:any)=>({provider:"eightfold",company_name:txt(m[1]||m[2]||m[3]),board_slug:String(m[4]).toLowerCase()+"~"+String(m[5]).toLowerCase(),source_dataset:"Eightfold public careers roster - openings-mcp",source_license:"MIT",source_attribution_url:"https://github.com/amikai/openings-mcp",is_active:true})).filter((x:any)=>x.company_name&&/^[a-z0-9-]+~[a-z0-9.-]+$/.test(x.board_slug));
+   for(let i=0;i<rows.length;i+=100){const saved=await supabase.from("mizan_ats_board_directory").upsert(rows.slice(i,i+100),{onConflict:"provider,board_slug",ignoreDuplicates:true});if(saved.error)return json({error:"Import du répertoire Eightfold impossible.",detail:saved.error.message},500);}
+   eightfoldBoardsAdded=rows.length;
+   const savedState=await supabase.from("mizan_source_sync_state").upsert({source_name:"EightfoldDirectory",cursor:String(eightfoldBoardsAdded),backfill_complete:true,last_run_started_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"source_name"});
+   if(savedState.error)return json({error:"Enregistrement du répertoire Eightfold impossible.",detail:savedState.error.message},500);
+  }
   let workdayState=await supabase.from("mizan_source_sync_state").select("last_run_started_at").eq("source_name","WorkdayDirectory").maybeSingle();
   const workdaySeedDue=!workdayState.data?.last_run_started_at||Date.now()-new Date(workdayState.data.last_run_started_at).getTime()>86400000;
   let workdayBoardsAdded=0;
@@ -220,7 +264,7 @@ Deno.serve(async(req:Request)=>{
    if(!b){try{const u=new URL(String(row.source_url||""));if(u.hostname==="apply.workable.com"&&u.pathname.startsWith("/j/")){const slug=clean(row.company_name).replace(/\\s+/g,"-");if(slug)b={provider:"Workable",slug,region:""};}}catch{}}
    if(!b)continue;
    const providerKey=String(b.provider).toLowerCase();
-   if(!["greenhouse","lever","ashby","workable","recruitee","teamtailor","personio","pinpoint","smartrecruiters","bamboohr","breezy","rippling","workday"].includes(providerKey))continue;
+   if(!["greenhouse","lever","ashby","workable","recruitee","teamtailor","personio","pinpoint","smartrecruiters","bamboohr","breezy","rippling","workday","eightfold"].includes(providerKey))continue;
    const attribution:any={workday:"https://github.com/ConorsCode/open-jobs-data",workable:"https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page",recruitee:"https://support.recruitee.com/en/articles/1066282-api-documentation",teamtailor:"https://support.teamtailor.com/en/articles/11171756-rss-feed-how-to-guide",personio:"https://developer.personio.de/v1.0/reference/get_xml",pinpoint:"https://developers.pinpointhq.com/docs/jobs-json-endpoint"};
    discovered.push({provider:providerKey,company_name:txt(row.company_name)||b.slug,board_slug:b.slug,source_dataset:"MIZAN discovered public ATS links",source_license:"Public employer career feed; vendor documentation",source_attribution_url:attribution[providerKey]||"https://github.com/wassimmsalmiit-afk/mizan",is_active:true});
   }
@@ -234,7 +278,7 @@ Deno.serve(async(req:Request)=>{
    if(countResult.error)return json({error:"Comptage du répertoire ATS impossible.",detail:countResult.error.message},500);
    const total=countResult.count||0;if(!total)return json({source:"PublicATS",boards:0,inserted:0});
    let index=Number.parseInt(String(state.cursor||"0"),10)||0;if(index>=total)index=0;
-   const providerNames:any={greenhouse:"Greenhouse",lever:"Lever",ashby:"Ashby",workable:"Workable",recruitee:"Recruitee",teamtailor:"Teamtailor",personio:"Personio",pinpoint:"Pinpoint",smartrecruiters:"SmartRecruiters",bamboohr:"BambooHR",breezy:"Breezy",rippling:"Rippling",workday:"Workday"};
+   const providerNames:any={greenhouse:"Greenhouse",lever:"Lever",ashby:"Ashby",workable:"Workable",recruitee:"Recruitee",teamtailor:"Teamtailor",personio:"Personio",pinpoint:"Pinpoint",smartrecruiters:"SmartRecruiters",bamboohr:"BambooHR",breezy:"Breezy",rippling:"Rippling",workday:"Workday",eightfold:"Eightfold"};
    const page=await supabase.from("mizan_ats_board_directory").select("provider,company_name,board_slug,source_dataset").eq("is_active",true).order("source_dataset",{ascending:false}).order("board_slug").order("provider").range(index,Math.min(index+39,total-1));
    if(page.error)return json({error:"Lecture du lot ATS impossible.",detail:page.error.message},500);
    const batch:any[]=(page.data||[]).map((row:any)=>({provider:providerNames[String(row.provider||"").toLowerCase()],slug:String(row.board_slug||""),region:"",company:txt(row.company_name)||String(row.board_slug||"")}));
@@ -297,6 +341,6 @@ Deno.serve(async(req:Request)=>{
    }
   }
   const next=(index+batch.length)%allCount,now=new Date().toISOString();const saved=await supabase.from("mizan_source_sync_state").update({cursor:String(next),backfill_complete:next===0,updated_at:now,last_run_started_at:now}).eq("source_name","PublicATS");if(saved.error)return json({error:saved.error.message},500);
-  return json({source:"PublicATS",boards:allCount,pinpointBoardsAdded,directoryBoardsAdded,processed:batch.map((b:any)=>b.provider+":"+b.slug),inserted:inserted.length,approved,rejected,pendingReview,errors,message:"Offres publiques Greenhouse, Lever, Ashby, Workable, Recruitee, Teamtailor, Personio, Pinpoint, SmartRecruiters, BambooHR, Breezy, Rippling et Workday importées depuis les pages carrières employeurs."});
+  return json({source:"PublicATS",boards:allCount,pinpointBoardsAdded,directoryBoardsAdded,eightfoldBoardsAdded,processed:batch.map((b:any)=>b.provider+":"+b.slug),inserted:inserted.length,approved,rejected,pendingReview,errors,message:"Offres publiques Greenhouse, Lever, Ashby, Workable, Recruitee, Teamtailor, Personio, Pinpoint, SmartRecruiters, BambooHR, Breezy, Rippling, Workday et Eightfold importées depuis les pages carrières employeurs."});
  }catch(e){return json({error:e instanceof Error?e.message:"Erreur inattendue."},500)}
 });
