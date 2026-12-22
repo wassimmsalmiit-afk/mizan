@@ -196,6 +196,19 @@ Deno.serve(async(req:Request)=>{
    const stateSaved=await supabase.from("mizan_source_sync_state").upsert({source_name:"StoreSignalDirectory",cursor:String(directoryBoardsAdded),backfill_complete:true,last_run_started_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"source_name"});
    if(stateSaved.error)return json({error:"Enregistrement du répertoire StoreSignal impossible.",detail:stateSaved.error.message},500);
   }
+  let workdayState=await supabase.from("mizan_source_sync_state").select("last_run_started_at").eq("source_name","WorkdayDirectory").maybeSingle();
+  const workdaySeedDue=!workdayState.data?.last_run_started_at||Date.now()-new Date(workdayState.data.last_run_started_at).getTime()>86400000;
+  let workdayBoardsAdded=0;
+  if(workdaySeedDue){
+   const workdayResponse=await fetch("https://raw.githubusercontent.com/ConorsCode/open-jobs-data/main/companies.json",{headers:{Accept:"application/json","User-Agent":"MIZAN-JobBoard/1.0"},signal:AbortSignal.timeout(12000)});
+   if(!workdayResponse.ok)return json({error:"Répertoire Workday public indisponible.",status:workdayResponse.status},502);
+   const companies=await workdayResponse.json();
+   const workdayRows=(Array.isArray(companies)?companies:[]).filter((x:any)=>x.platform==="workday"&&x.workday?.tenant&&x.workday?.shard&&x.workday?.site).map((x:any)=>({provider:"workday",company_name:txt(x.name),board_slug:String(x.workday.tenant)+"~"+String(x.workday.shard)+"~"+String(x.workday.site),source_dataset:"ConorsCode open-jobs-data Workday directory",source_license:"MIT (repository)",source_attribution_url:"https://github.com/ConorsCode/open-jobs-data",is_active:true}));
+   if(workdayRows.length){const saved=await supabase.from("mizan_ats_board_directory").upsert(workdayRows,{onConflict:"provider,board_slug",ignoreDuplicates:true});if(saved.error)return json({error:"Import du répertoire Workday impossible.",detail:saved.error.message},500);}
+   workdayBoardsAdded=workdayRows.length;
+   const stateSaved=await supabase.from("mizan_source_sync_state").upsert({source_name:"WorkdayDirectory",cursor:String(workdayBoardsAdded),backfill_complete:true,last_run_started_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"source_name"});
+   if(stateSaved.error)return json({error:"Enregistrement du répertoire Workday impossible.",detail:stateSaved.error.message},500);
+  }
   let {data:discoveryState}=await supabase.from("mizan_source_sync_state").select("*").eq("source_name","ATSDiscovery").maybeSingle();
   if(!discoveryState){const created=await supabase.from("mizan_source_sync_state").insert({source_name:"ATSDiscovery",cursor:"",backfill_complete:false,updated_at:new Date().toISOString()}).select("*").single();if(created.error)return json({error:"Création du curseur de découverte impossible.",detail:created.error.message},500);discoveryState=created.data;}
   const since=discoveryState?.last_run_started_at?new Date(new Date(discoveryState.last_run_started_at).getTime()-120000).toISOString():"2020-01-01T00:00:00.000Z";
