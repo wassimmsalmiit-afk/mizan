@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { XMLParser } from "npm:fast-xml-parser@4.5.3";
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}});
 const clean=(v:unknown)=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const dbKey=(v:unknown)=>String(v??"").trim().replace(/\s+/g," ").toLowerCase();
 const txt=(v:unknown)=>String(v??"").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/\s+/g," ").trim();
 const html=(v:unknown)=>txt(String(v??"").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<br\s*\/?>/gi,"\n").replace(/<\/(p|div|li|h[1-6])>/gi,"\n"));
 function boardFromUrl(raw:string){
@@ -163,15 +164,7 @@ Deno.serve(async(req:Request)=>{
    const batch:any[]=(page.data||[]).map((row:any)=>({provider:providerNames[String(row.provider||"").toLowerCase()],slug:String(row.board_slug||""),region:"",company:txt(row.company_name)||String(row.board_slug||"")}));
    if(batch.length<20&&total>batch.length){const wrap=await supabase.from("mizan_ats_board_directory").select("provider,company_name,board_slug,source_dataset").eq("is_active",true).order("source_dataset",{ascending:false}).order("board_slug").order("provider").range(0,19-batch.length);if(wrap.error)return json({error:"Lecture du lot ATS complémentaire impossible.",detail:wrap.error.message},500);for(const row of wrap.data||[])batch.push({provider:providerNames[String(row.provider||"").toLowerCase()],slug:String(row.board_slug||""),region:"",company:txt(row.company_name)||String(row.board_slug||"")});}
    const allCount=total;
-   const existing:any[]=[];
-   for(let start=0;start<30000;start+=1000){
-    const page=await supabase.from("jobs").select("source_url,company_name,title,city").in("status",["active","pending"]).order("id",{ascending:true}).range(start,start+999);
-    if(page.error)return json({error:page.error.message},500);
-    existing.push(...(page.data||[]));if((page.data||[]).length<1000)break;
-   }
-   const urls=new Set(existing.map((x:any)=>normUrl(String(x.source_url||""))).filter(Boolean));
-   const keys=new Set(existing.map((x:any)=>[clean(x.company_name),clean(x.title),clean(x.city)].join("|")));
-   const rows:any[]=[],errors:string[]=[];
+   const candidates:any[]=[],seenUrls=new Set<string>(),seenKeys=new Set<string>(),errors:string[]=[];
   for(let offset=0;offset<batch.length;offset+=4){
     const chunk=batch.slice(offset,offset+4);
     const fetched=await Promise.all(chunk.map(async(b:any)=>{
@@ -183,16 +176,44 @@ Deno.serve(async(req:Request)=>{
      if(result.error){errors.push(b.provider+":"+b.slug+" "+result.error);continue}
      for(const j of result.offers){
       if(!frLocation(j.city,j.remote))continue;
-      const u=normUrl(j.url),k=[clean(b.company),clean(j.title),clean(j.city)].join("|");
-      if(!u||urls.has(u)||keys.has(k))continue;
-      const f=flags({...j,company:b.company}),ct=contract(j.type);
-      rows.push({employer_id:null,company_name:b.company.slice(0,240),title:j.title.slice(0,240),description:j.description.slice(0,30000),city:(j.city||"France · localisation à confirmer").slice(0,180),contract_type:ct[0],contract_label:ct[1],salary_text:(j.salary||"Non communiqué").slice(0,140),activity_sector:(j.sector||j.department||"Secteur à préciser").slice(0,160),remote_possible:Boolean(j.remote),entry_level:/entry|junior|intern|graduate|debutant/i.test(clean(j.title+" "+j.description.slice(0,1200))),dress_code_policy:"",dress_code_status:"not_provided",status:"pending",source_type:"partner",source_name:b.provider,source_id:"publicats:"+b.provider.toLowerCase()+":"+b.slug+":"+j.id,source_url:j.url,source_updated_at:j.date,company_activity:[j.sector,j.department].filter(Boolean).join(" · ").slice(0,1000),products_services:"",mission_details:j.description.slice(0,3000),moderation_flags:f,charter_status:"pending_review"});
-      urls.add(u);keys.add(k);
+      const u=normUrl(j.url),k=[dbKey(b.company),dbKey(j.title),dbKey(j.city)].join("|");
+      if(!u||seenUrls.has(u)||seenKeys.has(k))continue;
+      seenUrls.add(u);seenKeys.add(k);
+      candidates.push({b,j,u,k});
      }
     }
    }
+   const candidateUrls=[...new Set(candidates.map((x:any)=>x.u))];
+   const candidateKeys=[...new Set(candidates.map((x:any)=>x.k))];
+   const existingUrls=new Set<string>(),existingKeys=new Set<string>();
+   for(let i=0;i<candidateUrls.length;i+=500){
+    const {data,error}=await supabase.from("jobs").select("source_url_normalized").in("status",["active","pending"]).in("source_url_normalized",candidateUrls.slice(i,i+500));
+    if(error)return json({error:"Déduplication URL ATS impossible.",detail:error.message},500);
+    for(const row of data||[])if(row.source_url_normalized)existingUrls.add(String(row.source_url_normalized));
+   }
+   for(let i=0;i<candidateKeys.length;i+=500){
+    const {data,error}=await supabase.from("jobs").select("job_dedupe_key").in("status",["active","pending"]).in("job_dedupe_key",candidateKeys.slice(i,i+500));
+    if(error)return json({error:"Déduplication titre/entreprise ATS impossible.",detail:error.message},500);
+    for(const row of data||[])if(row.job_dedupe_key)existingKeys.add(String(row.job_dedupe_key));
+   }
+   const rows:any[]=[];
+   for(const candidate of candidates){
+    const {b,j,u,k}=candidate;
+    if(existingUrls.has(u)||existingKeys.has(k))continue;
+    existingUrls.add(u);existingKeys.add(k);
+    const f=flags({...j,company:b.company}),ct=contract(j.type);
+    rows.push({employer_id:null,company_name:b.company.slice(0,240),title:j.title.slice(0,240),description:j.description.slice(0,30000),city:(j.city||"France · localisation à confirmer").slice(0,180),contract_type:ct[0],contract_label:ct[1],salary_text:(j.salary||"Non communiqué").slice(0,140),activity_sector:(j.sector||j.department||"Secteur à préciser").slice(0,160),remote_possible:Boolean(j.remote),entry_level:/entry|junior|intern|graduate|debutant/i.test(clean(j.title+" "+j.description.slice(0,1200))),dress_code_policy:"",dress_code_status:"not_provided",status:"pending",source_type:"partner",source_name:b.provider,source_id:"publicats:"+b.provider.toLowerCase()+":"+b.slug+":"+j.id,source_url:j.url,source_updated_at:j.date,company_activity:[j.sector,j.department].filter(Boolean).join(" · ").slice(0,1000),products_services:"",mission_details:j.description.slice(0,3000),moderation_flags:f,charter_status:"pending_review"});
+   }
   let inserted:any[]=[];if(rows.length){const r=await supabase.from("jobs").upsert(rows,{onConflict:"source_type,source_id",ignoreDuplicates:true}).select("id,moderation_flags");if(r.error)return json({error:r.error.message},500);inserted=r.data||[]}
-  let approved=0,rejected=0,pendingReview=0;for(const row of inserted){const f=Array.isArray(row.moderation_flags)?row.moderation_flags:[];const blocked=f.some((x:string)=>x.startsWith("BLOCAGE CHARTE"));const decision=blocked?"rejected":f.length===0?"approved":"pending_review";if(decision==="pending_review"){pendingReview++;continue}const r=await supabase.rpc("review_mizan_imported_job",{p_job_id:row.id,p_decision:decision,p_note:blocked?"Refus automatique MIZAN : activité explicitement exclue détectée dans les données publiques de l'employeur.":"Prévalidation automatique MIZAN à partir des informations publiques du site employeur. Ce contrôle n'est pas une certification religieuse ; vérifiez les missions et conditions auprès de l'employeur."});if(r.error)return json({error:r.error.message},500);if(blocked)rejected++;else approved++}
+  let approved=0,rejected=0,pendingReview=0;
+  for(const provider of [...new Set(batch.map((b:any)=>b.provider).filter(Boolean))] as string[]){
+   const {data:reviewResult,error:reviewError}=await supabase.rpc("review_mizan_imported_jobs_batch",{p_source_name:provider,p_limit:10000});
+   if(reviewError)return json({error:"Modération en lot ATS impossible.",detail:reviewError.message},500);
+   approved+=Number(reviewResult?.approved||0);rejected+=Number(reviewResult?.rejected||0);
+   const {count,error:pendingError}=await supabase.from("jobs").select("id",{count:"exact",head:true}).eq("source_name",provider).eq("status","pending");
+   if(pendingError)return json({error:"Comptage des annonces ATS en attente impossible.",detail:pendingError.message},500);
+   pendingReview+=count||0;
+  }
   const next=(index+batch.length)%allCount,now=new Date().toISOString();const saved=await supabase.from("mizan_source_sync_state").update({cursor:String(next),backfill_complete:next===0,updated_at:now,last_run_started_at:now}).eq("source_name","PublicATS");if(saved.error)return json({error:saved.error.message},500);
   return json({source:"PublicATS",boards:allCount,pinpointBoardsAdded,processed:batch.map((b:any)=>b.provider+":"+b.slug),inserted:inserted.length,approved,rejected,pendingReview,errors,message:"Offres publiques Greenhouse, Lever, Ashby, Workable, Recruitee, Teamtailor, Personio et Pinpoint importées depuis les pages carrières employeurs."});
  }catch(e){return json({error:e instanceof Error?e.message:"Erreur inattendue."},500)}
