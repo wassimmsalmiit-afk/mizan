@@ -592,3 +592,18 @@
 .cv-version-chip{max-width:100%;padding:9px 12px;border:1px solid #dfe6df;border-radius:999px;background:#fff;color:#526257;font-size:11px;font-weight:700;cursor:pointer}
 .cv-version-chip.active{border-color:#28734b;background:#edf6ef;color:#176b43}
 @media(max-width:640px){.cv-versions-panel{padding:14px}.cv-version-list{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.cv-version-chip{flex:0 0 auto}}
+
+/* Détail d’offre côte à côte, navigation façon Indeed */
+.jobs-split-layout{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(360px,.98fr);align-items:start;gap:18px;margin-top:12px}
+.jobs-split-layout>.job-list{display:grid;gap:10px;min-width:0}
+.job-detail-panel{position:sticky;top:96px;max-height:calc(100vh - 116px);overflow:auto;padding:22px;border:1px solid #e1e9e1;border-radius:15px;background:#fff;box-shadow:0 10px 28px #193c2a0a;scrollbar-width:thin}
+.job-detail-panel.is-empty{min-height:320px;display:grid;place-content:center;text-align:center;color:#607365}
+.job-detail-panel.is-empty strong{font:800 16px Manrope;color:#31543d}
+.job-detail-panel.is-empty p{max-width:230px;font-size:12px;line-height:1.6}
+.job-detail-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.job-detail-close{width:30px;height:30px;border:1px solid #e5ece5;border-radius:8px;background:#fff;color:#607365;font-size:20px;cursor:pointer}
+.job-detail-panel .detail-company h2{font-size:19px;line-height:1.3}
+.job-detail-panel .detail-section{margin-top:20px}
+.job-detail-panel .modal-actions{position:sticky;bottom:-22px;margin:18px -22px -22px;padding:14px 22px;background:#fff;border-top:1px solid #edf1ed}
+@media(max-width:900px){.jobs-split-layout{grid-template-columns:minmax(0,1fr) minmax(300px,.95fr);gap:12px}.job-detail-panel{padding:16px}}
+@media(max-width:680px){.jobs-split-layout{grid-template-columns:1fr}.job-detail-panel{position:relative;top:auto;max-height:none;order:-1}.job-detail-panel.is-empty{display:none}}
