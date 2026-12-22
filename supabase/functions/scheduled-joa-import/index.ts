@@ -119,6 +119,7 @@ Deno.serve(async(req:Request)=>{
     source_id:"joa:"+String(j.id),
     source_url:sourceUrl,
     source_updated_at:lastVerified,
+    application_deadline:iso(j.application_deadline||j.valid_through),
     source_status:"active",
     source_status_checked_at:nowIso,
     company_activity:"Administration publique",
