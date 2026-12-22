@@ -77,8 +77,8 @@ Deno.serve(async(req:Request)=>{
   });
   const candidateNorms=[...new Set(eligible.map((x:any)=>normalizedUrl(safeHttps(x.apply_url)||safeHttps(x.url))).filter(Boolean))];
   const existingRows:any[]=[];
-  for(let i=0;i<candidateNorms.length;i+=200){
-   const {data:found,error:foundError}=await supabase.from("jobs").select("source_url_normalized").in("status",["active","pending"]).in("source_url_normalized",candidateNorms.slice(i,i+200));
+  for(let i=0;i<candidateNorms.length;i+=500){
+   const {data:found,error:foundError}=await supabase.rpc("find_existing_job_source_urls",{p_urls:candidateNorms.slice(i,i+500)});
    if(foundError)return json({error:"Déduplication des offres Stapply impossible",detail:foundError.message},500);
    existingRows.push(...(found||[]));
   }
