@@ -563,14 +563,10 @@ async function loadRemoteJobs(searchQuery='',append=false){
   if(state.entry)request=request.eq('entry_level',true);
   if(searchText.length>=2){
     const groupTerms=JOB_SEARCH_GROUPS.filter(group=>group.re.test(normalizeJobSearch(searchText))).flatMap(group=>group.terms);
-    const terms=[searchText,...groupTerms.slice(0,24),...romeTermsForQuery(searchText).slice(0,2)];
-    const filters=[];
-    for(const term of [...new Set(terms)]){
-      const safe=String(term||'').replace(/[,%()\"]/g,' ').replace(/'/g,'%').replace(/\s+/g,' ').trim();
-      if(safe.length<2)continue;
-      for(const field of ['title','activity_sector'])filters.push(field+'.ilike.%'+safe+'%');
-    }
-    if(filters.length)request=request.or(filters.join(','));
+    const terms=[searchText,...groupTerms.slice(0,18),...romeTermsForQuery(searchText).slice(0,2)];
+    const uniqueTerms=[...new Set(terms.map(term=>String(term||'').replace(/[\\"():!&|*]/g,' ').replace(/\\s+/g,' ').trim()).filter(term=>term.length>=2))];
+    const webQuery=uniqueTerms.map(term=>'"'+term.replace(/"/g,' ')+'"').join(' OR ');
+    if(webQuery)request=request.textSearch('search_vector',webQuery,{type:'websearch',config:'simple'});
   }
   const offset=append?state.jobSearchOffset:0;
   const {data,error}=await request.range(offset,offset+999);
