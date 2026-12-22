@@ -171,36 +171,45 @@ Deno.serve(async(req:Request)=>{
   const token=String(payload?.token||"");
   const {data:authorized,error:authorizationError}=await supabaseAdmin.rpc("validate_mizan_import_token",{p_token:token});
   if(authorizationError||authorized!==true)return json({error:"Accès refusé."},401);
-  const page = Math.max(1, Math.min(4, Number(payload?.page) || Math.floor(new Date().getUTCHours() / 6) + 1));
-  const allTerms = ["technicien support informatique", "technicien helpdesk", "technicien de proximite", "support utilisateurs", "technicien support N1", "technicien support N2", "femme de menage", "aide menagere", "agent de proprete", "employe de menage", "nettoyage bureaux", "agent de nettoyage", "technicien", "support", "assistant", "logistique", "manutentionnaire", "preparateur de commandes", "maintenance", "employe polyvalent", "aide a domicile", "gestionnaire", "ingenieur", "commercial", "comptable", "developpeur", "marketing", "alternance", "stage", "stage informatique", "stage comptabilite", "stage marketing", "stage ressources humaines", "stage logistique", "alternance informatique", "alternance comptabilite", "alternance ressources humaines", "alternance maintenance", "internship", "apprenticeship", "chauffeur livreur", "agent de securite", "cuisinier", "serveur", "ouvrier du batiment", "vente", "manager"];
-  const batchIndex = (page - 1) % 4;
-  const batchSize = Math.ceil(allTerms.length / 4);
+  const cycleSlot = Math.floor(Date.now() / (3 * 60 * 1000));
+   const page = cycleSlot % 11 + 1;
+   const globalRemote = Math.floor(cycleSlot / 11) % 2 === 1;
+   const resultsPage = Math.floor(cycleSlot / 22) % 5 + 1;
+   const allTerms = ["technicien informatique","technicien support informatique","technicien helpdesk","technicien de proximite","support utilisateurs","technicien support N1","technicien support N2","administrateur systemes","administrateur reseaux","developpeur","developpeur web","developpeur logiciel","ingenieur logiciel","data analyst","data engineer","data scientist","cybersecurite","cloud engineer","devops","chef de projet informatique","assistant administratif","assistant de direction","secretaire","gestionnaire administratif","gestionnaire paie","ressources humaines","recruteur","comptable","controleur de gestion","juriste","acheteur","assistant commercial","commercial","business developer","charge de clientele","conseiller client","service client","customer service","agent logistique","logistique","manutentionnaire","preparateur de commandes","cariste","magasinier","chauffeur livreur","chauffeur poids lourd","transport","supply chain","responsable entrepot","technicien maintenance","agent de maintenance","electricien","plombier","mecanicien","ouvrier du batiment","conducteur de travaux","peintre en batiment","agent de proprete","femme de menage","aide menagere","nettoyage bureaux","agent de nettoyage","agent entretien","facility manager","gardien","agent accueil","receptionniste","hotellerie","restauration","cuisinier","commis cuisine","serveur","employe polyvalent","vendeur","conseiller vente","responsable magasin","retail","commerce","marketing","communication","community manager","graphiste","designer","redacteur","traducteur","infirmier","aide soignant","auxiliaire de vie","aide a domicile","educateur","travailleur social","assistant social","psychologue","pharmacien","medical","sante","stage","stage informatique","stage comptabilite","stage marketing","stage ressources humaines","stage logistique","stage ingenieur","stage communication","stage commerce","stage data","alternance","alternance informatique","alternance comptabilite","alternance ressources humaines","alternance maintenance","alternance commerce","alternance marketing","alternance logistique","apprentissage","apprenticeship","internship","graduate","emploi etudiant","job etudiant","temps partiel","interim","cdi","cdd","freelance","remote france","teletravail france","agent production","operateur production","qualite","technicien laboratoire","ingenieur production","technicien bureau etudes","dessinateur projeteur","architecte","urbaniste","paysagiste","agriculture","ouvrier agricole","formateur","enseignant","professeur","assistant pedagogique","conseiller formation","gestionnaire formation","responsable exploitation","coordinateur","chef equipe","manager","directeur operations","analyste","consultant","auditeur","expert comptable","assistant juridique","gestionnaire contrats"];
+  const batchIndex = (page - 1) % 11;
+  const batchSize = Math.ceil(allTerms.length / 11);
   const terms = allTerms.slice(batchIndex * batchSize, (batchIndex + 1) * batchSize);
   const results: any[] = [];
-  for (let offset = 0; offset < terms.length; offset += 2) {
-    const batch = await Promise.all(terms.slice(offset, offset + 2).map(async (term) => {
+  for (let offset = 0; offset < terms.length; offset++) {
+    const term = terms[offset];
     const url = new URL("https://api.yubhub.co/search");
     url.searchParams.set("q", term);
-    url.searchParams.set("country", "FR");
-    url.searchParams.set("perPage", "30");
-    url.searchParams.set("page", "1");
+    if (globalRemote) url.searchParams.set("arrangement", "remote");
+     else url.searchParams.set("country", "FR");
+    url.searchParams.set("perPage", "100");
+    url.searchParams.set("page", String(resultsPage));
     url.searchParams.set("sort", "newest");
     try {
-      const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(18000) });
-      if (!response.ok) return { term, status: response.status, jobs: [] };
-      const payload = await response.json();
-      const list = Array.isArray(payload?.jobs) ? payload.jobs
-        : Array.isArray(payload?.data?.jobs) ? payload.data.jobs
-        : Array.isArray(payload?.results) ? payload.results
-        : Array.isArray(payload?.data) ? payload.data
-        : Array.isArray(payload?.items) ? payload.items : [];
-      return { term, status: response.status, jobs: list };
+      const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(5000) });
+      if (!response.ok) results.push({ term, status: response.status, jobs: [] });
+      else {
+        const responsePayload = await response.json();
+        const rawList = Array.isArray(responsePayload?.jobs) ? responsePayload.jobs
+          : Array.isArray(responsePayload?.data?.jobs) ? responsePayload.data.jobs
+          : Array.isArray(responsePayload?.results) ? responsePayload.results
+          : Array.isArray(responsePayload?.data) ? responsePayload.data
+          : Array.isArray(responsePayload?.items) ? responsePayload.items : [];
+        const list = globalRemote ? rawList.filter((job: any) => {
+          const location = [job.location,job.city,job.jobGeo,job.jobLocation,job.country,job.countryName,job.region,job.countryCode].map(textValue).filter(Boolean).join(" ");
+          return /\b(europe|worldwide|global|emea|european union|france|fr|eu|anywhere)\b/i.test(location);
+        }) : rawList;
+        results.push({ term, status: response.status, jobs: list });
+      }
     } catch (error) {
-      return { term, status: 0, jobs: [], error: error instanceof Error ? error.message : "Erreur réseau" };
+      results.push({ term, status: 0, jobs: [], error: error instanceof Error ? error.message : "Erreur réseau" });
     }
-    }));
-    results.push(...batch);
-    if (offset + 2 < terms.length) await new Promise(resolve => setTimeout(resolve, 1200));
+    // YubHub limits /search to 30 requests/minute/IP: keep this importer below that ceiling.
+    if (offset + 1 < terms.length) await new Promise(resolve => setTimeout(resolve, 2100));
   }
 
   const all = results.flatMap(result => result.jobs);
@@ -212,7 +221,17 @@ Deno.serve(async(req:Request)=>{
   const sourceJobs = [...unique.values()];
   if (!sourceJobs.length) {
     const statuses = results.map(r => ({ term: r.term, status: r.status, error: r.error || null }));
-    return json({ error: "Aucune annonce renvoyée par la recherche YubHub.", statuses, hint: "Le format de réponse ou le filtre pays doit être vérifié avant de relancer." }, 502);
+    const failures = results.filter(r => r.status !== 200);
+    if (failures.length === results.length) {
+      return json({ error: "Toutes les recherches YubHub ont échoué.", statuses }, 502);
+    }
+    return json({
+      source: "YubHub", page, resultsPage, globalRemote, queries: terms.length,
+      received: 0, unique: 0, prepared: 0, inserted: 0,
+      termCounts: results.map(r => ({ term: r.term, count: r.jobs.length, status: r.status })),
+      partialFailures: failures.map(r => ({ term: r.term, status: r.status, error: r.error || null })),
+      message: "Recherche réussie : aucun résultat pour ce lot de mots-clés. La rotation continue automatiquement au prochain passage."
+    });
   }
 
   const rows = sourceJobs.map(mapJob).filter(Boolean);
@@ -247,49 +266,11 @@ Deno.serve(async(req:Request)=>{
     inserted = data || [];
   }
 
-  const reviewedAt = new Date().toISOString();
-  const bySource = new Map<string, any>(rows.map((row: any) => [row.source_id, row]));
-  const sourceIds = rows.map((row: any) => row.source_id);
-  const { data: reviewable, error: reviewFetchError } = await supabaseAdmin.from("jobs")
-    .select("id,source_id")
-    .eq("source_type", "partner")
-    .eq("status", "pending")
-    .eq("charter_status", "pending_review")
-    .in("source_id", sourceIds);
-  if (reviewFetchError) return json({ error: "Import effectué, mais impossible de récupérer les annonces à prévalider.", detail: reviewFetchError.message }, 500);
-
-  let autoApproved = 0, rejected = 0, pendingReview = 0;
-  const items = reviewable || [];
-  for (let offset = 0; offset < items.length; offset += 20) {
-    const batch = items.slice(offset, offset + 20);
-    const outcomes = await Promise.all(batch.map(async (item: any) => {
-      const row = bySource.get(item.source_id);
-      if (!row) return { status: "skipped" };
-      const { error: flagsUpdateError } = await supabaseAdmin.from("jobs")
-        .update({ moderation_flags: row.moderation_flags })
-        .eq("id", item.id);
-      if (flagsUpdateError) return { status: "error", message: flagsUpdateError.message };
-      const blocked = row.moderation_flags.some((flag: string) => flag.startsWith("BLOCAGE CHARTE"));
-      const qualityReview = row.moderation_flags.some((flag: string) => flag.includes("page de présentation employeur"));
-      if (qualityReview && !blocked) return { status: "pending" };
-      const decision = blocked ? "rejected" : "approved";
-      const note = blocked
-        ? "Refus automatique : activité explicitement exclue détectée dans les métadonnées YubHub. Contrôle automatisé MIZAN, contestable auprès de la modération."
-        : "Prévalidation automatique sur les métadonnées YubHub : aucun signal exclu ou ambigu détecté. La description complète doit être vérifiée chez l'employeur ; cette prévalidation n'est pas une certification religieuse.";
-      const { error: reviewError } = await supabaseAdmin.rpc("review_mizan_imported_job", {
-        p_job_id: item.id,
-        p_decision: decision,
-        p_note: note
-      });
-      if (reviewError) return { status: "error", message: reviewError.message };
-      return { status: decision };
-    }));
-    const failed = outcomes.find((outcome: any) => outcome.status === "error");
-    if (failed) return json({ error: "Import effectué, mais une décision automatique a échoué.", detail: failed.message }, 500);
-    autoApproved += outcomes.filter((outcome: any) => outcome.status === "approved").length;
-    rejected += outcomes.filter((outcome: any) => outcome.status === "rejected").length;
-    pendingReview += outcomes.filter((outcome: any) => outcome.status === "pending").length;
-  }
+  const {data:reviewResult,error:reviewError}=await supabaseAdmin.rpc("review_mizan_imported_jobs_batch",{p_source_name:"YubHub",p_limit:10000});
+  if(reviewError)return json({error:"Import effectué, mais la prévalidation YubHub a échoué.",detail:reviewError.message},500);
+  const autoApproved=Number(reviewResult?.approved||0),rejected=Number(reviewResult?.rejected||0);
+  const {count:pendingReview,error:pendingError}=await supabaseAdmin.from("jobs").select("id",{count:"exact",head:true}).eq("source_name","YubHub").eq("status","pending");
+  if(pendingError)return json({error:"Comptage des annonces YubHub en attente impossible.",detail:pendingError.message},500);
 
   return json({
     source: "YubHub",
