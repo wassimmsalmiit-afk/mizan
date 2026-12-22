@@ -51,18 +51,31 @@ Deno.serve(async(req:Request)=>{
   }
   if(!selected)return json({skipped:true,message:"Tous les flux Stapply ont été parcourus récemment."});
   const sourceName="Stapply · "+selected.label;
+  const closeStaleBatch=async()=>{
+   let closed=0,more=false;
+   for(let i=0;i<20;i++){
+    const {data,error}=await supabase.rpc("close_stale_stapply_source_jobs",{p_source_name:sourceName,p_scan_started_at:scanStartedAt,p_limit:5000});
+    if(error)throw new Error("Nettoyage des anciennes offres impossible: "+error.message);
+    const n=Number(data||0);closed+=n;
+    if(n===0){more=false;break;}
+    if(i===19)more=true;
+   }
+   return {closed,more};
+  };
   const url="https://storage.stapply.ai/jobs/v1/"+selected.id+"/jobs.parquet";
   const file=await asyncBufferFromUrl({url});
   const metadata=await parquetMetadataAsync(file);
   const totalRows=Number(metadata.num_rows);
   if(offset>=totalRows){
-   const {data:oldRows,error:oldErr}=await supabase.from("jobs").select("id,status,source_status_checked_at").eq("source_name",sourceName).in("status",["active","pending"]).range(0,9999);
-   if(oldErr)return json({error:"Vérification des anciennes offres impossible",detail:oldErr.message},500);
-   const staleIds=(oldRows||[]).filter((x:any)=>!x.source_status_checked_at||new Date(x.source_status_checked_at).getTime()<new Date(scanStartedAt).getTime()).map((x:any)=>x.id);
-   for(let i=0;i<staleIds.length;i+=200){const r=await supabase.from("jobs").update({status:"closed",source_status:"closed",source_status_checked_at:nowIso,updated_at:nowIso}).in("id",staleIds.slice(i,i+200));if(r.error)return json({error:"Fermeture des offres absentes du flux impossible",detail:r.error.message},500)}
+   const cleanup=await closeStaleBatch();
+   if(cleanup.more){
+    const pending=await supabase.from("mizan_source_sync_state").update({cursor:JSON.stringify({offset:totalRows,scan_started_at:scanStartedAt}),backfill_complete:false,updated_at:nowIso}).eq("source_name","Stapply:"+selected.id);
+    if(pending.error)return json({error:"Enregistrement du nettoyage restant impossible",detail:pending.error.message},500);
+    return json({source:sourceName,totalRows,offset,completed:false,cleanupPending:true,expiredClosed:cleanup.closed});
+   }
    const done=await supabase.from("mizan_source_sync_state").update({cursor:"0",backfill_complete:true,last_run_started_at:nowIso,updated_at:nowIso}).eq("source_name","Stapply:"+selected.id);
    if(done.error)return json({error:"Clôture du parcours Stapply impossible",detail:done.error.message},500);
-   return json({source:sourceName,totalRows,offset,completed:true,expiredClosed:staleIds.length});
+   return json({source:sourceName,totalRows,offset,completed:true,expiredClosed:cleanup.closed});
   }
   const end=Math.min(offset+CHUNK,totalRows);
   const rows=await parquetReadObjects({file,compressors,rowStart:offset,rowEnd:end,columns:["global_id","url","title","company","location","country_iso","region","is_remote","salary_summary","salary_min","salary_max","salary_currency","employment_type","department","team","description","posted_at","source_updated_at","apply_url","fetched_at","application_deadline","experience","job_category","is_stale"]});
@@ -116,15 +129,14 @@ Deno.serve(async(req:Request)=>{
   if(pendingError)return json({error:"Comptage des annonces en attente impossible",detail:pendingError.message},500);
   pendingReview=pendingCount||0;
   const nextCursor=JSON.stringify({offset:end,scan_started_at:scanStartedAt});
-  const complete=end>=totalRows;
+  let complete=end>=totalRows,expiredClosed=0,cleanupPending=false;
   if(complete){
-   const {data:oldRows,error:oldErr}=await supabase.from("jobs").select("id,status,source_status_checked_at").eq("source_name",sourceName).in("status",["active","pending"]).range(0,9999);
-   if(oldErr)return json({error:"Vérification des anciennes offres impossible",detail:oldErr.message},500);
-   const staleIds=(oldRows||[]).filter((x:any)=>!x.source_status_checked_at||new Date(x.source_status_checked_at).getTime()<new Date(scanStartedAt).getTime()).map((x:any)=>x.id);
-   for(let i=0;i<staleIds.length;i+=200){const r=await supabase.from("jobs").update({status:"closed",source_status:"closed",source_status_checked_at:nowIso,updated_at:nowIso}).in("id",staleIds.slice(i,i+200));if(r.error)return json({error:"Fermeture des offres absentes du flux impossible",detail:r.error.message},500)}
+   const cleanup=await closeStaleBatch();
+   expiredClosed=cleanup.closed;cleanupPending=cleanup.more;
+   if(cleanup.more)complete=false;
   }
   const saved=await supabase.from("mizan_source_sync_state").upsert({source_name:"Stapply:"+selected.id,cursor:complete?"0":nextCursor,backfill_complete:complete,last_run_started_at:complete?nowIso:selectedState.last_run_started_at,updated_at:nowIso},{onConflict:"source_name"});
   if(saved.error)return json({error:"Enregistrement du curseur Stapply impossible",detail:saved.error.message},500);
-  return json({source:sourceName,totalRows,offset,end,eligible:eligible.length,inserted,duplicateSkipped,approved,rejected,pendingReview,completed:complete,license:"CC0 1.0",updatedAt:nowIso});
+  return json({source:sourceName,totalRows,offset,end,eligible:eligible.length,inserted,duplicateSkipped,approved,rejected,pendingReview,completed:complete,cleanupPending,expiredClosed,license:"CC0 1.0",updatedAt:nowIso});
  }catch(e){return json({error:e instanceof Error?e.message:String(e)},500)}
 });
