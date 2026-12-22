@@ -651,3 +651,14 @@
 .cv-ai-panel .cv-ai-actions{align-items:flex-start}
 .cv-ai-panel .cv-ai-actions small{max-width:560px;line-height:1.5}
 @media(max-width:720px){.cv-mode-grid{grid-template-columns:1fr}.cv-mode-card{min-height:0}.cv-start-panel{padding:16px}.cv-upload-large{grid-template-columns:1fr}.cv-upload-large .cv-privacy-note{grid-column:auto}}
+
+/* MIZAN — recherche populaire fiable et valeur Premium */
+.jobs-category-list button:disabled{opacity:.58;cursor:wait;transform:none}
+.jobs-category-list button:disabled span{animation:quickSearchPulse 1s ease-in-out infinite}
+@keyframes quickSearchPulse{50%{opacity:.25}}
+.premium-value-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 22px}
+.premium-value-grid article{display:grid;align-content:start;gap:8px;min-height:145px;padding:18px;border:1px solid #e3ebe3;border-radius:14px;background:#fff}
+.premium-value-grid article>span{color:#43805b;font:800 10px Manrope;letter-spacing:1px}
+.premium-value-grid article strong{color:#294533;font:800 14px Manrope}
+.premium-value-grid article p{margin:0;color:#758078;font-size:11px;line-height:1.6}
+@media(max-width:720px){.premium-value-grid{grid-template-columns:1fr}.premium-value-grid article{min-height:0;padding:15px}}
