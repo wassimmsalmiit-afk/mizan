@@ -143,7 +143,7 @@ Deno.serve(async (req: Request) => {
     for(const row of directorySeeds||[]){
       const slug=textValue(row.board_slug);
       if(!slug||!/^[a-z0-9_-]+$/i.test(slug))continue;
-      seedRows.push({company_name:textValue(row.company_name)||slug,source_url:"https://jobs.smartrecruiters.com/"+slug+"/"});
+      seedRows.push({company_name:textValue(row.company_name)||slug,source_url:"https://jobs.smartrecruiters.com/"+slug+"/seed"});
     }
 
     const companies = new Map<string, string>();
