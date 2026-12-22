@@ -198,7 +198,7 @@ function sourceAttributionHtml(j){
  if(name.startsWith('Stapply · ')){
   const slug=String(j.sourceId||'').split(':')[1]||'';
   const label=name.replace(/^Stapply · /,'').replace(/\s*\(lieux Eurostat NUTS CC BY 4\.0\)$/,'');
-  const stapplyLink=slug?'<a href="https://data.stapply.ai/sources/'+encodeURIComponent(slug)+'" target="_blank" rel="noopener noreferrer">Stapply · '+esc(label)+' (CC0 1.0)</a>':'Stapply · '+esc(label)+' (CC0 1.0)';
+  const stapplyLink='<a href="https://data.stapply.ai/sources" target="_blank" rel="noopener noreferrer">Stapply · '+esc(label)+' (CC0 1.0)</a>';
   const eurostat=slug==='eures'?' · Localisation : <a href="https://ec.europa.eu/eurostat/web/nuts" target="_blank" rel="noopener noreferrer">Eurostat NUTS (CC BY 4.0)</a>':'';
   return '<p class="source-link">Source : '+stapplyLink+eurostat+'</p>';
  }
