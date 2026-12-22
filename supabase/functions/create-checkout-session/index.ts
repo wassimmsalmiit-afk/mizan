@@ -14,8 +14,9 @@ Deno.serve(async (req: Request) => {
   const supabase=createClient(Deno.env.get("SUPABASE_URL")!,getPublishableKey(),{global:{headers:{Authorization:auth}},auth:{persistSession:false,autoRefreshToken:false}});
   const {data:{user},error}=await supabase.auth.getUser(token);
   if(error||!user) return json({error:"Session invalide. Reconnectez-vous."},401);
-  const {data:sub}=await supabase.from("subscriptions").select("status").eq("user_id",user.id).maybeSingle();
-  if(sub && ["active","trialing"].includes(sub.status)) return json({error:"Votre abonnement Premium est déjà actif."},409);
+  const {data:sub}=await supabase.from("subscriptions").select("status,current_period_end").eq("user_id",user.id).maybeSingle();
+  const subscriptionStillActive=Boolean(sub&&["active","trialing"].includes(sub.status)&&(!sub.current_period_end||new Date(sub.current_period_end).getTime()>Date.now()));
+  if(subscriptionStillActive) return json({error:"Votre abonnement Premium est déjà actif."},409);
   const priceResponse=await fetch("https://api.stripe.com/v1/prices/"+encodeURIComponent(priceId),{headers:{Authorization:"Bearer "+stripeKey}});
   const price=await priceResponse.json();
   if(!priceResponse.ok||price.unit_amount!==999||price.currency!=="eur"||price.recurring?.interval!=="month") return json({error:"Le prix Stripe configuré doit être exactement 9,99 € par mois."},400);
