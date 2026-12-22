@@ -103,10 +103,13 @@ Deno.serve(async(req:Request)=>{
    if(upsertError)return json({source:"Jobr.pro",error:"Enregistrement impossible",detail:upsertError.message,inserted},500);
    inserted+=newRows?.length||0;
   }
-  const {data:moderation,error:moderationError}=await db.rpc("review_mizan_imported_jobs_batch",{p_source_name:"Jobr.pro",p_limit:1000});
-  if(moderationError)return json({source:"Jobr.pro",error:"Modération groupée impossible",detail:moderationError.message,inserted},500);
-  approved=Number(moderation?.approved||0);
-  rejected=Number(moderation?.rejected||0);
+  for(let pass=0;pass<50;pass++){
+   const {data:moderation,error:moderationError}=await db.rpc("review_mizan_imported_jobs_batch",{p_source_name:"Jobr.pro",p_limit:20});
+   if(moderationError)return json({source:"Jobr.pro",error:"Modération groupée impossible",detail:moderationError.message,inserted,approved,rejected},500);
+   const batchApproved=Number(moderation?.approved||0),batchRejected=Number(moderation?.rejected||0);
+   approved+=batchApproved;rejected+=batchRejected;
+   if(batchApproved+batchRejected<20)break;
+  }
   const {count:pendingCount,error:pendingError}=await db.from("jobs").select("id",{count:"exact",head:true}).eq("source_type","partner").eq("source_name","Jobr.pro").eq("status","pending").eq("charter_status","pending_review");
   if(pendingError)return json({source:"Jobr.pro",error:"Comptage des offres en attente impossible",detail:pendingError.message,inserted},500);
   pendingReview=Number(pendingCount||0);
