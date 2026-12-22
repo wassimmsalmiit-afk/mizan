@@ -17,6 +17,8 @@ function boardFromUrl(raw:string){
   if(h.endsWith(".breezy.hr"))return {provider:"Breezy",slug:h.split(".")[0],region:""};
   if(h==="ats.rippling.com"||h==="jobs.rippling.com"){const slug=decodeURIComponent(p[0]||"");return slug?{provider:"Rippling",slug,region:""}:null}
   if(h==="careers.smartrecruiters.com"){const slug=decodeURIComponent(p[0]||"");return slug?{provider:"SmartRecruiters",slug,region:""}:null}
+  const wd=h.match(/^([a-z0-9-]+)\.(wd\d+)\.myworkdayjobs\.com$/);
+  if(wd){const parts=p.filter(x=>!/^([a-z]{2}-[A-Z]{2})$/.test(x));const site=parts[0]||"";return site?{provider:"Workday",slug:wd[1]+"~"+wd[2]+"~"+site,region:""}:null}
   if(h.endsWith(".recruitee.com"))return {provider:"Recruitee",slug:h.split(".")[0],region:""};
   if(h.endsWith(".pinpointhq.com"))return {provider:"Pinpoint",slug:h.split(".")[0],region:""};
   if(h.endsWith(".teamtailor.com"))return {provider:"Teamtailor",slug:h.split(".")[0],region:""};
@@ -43,7 +45,8 @@ function applyUrl(raw:string,provider:string,slug:string){
    :provider==="BambooHR"?h===slug.toLowerCase()+".bamboohr.com"
    :provider==="Breezy"?h===slug.toLowerCase()+".breezy.hr"
    :provider==="Rippling"?(h==="ats.rippling.com"||h==="jobs.rippling.com")
-   :provider==="SmartRecruiters"?h==="careers.smartrecruiters.com":false;
+   :provider==="SmartRecruiters"?h==="careers.smartrecruiters.com"
+   :provider==="Workday"?h===slug.split("~")[0]+"."+slug.split("~")[1]+".myworkdayjobs.com":false;
   return ok?u.href:"";
  }catch{return ""}
 }
@@ -80,6 +83,27 @@ function parseCsv(input:string){
  return rows;
 }
 async function getBoard(b:any){
+ if(b.provider==="Workday"){
+  const [tenant,shard,site]=String(b.slug||"").split("~");
+  if(!tenant||!shard||!site)throw new Error("Identifiants Workday incomplets");
+  const host=tenant+"."+shard+".myworkdayjobs.com";
+  const endpoint="https://"+host+"/wday/cxs/"+tenant+"/"+site+"/jobs";
+  const postings:any[]=[];let offset=0,total=0;
+  for(let page=0;page<10;page++){
+   const response=await fetch(endpoint,{method:"POST",headers:{Accept:"application/json","Content-Type":"application/json","User-Agent":"MIZAN-JobBoard/1.0"},body:JSON.stringify({appliedFacets:{},limit:20,offset,searchText:""}),signal:AbortSignal.timeout(10000)});
+   if(!response.ok)throw new Error("Workday HTTP "+response.status);
+   const data=await response.json();if(page===0)total=Number(data.total||0);
+   const batch=Array.isArray(data.jobPostings)?data.jobPostings:[];
+   if(!batch.length)break;
+   for(const x of batch){
+    const externalPath=String(x.externalPath||"");const id=externalPath.split("/").filter(Boolean).pop()||String(x.jobId||x.id||"");
+    const url=externalPath.startsWith("http")?externalPath:"https://"+host+"/"+site+externalPath;
+    postings.push({id,title:txt(x.title),city:txt(x.locationsText||x.location||""),description:"",type:"",salary:"",remote:/remote|teletravail/i.test(String(x.remoteType||"")+" "+String(x.locationsText||"")),date:dateIso(x.postedOn),url,sector:"",department:""});
+   }
+   offset+=batch.length;if(offset>=Math.min(total||offset,200))break;
+  }
+  return postings.filter((x:any)=>x.id&&x.title&&x.url);
+ }
  const s=encodeURIComponent(b.slug);let url="";
  if(b.provider==="Greenhouse")url="https://boards-api.greenhouse.io/v1/boards/"+s+"/jobs?content=true";
  else if(b.provider==="Lever")url="https://api"+(b.region==="eu"?".eu":"")+".lever.co/v0/postings/"+s+"?mode=json";
@@ -175,7 +199,7 @@ Deno.serve(async(req:Request)=>{
   let {data:discoveryState}=await supabase.from("mizan_source_sync_state").select("*").eq("source_name","ATSDiscovery").maybeSingle();
   if(!discoveryState){const created=await supabase.from("mizan_source_sync_state").insert({source_name:"ATSDiscovery",cursor:"",backfill_complete:false,updated_at:new Date().toISOString()}).select("*").single();if(created.error)return json({error:"Création du curseur de découverte impossible.",detail:created.error.message},500);discoveryState=created.data;}
   const since=discoveryState?.last_run_started_at?new Date(new Date(discoveryState.last_run_started_at).getTime()-120000).toISOString():"2020-01-01T00:00:00.000Z";
-  const {data:recent,error:recentError}=await supabase.from("jobs").select("company_name,source_url").eq("source_name","YubHub").not("source_url","is",null).gt("created_at",since).order("created_at",{ascending:true}).limit(1000);
+  const {data:recent,error:recentError}=await supabase.from("jobs").select("company_name,source_url").eq("source_type","partner").not("source_url","is",null).gt("created_at",since).order("created_at",{ascending:true}).limit(1000);
   if(recentError)return json({error:"Découverte des nouvelles pages carrières impossible.",detail:recentError.message},500);
   const discovered:any[]=[];
   for(const row of recent||[]){
@@ -183,8 +207,8 @@ Deno.serve(async(req:Request)=>{
    if(!b){try{const u=new URL(String(row.source_url||""));if(u.hostname==="apply.workable.com"&&u.pathname.startsWith("/j/")){const slug=clean(row.company_name).replace(/\\s+/g,"-");if(slug)b={provider:"Workable",slug,region:""};}}catch{}}
    if(!b)continue;
    const providerKey=String(b.provider).toLowerCase();
-   if(!["greenhouse","lever","ashby","workable","recruitee","teamtailor","personio","pinpoint","smartrecruiters","bamboohr","breezy","rippling"].includes(providerKey))continue;
-   const attribution:any={workable:"https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page",recruitee:"https://support.recruitee.com/en/articles/1066282-api-documentation",teamtailor:"https://support.teamtailor.com/en/articles/11171756-rss-feed-how-to-guide",personio:"https://developer.personio.de/v1.0/reference/get_xml",pinpoint:"https://developers.pinpointhq.com/docs/jobs-json-endpoint"};
+   if(!["greenhouse","lever","ashby","workable","recruitee","teamtailor","personio","pinpoint","smartrecruiters","bamboohr","breezy","rippling","workday"].includes(providerKey))continue;
+   const attribution:any={workday:"https://github.com/ConorsCode/open-jobs-data",workable:"https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page",recruitee:"https://support.recruitee.com/en/articles/1066282-api-documentation",teamtailor:"https://support.teamtailor.com/en/articles/11171756-rss-feed-how-to-guide",personio:"https://developer.personio.de/v1.0/reference/get_xml",pinpoint:"https://developers.pinpointhq.com/docs/jobs-json-endpoint"};
    discovered.push({provider:providerKey,company_name:txt(row.company_name)||b.slug,board_slug:b.slug,source_dataset:"MIZAN discovered public ATS links",source_license:"Public employer career feed; vendor documentation",source_attribution_url:attribution[providerKey]||"https://github.com/wassimmsalmiit-afk/mizan",is_active:true});
   }
   if(discovered.length){const saved=await supabase.from("mizan_ats_board_directory").upsert(discovered,{onConflict:"provider,board_slug",ignoreDuplicates:true});if(saved.error)return json({error:"Enregistrement des nouveaux ATS impossible.",detail:saved.error.message},500);}
@@ -197,7 +221,7 @@ Deno.serve(async(req:Request)=>{
    if(countResult.error)return json({error:"Comptage du répertoire ATS impossible.",detail:countResult.error.message},500);
    const total=countResult.count||0;if(!total)return json({source:"PublicATS",boards:0,inserted:0});
    let index=Number.parseInt(String(state.cursor||"0"),10)||0;if(index>=total)index=0;
-   const providerNames:any={greenhouse:"Greenhouse",lever:"Lever",ashby:"Ashby",workable:"Workable",recruitee:"Recruitee",teamtailor:"Teamtailor",personio:"Personio",pinpoint:"Pinpoint",smartrecruiters:"SmartRecruiters",bamboohr:"BambooHR",breezy:"Breezy",rippling:"Rippling"};
+   const providerNames:any={greenhouse:"Greenhouse",lever:"Lever",ashby:"Ashby",workable:"Workable",recruitee:"Recruitee",teamtailor:"Teamtailor",personio:"Personio",pinpoint:"Pinpoint",smartrecruiters:"SmartRecruiters",bamboohr:"BambooHR",breezy:"Breezy",rippling:"Rippling",workday:"Workday"};
    const page=await supabase.from("mizan_ats_board_directory").select("provider,company_name,board_slug,source_dataset").eq("is_active",true).order("source_dataset",{ascending:false}).order("board_slug").order("provider").range(index,Math.min(index+19,total-1));
    if(page.error)return json({error:"Lecture du lot ATS impossible.",detail:page.error.message},500);
    const batch:any[]=(page.data||[]).map((row:any)=>({provider:providerNames[String(row.provider||"").toLowerCase()],slug:String(row.board_slug||""),region:"",company:txt(row.company_name)||String(row.board_slug||"")}));
