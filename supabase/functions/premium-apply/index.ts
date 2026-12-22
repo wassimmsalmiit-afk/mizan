@@ -39,7 +39,7 @@ Deno.serve(async(req:Request)=>{
  const sent:any[]=[],prepared:any[]=[],failed:any[]=[];
  for(const job of jobs||[]){
   const prompt="Rédige une lettre de motivation courte, spécifique et crédible en français pour ce poste. N'invente aucune expérience, compétence, formation ou réalisation. N'affirme que ce qui ressort du CV. Si les informations sont insuffisantes, formule sobrement et ne prétends pas à une expérience inexistante. Retourne uniquement la lettre.\n\nCV candidat :\n"+cvText+"\n\nPoste : "+job.title+" chez "+job.company_name+" à "+job.city+"\nAnnonce : "+String(job.description||"").slice(0,3500);
-  const response=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{Authorization:"Bearer "+openai,"Content-Type":"application/json"},body:JSON.stringify({model:Deno.env.get("OPENAI_MODEL")||"gpt-6.3-astra",store:false,max_output_tokens:700,input:prompt})});
+  const response=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{Authorization:"Bearer "+openai,"Content-Type":"application/json"},body:JSON.stringify({model:Deno.env.get("OPENAI_COVER_LETTER_MODEL")||"gpt-6.2-sol",store:false,max_output_tokens:700,input:prompt})});
   const result=await response.json();
   if(!response.ok){failed.push({id:job.id,reason:"Génération IA indisponible"});continue;}
   const letter=(result.output||[]).flatMap((item:any)=>item.type==="message"?(item.content||[]).filter((c:any)=>c.type==="output_text").map((c:any)=>c.text):[]).join("\n").trim();
