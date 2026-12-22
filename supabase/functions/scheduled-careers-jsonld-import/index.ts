@@ -54,7 +54,7 @@ async function scanTarget(t:any){
  const root=new URL(t.url),robotsUrl=new URL("/robots.txt",root).toString();let robots="";
  try{robots=await fetchText(robotsUrl,7000)}catch(e){if(String(e).includes("HTTP 404"))robots="";else throw e}
  if(robots&&!allowedByRobots(robots,root.pathname))return {company:t.company,found:0,skipped:"robots.txt disallow"};
- let maps=sitemapUrls(robots).filter(x=>/^https:\/\//i.test(x)).slice(0,5);
+ let maps=[...robots.matchAll(/^sitemap:\\s*(\\S+)/gim)].map(m=>m[1]).filter(x=>/^https:\/\//i.test(x)).slice(0,5);
  if(!maps.length)maps=[new URL("/sitemap.xml",root).toString()];
  const urls=new Set<string>();
  for(const sm of maps){try{const xml=await fetchText(sm,10000);let locs=sitemapUrls(xml);if(locs.some(x=>/sitemap/i.test(x)&&/\.xml/i.test(x))){for(const child of locs.filter(x=>/sitemap/i.test(x)&&/\.xml/i.test(x)).slice(0,3)){try{locs.push(...sitemapUrls(await fetchText(child,10000)))}catch{}}}
