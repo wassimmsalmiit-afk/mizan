@@ -573,46 +573,41 @@ async function searchEasyJobsLive(query,page=1,append=false){
  const q=String(query||'').trim();
  if(q.length<2){if(!append){state.liveSearchJobs=[];state.liveSearchHasMore=false;state.liveSearchPage=1}return true}
  const normalized=q.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
- let terms=[q],workStudy=false;
+ let term=q,workStudy=false;
  if(/\\b(alternance|apprentissage|apprenti)\\b/.test(normalized)){
-  terms=[q.replace(/\\b(alternance|apprentissage|apprenti)\\b/ig,' ').trim()||'alternance'];workStudy=true;
- }else if(/\\b(btp|batiment|construction|travaux publics|chantier)\\b/.test(normalized))terms=['bâtiment','travaux publics','ouvrier du bâtiment'];
- else if(/\\b(jardin|jardinier|jardinerie|horticulture|paysagiste|espaces verts)\\b/.test(normalized))terms=['jardinier','espaces verts','paysagiste'];
- else if(/\\b(informatique|informaticien|developpeur|developer|cyber|reseau|systeme)\\b/.test(normalized))terms=['informatique','technicien support informatique','développeur'];
+  term=q.replace(/\\b(alternance|apprentissage|apprenti)\\b/ig,' ').trim()||'alternance';workStudy=true;
+ }else if(/\\b(btp|batiment|construction|travaux publics|chantier)\\b/.test(normalized))term='bâtiment';
+ else if(/\\b(jardin|jardinier|jardinerie|horticulture|paysagiste|espaces verts)\\b/.test(normalized))term='jardinier';
+ else if(/\\b(informatique|informaticien|developpeur|developer|cyber|reseau|systeme)\\b/.test(normalized))term='informatique';
  try{
-  const responses=await Promise.all(terms.map(async term=>{
-   const url=new URL('https://api.easyjobs.fr/public/v1/jobs/search');
-   url.searchParams.set('query',term);url.searchParams.set('location',state.searchLocation||'France');
-   url.searchParams.set('published_within_days','30');url.searchParams.set('page',String(page));url.searchParams.set('limit','50');
-   if(workStudy)url.searchParams.set('work_study','true');
-   const response=await fetch(url,{headers:{Accept:'application/json'},cache:'no-store'});
-   if(!response.ok)throw new Error('EasyJobs HTTP '+response.status);
-   return await response.json();
-  }));
-  const prior=append?state.liveSearchJobs:[];
+  const url=new URL('https://api.easyjobs.fr/public/v1/jobs/search');
+  url.searchParams.set('query',term);url.searchParams.set('location',state.searchLocation||'France');
+  url.searchParams.set('published_within_days','30');url.searchParams.set('page',String(page));url.searchParams.set('limit','50');
+  if(workStudy)url.searchParams.set('work_study','true');
+  const response=await fetch(url,{headers:{Accept:'application/json'},cache:'no-store'});
+  if(!response.ok)throw new Error('EasyJobs HTTP '+response.status);
+  const payload=await response.json(),prior=append?state.liveSearchJobs:[];
   const known=new Set([...state.jobs.map(j=>String(j.sourceUrl||'')),...prior.map(j=>String(j.sourceUrl||''))]);
   const incoming=[];
-  for(const payload of responses){
-   for(const raw of Array.isArray(payload.data)?payload.data:[]){
-    const sourceUrl=String(raw.job_url||'').trim();let parsed;
-    try{parsed=new URL(sourceUrl)}catch{continue}
-    if(parsed.protocol!=='https:'||!['easyjobs.fr','www.easyjobs.fr'].includes(parsed.hostname)||known.has(sourceUrl))continue;
-    const title=String(raw.title||'').trim(),company=String(raw.subsidiary||raw.company_name||raw.company||'Employeur non communiqué').trim();
-    if(!title)continue;
-    const rawContract=String(raw.contract_type||raw.contract_label||'');
-    const contract=raw.is_work_study===true||/altern|apprent/i.test(rawContract)?'Alternance':/stage/i.test(rawContract)?'Stage':/\\bcdi\\b|indetermine/i.test(rawContract)?'CDI':/\\bcdd\\b|determine/i.test(rawContract)?'CDD':/interim|temporaire/i.test(rawContract)?'Intérim':'Autre';
-    const place=[raw.location,raw.postcode,raw.region].filter(Boolean).join(' · ')||'France · lieu à préciser';
-    const validThrough=raw.valid_through?new Date(raw.valid_through):null;
-    if(validThrough&&!Number.isNaN(validThrough.getTime())&&validThrough.getTime()<Date.now())continue;
-    const description=String(raw.position||raw.description||raw.profile||raw.snippet||'').slice(0,5000);
-    const job={id:'easyjobs-live:'+String(raw.id||sourceUrl),company,initials:company.slice(0,1).toUpperCase(),title,city:place,distance:null,contract,contractLabel:raw.contract_label||raw.contract_type||contract,salary:raw.salary||'Salaire non communiqué',remote:/remote|teletravail|hybrid|hybride/i.test(String(raw.remote_work_mode||'')),entry:/debutant accepte|sans experience|junior/i.test(String(raw.experience||'')+' '+description.slice(0,300)),activity:raw.activity_sector||raw.sector||raw.industry||'Secteur à vérifier',dress:'Non renseignée',description,missionDetails:String(raw.profile||''),tasks:[],charterStatus:'unverified',sourceUrl,sourceName:'EasyJobs',sourceId:'easyjobs:'+String(raw.id||sourceUrl),sourceUpdatedAt:raw.updated_at||raw.date||null,postedAt:raw.date||raw.updated_at||null,applicationDeadline:raw.valid_through||null,color:'mint',liveSearch:true,externalOnly:true};
-    if(jobIsBlocked(job))continue;
-    known.add(sourceUrl);incoming.push(job);
-   }
+  for(const raw of Array.isArray(payload.data)?payload.data:[]){
+   const sourceUrl=String(raw.job_url||'').trim();let parsed;
+   try{parsed=new URL(sourceUrl)}catch{continue}
+   if(parsed.protocol!=='https:'||!['easyjobs.fr','www.easyjobs.fr'].includes(parsed.hostname)||known.has(sourceUrl))continue;
+   const title=String(raw.title||'').trim(),company=String(raw.subsidiary||raw.company_name||raw.company||'Employeur non communiqué').trim();
+   if(!title)continue;
+   const rawContract=String(raw.contract_type||raw.contract_label||'');
+   const contract=raw.is_work_study===true||/altern|apprent/i.test(rawContract)?'Alternance':/stage/i.test(rawContract)?'Stage':/\\bcdi\\b|indetermine/i.test(rawContract)?'CDI':/\\bcdd\\b|determine/i.test(rawContract)?'CDD':/interim|temporaire/i.test(rawContract)?'Intérim':'Autre';
+   const place=[raw.location,raw.postcode,raw.region].filter(Boolean).join(' · ')||'France · lieu à préciser';
+   const validThrough=raw.valid_through?new Date(raw.valid_through):null;
+   if(validThrough&&!Number.isNaN(validThrough.getTime())&&validThrough.getTime()<Date.now())continue;
+   const description=String(raw.position||raw.description||raw.profile||raw.snippet||'').slice(0,5000);
+   const job={id:'easyjobs-live:'+String(raw.id||sourceUrl),company,initials:company.slice(0,1).toUpperCase(),title,city:place,distance:null,contract,contractLabel:raw.contract_label||raw.contract_type||contract,salary:raw.salary||'Salaire non communiqué',remote:/remote|teletravail|hybrid|hybride/i.test(String(raw.remote_work_mode||'')),entry:/debutant accepte|sans experience|junior/i.test(String(raw.experience||'')+' '+description.slice(0,300)),activity:raw.activity_sector||raw.sector||raw.industry||'Secteur à vérifier',dress:'Non renseignée',description,missionDetails:String(raw.profile||''),tasks:[],charterStatus:'unverified',sourceUrl,sourceName:'EasyJobs',sourceId:'easyjobs:'+String(raw.id||sourceUrl),sourceUpdatedAt:raw.updated_at||raw.date||null,postedAt:raw.date||raw.updated_at||null,applicationDeadline:raw.valid_through||null,color:'mint',liveSearch:true,externalOnly:true};
+   if(jobIsBlocked(job))continue;
+   known.add(sourceUrl);incoming.push(job);
   }
   state.liveSearchJobs=[...prior,...incoming];
   state.liveSearchPage=page;
-  state.liveSearchHasMore=responses.some(payload=>Boolean(payload.pagination?.has_next||payload.pagination?.hasNext||Number(payload.pagination?.total||payload.pagination?.total_count||0)>page*50));
+  state.liveSearchHasMore=Boolean(payload.pagination?.has_next||payload.pagination?.hasNext||Number(payload.pagination?.total||payload.pagination?.total_count||0)>page*50);
   return true;
  }catch(error){
   console.warn('MIZAN EasyJobs:',error?.message||error);
@@ -818,7 +813,7 @@ function bind(){
 
  document.querySelectorAll('[data-quick]').forEach(x=>x.addEventListener('click',()=>runQuickSearch(x.dataset.quick)));const locationInput=document.querySelector('#job-location');const locationBox=document.querySelector('#location-suggestions');if(locationInput){locationInput.addEventListener('input',()=>{clearTimeout(locationSearchTimer);const query=locationInput.value.trim();const seq=++locationSearchSeq;if(query.length<2){if(locationBox){locationBox.hidden=true;locationBox.innerHTML=''}return}locationSearchTimer=setTimeout(async()=>{try{const response=await fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(query)+'&lang=fr&limit=8',{headers:{Accept:'application/json'}});if(!response.ok)throw new Error('Géolocalisation indisponible');const payload=await response.json();if(seq!==locationSearchSeq||!locationBox)return;const seen=new Set();const options=(payload.features||[]).map(feature=>{const p=feature.properties||{};if(p.countrycode&&String(p.countrycode).toUpperCase()!=='FR')return null;const city=String(p.city||p.name||p.locality||'').trim();const postcode=String(p.postcode||'').trim();const stateName=String(p.state||'').trim();const label=[city,postcode].filter(Boolean).join(' ');if(!city||seen.has(label.toLowerCase()))return null;seen.add(label.toLowerCase());const coords=feature.geometry?.coordinates||[];return {label,city,postcode,state:stateName,lon:Number(coords[0]),lat:Number(coords[1])}}).filter(Boolean).slice(0,6);locationBox.innerHTML=options.map((option,index)=>'<button type="button" data-location-option="'+index+'"><span>'+esc(option.label)+'</span><small>'+esc(option.state||'France')+'</small></button>').join('');locationBox.hidden=!options.length;locationBox.querySelectorAll('[data-location-option]').forEach((button,index)=>button.addEventListener('click',()=>{const option=options[index];locationInput.value=option.label;state.searchLocation=option.label;if(Number.isFinite(option.lat)&&Number.isFinite(option.lon)){state.homeCoords={lat:option.lat,lon:option.lon};try{const cache=JSON.parse(localStorage.getItem('mizan-geocode-cache')||'{}');cache[option.label.trim().toLowerCase()]={lat:option.lat,lon:option.lon};localStorage.setItem('mizan-geocode-cache',JSON.stringify(cache))}catch{}}locationBox.hidden=true;locationBox.innerHTML='';locationInput.focus()}))}catch(error){if(seq===locationSearchSeq&&locationBox){locationBox.hidden=true;locationBox.innerHTML='';console.warn('MIZAN location suggestions:',error.message)}}},260);});locationInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(locationBox&&!locationBox.hidden&&locationBox.querySelector('button'))locationBox.querySelector('button').click();else document.querySelector('[data-action="apply-search"]')?.click()}if(e.key==='Escape'&&locationBox){locationBox.hidden=true;locationBox.innerHTML=''}})}const radiusInput=document.querySelector('#search-radius');if(radiusInput)radiusInput.addEventListener('change',async()=>{state.radius=Number(radiusInput.value);await refreshRadarDistances();render()});
  document.querySelectorAll('[data-close]').forEach(x=>x.addEventListener('click',e=>{if(e.target===x){state.modal='';render()}}));
- const search=document.querySelector('#job-search');const romeBox=document.querySelector('#rome-suggestions');if(search)search.addEventListener('input',e=>{state.query=e.target.value;liveSearchSeq++;state.liveSearchJobs=[];state.liveSearchPage=1;state.liveSearchHasMore=false;clearTimeout(liveSearchTimer);clearTimeout(jobSearchTimer);updateLiveResults();const suggestions=romeSuggestionsForQuery(state.query);if(romeBox&&suggestions.length){romeBox.innerHTML=suggestions.map(item=>'<button type="button" data-rome="'+esc(item.n)+'"><span>'+esc(item.n)+'</span><small>'+esc(item.d)+'</small></button>').join('');romeBox.hidden=false;romeBox.querySelectorAll('[data-rome]').forEach(btn=>btn.addEventListener('click',async()=>{state.query=btn.dataset.rome;search.value=state.query;romeBox.hidden=true;await loadRemoteJobs(state.query);await refreshRadarDistances();updateLiveResults();document.querySelector('#opportunities')?.scrollIntoView({behavior:'smooth',block:'start'})}))}else if(romeBox){romeBox.hidden=true;romeBox.innerHTML=''}jobSearchTimer=setTimeout(async()=>{await loadRemoteJobs(state.query);await refreshRadarDistances();updateLiveResults()},350);state.liveSearchBusy=false;updateLiveStatus()});
+ const search=document.querySelector('#job-search');const romeBox=document.querySelector('#rome-suggestions');if(search)search.addEventListener('input',e=>{state.query=e.target.value;liveSearchSeq++;state.liveSearchJobs=[];state.liveSearchPage=1;state.liveSearchHasMore=false;clearTimeout(liveSearchTimer);clearTimeout(jobSearchTimer);updateLiveResults();const suggestions=romeSuggestionsForQuery(state.query);if(romeBox&&suggestions.length){romeBox.innerHTML=suggestions.map(item=>'<button type="button" data-rome="'+esc(item.n)+'"><span>'+esc(item.n)+'</span><small>'+esc(item.d)+'</small></button>').join('');romeBox.hidden=false;romeBox.querySelectorAll('[data-rome]').forEach(btn=>btn.addEventListener('click',async()=>{state.query=btn.dataset.rome;search.value=state.query;romeBox.hidden=true;await loadRemoteJobs(state.query);await refreshRadarDistances();updateLiveResults();document.querySelector('#opportunities')?.scrollIntoView({behavior:'smooth',block:'start'})}))}else if(romeBox){romeBox.hidden=true;romeBox.innerHTML=''}jobSearchTimer=setTimeout(async()=>{await loadRemoteJobs(state.query);await refreshRadarDistances();updateLiveResults()},650);state.liveSearchBusy=false;updateLiveStatus()});
  if(search)search.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.querySelector('[data-action="apply-search"]')?.click()}});
  document.querySelectorAll('[data-cv-mode]').forEach(x=>x.addEventListener('click',()=>{state.cvMode=x.dataset.cvMode;state.aiCoverLetter='';state.cvCurrentVersionId='';if(state.cvMode!=='tailor'){state.aiTargetJobId='';state.aiTargetJobTitle='';state.cv={...state.cvBase}}else if(!state.aiTargetJobId){state.aiTargetJobTitle='';state.cv={...state.cvBase}}render()}));
  document.querySelectorAll('[data-cv]').forEach(x=>x.addEventListener('change',()=>{state.cv[x.dataset.cv]=x.value;if(state.cvCurrentVersionId){const v=state.cvVersions[state.cvCurrentVersionId];if(v){v.cvData={...state.cv};v.updatedAt=new Date().toISOString();persistCvVersion(v)}}else{state.cvBase={...state.cv};persistBaseCv()}save();toast(state.cvCurrentVersionId?'Version modifiée et enregistrée.':'CV de base enregistré.')}));
