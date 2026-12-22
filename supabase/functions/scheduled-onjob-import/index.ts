@@ -110,12 +110,15 @@ Deno.serve(async(req:Request)=>{
   const {data:authorized,error:authError}=await db.rpc("validate_mizan_import_token",{p_token:String(payload.token||"")});
   if(authError||authorized!==true)return json({error:"Accès refusé."},401);
   const base="https://onjob.io/feeds/jobs.json";
-  let current=base;const visited=new Set<string>();const rawJobs:any[]=[];let pagesRead=0;let paginationDebug:any=null;
+  let current=base;const visited=new Set<string>();const rawJobs:any[]=[];let pagesRead=0;let paginationDebug:any=null;let pageError:any=null;
   while(current&&pagesRead<3&&!visited.has(current)){
    visited.add(current);
    const response=await fetch(current,{headers:{Accept:"application/json","User-Agent":"MIZAN-JobBoard/1.0"},signal:AbortSignal.timeout(60000)});
-   if(!response.ok)return json({source:"OnJob.io",error:"Flux indisponible",status:response.status,pagesRead,received:rawJobs.length},502);
-   const data=await response.json();
+   if(!response.ok){pageError={url:current,status:response.status};break;}
+   const bodyText=await response.text();
+   let data:any;
+   try{data=JSON.parse(bodyText);}catch{pageError={url:current,contentType:response.headers.get("content-type"),preview:bodyText.slice(0,120)};break;}
+   if(!paginationDebug)paginationDebug={keys:Object.keys(data||{}),pages:data?.pages??data?.pagination?.pages??null,next:data?.next??data?.next_page??data?.next_page_url??data?.pagination?.next??data?.links?.next??null};
    rawJobs.push(...getJobs(data));
    pagesRead++;
    current=pageUrls(data,current).find(x=>!visited.has(x))||"";
@@ -137,6 +140,6 @@ Deno.serve(async(req:Request)=>{
   }
   const {count:pendingCount,error:pendingError}=await db.from("jobs").select("id",{count:"exact",head:true}).eq("source_type","partner").eq("source_name","OnJob.io").eq("status","pending").eq("charter_status","pending_review");
   if(pendingError)return json({source:"OnJob.io",error:pendingError.message,inserted},500);
-  return json({source:"OnJob.io",pagesRead,received:rawJobs.length,franceOffers:rows.length,inserted,approved,rejected,pendingReview:Number(pendingCount||0),paginationDebug,attribution:"Offres via OnJob.io",message:"Seules les offres localisées en France ou explicitement ouvertes aux candidats en France sont importées."});
+  return json({source:"OnJob.io",pagesRead,received:rawJobs.length,franceOffers:rows.length,inserted,approved,rejected,pendingReview:Number(pendingCount||0),paginationDebug,pageError,attribution:"Offres via OnJob.io",message:"Seules les offres localisées en France ou explicitement ouvertes aux candidats en France sont importées."});
  }catch(error){return json({source:"OnJob.io",error:error instanceof Error?error.message:"Erreur inattendue."},500);}
 });
