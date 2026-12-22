@@ -547,6 +547,8 @@ async function loadRemoteJobs(searchQuery='',append=false){
   const requestId=++jobSearchSeq;
   let request=supabase.from('jobs').select('id,title,description,mission_details,company_activity,products_services,city,contract_type,contract_label,salary_text,activity_sector,company_name,remote_possible,entry_level,dress_code_policy,source_url,charter_status,employer_id,employer_profiles(company_name,sector),source_name,created_at').eq('status','active').eq('charter_status','approved').order('created_at',{ascending:false}).order('id',{ascending:true});
   const searchText=String(searchQuery||'').trim();
+  if(state.contract&&state.contract!=='Tous les contrats')request=request.eq('contract_type',state.contract);
+  if(state.entry)request=request.eq('entry_level',true);
   if(searchText.length>=2){
     const groupTerms=JOB_SEARCH_GROUPS.filter(group=>group.re.test(normalizeJobSearch(searchText))).flatMap(group=>group.terms);
     const terms=[searchText,...groupTerms.slice(0,24),...romeTermsForQuery(searchText).slice(0,2)];
