@@ -102,23 +102,14 @@ Deno.serve(async(req:Request)=>{
    const {data:newRows,error:upsertError}=await db.from("jobs").upsert(batch,{onConflict:"source_type,source_id",ignoreDuplicates:true}).select("id,source_id,status");
    if(upsertError)return json({source:"Jobr.pro",error:"Enregistrement impossible",detail:upsertError.message,inserted},500);
    inserted+=newRows?.length||0;
-   const ids=(newRows||[]).map((x:any)=>x.id);
-   if(!ids.length)continue;
-   const {data:reviewable,error:fetchError}=await db.from("jobs").select("id,source_id,moderation_flags,status").eq("source_type","partner").eq("source_name","Jobr.pro").eq("status","pending").eq("charter_status","pending_review").in("id",ids);
-   if(fetchError)return json({source:"Jobr.pro",error:fetchError.message,inserted},500);
-   for(const row of reviewable||[]){
-    const flagsNow=Array.isArray(row.moderation_flags)?row.moderation_flags:[];
-    const blocked=flagsNow.some((x:string)=>x.startsWith("BLOCAGE CHARTE"));
-    if(flagsNow.length&&!blocked){pendingReview++;continue;}
-    const decision=blocked?"rejected":"approved";
-    const note=blocked
-     ?"Refus automatique MIZAN : activité explicitement exclue détectée dans les données publiques."
-     :"Prévalidation automatique MIZAN : aucun signal d'exclusion détecté dans les données disponibles. Ce contrôle n'est pas une certification religieuse ; vérifiez les missions et conditions auprès de l'employeur.";
-    const {error:reviewError}=await db.rpc("review_mizan_imported_job",{p_job_id:row.id,p_decision:decision,p_note:note});
-    if(reviewError)return json({source:"Jobr.pro",error:"Modération impossible",detail:reviewError.message,inserted},500);
-    if(blocked)rejected++;else approved++;
-   }
   }
+  const {data:moderation,error:moderationError}=await db.rpc("review_mizan_imported_jobs_batch",{p_source_name:"Jobr.pro",p_limit:1000});
+  if(moderationError)return json({source:"Jobr.pro",error:"Modération groupée impossible",detail:moderationError.message,inserted},500);
+  approved=Number(moderation?.approved||0);
+  rejected=Number(moderation?.rejected||0);
+  const {count:pendingCount,error:pendingError}=await db.from("jobs").select("id",{count:"exact",head:true}).eq("source_type","partner").eq("source_name","Jobr.pro").eq("status","pending").eq("charter_status","pending_review");
+  if(pendingError)return json({source:"Jobr.pro",error:"Comptage des offres en attente impossible",detail:pendingError.message,inserted},500);
+  pendingReview=Number(pendingCount||0);
   return json({source:"Jobr.pro",fetched:rawJobs.length,valid:rows.length,inserted,approved,rejected,pendingReview,attribution:"Offres via Jobr.pro",sourceUrl:"https://jobr.pro/job-feed",message:"Flux France importé. Les annonces liées à la musique sont automatiquement refusées par la règle centrale MIZAN."});
  }catch(error){return json({source:"Jobr.pro",error:error instanceof Error?error.message:"Erreur inattendue."},500);}
 });
