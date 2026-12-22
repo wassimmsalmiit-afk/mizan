@@ -78,7 +78,8 @@ function textValue(value: unknown): string {
 
 function contractType(label: string): string {
   const value = label.toLowerCase();
-  if (/internship|intern|stage|apprenticeship/.test(value)) return "Stage";
+  if (/apprenticeship|apprentice|apprentissage|alternance|alternating|work.?study/.test(value)) return "Alternance";
+  if (/internship|intern|stage/.test(value)) return "Stage";
   if (/part.?time|temps partiel/.test(value)) return "Temps partiel";
   if (/fixed.?term|temporary|cdd/.test(value)) return "CDD";
   if (/freelance|self.?employed|contractor/.test(value)) return "Freelance";
