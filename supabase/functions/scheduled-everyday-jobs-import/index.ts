@@ -6,7 +6,9 @@ const clean=(v:unknown)=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]
 const txt=(v:unknown)=>String(v??"").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/\s+/g," ").trim();
 const searches=[
  "manutentionnaire","agent de nettoyage","preparateur de commandes","employe polyvalent",
- "aide demenageur","monteur de meubles","jardinier","plongeur","mise en rayon","agent de conditionnement"
+ "aide demenageur","monteur de meubles","jardinier","plongeur","mise en rayon","agent de conditionnement",
+ "electricien batiment","plombier","macon","peintre en batiment","menuisier","carreleur",
+ "manoeuvre chantier","ouvrier chantier","conducteur engins chantier","technicien support informatique","developpeur informatique","administrateur systemes et reseaux","technicien reseaux","cybersecurite","alternance informatique","alternance batiment","alternance espaces verts","agent espaces verts","jardinier paysagiste","horticulteur","pepinieriste","vendeur jardinerie"
 ];
 const forbiddenHosts=/(^|\.)(jooble|indeed|adzuna|linkedin|glassdoor|monster|francetravail|pole-emploi|hellowork|meteojob|jobijoba|optioncarriere|talent|jobrapido|keljob|apec)\./i;
 function directEmployerUrl(raw:string){
