@@ -172,9 +172,10 @@ Deno.serve(async(req:Request)=>{
   const {data:authorized,error:authorizationError}=await supabaseAdmin.rpc("validate_mizan_import_token",{p_token:token});
   if(authorizationError||authorized!==true)return json({error:"Accès refusé."},401);
   const page = Math.max(1, Math.min(4, Number(payload?.page) || Math.floor(new Date().getUTCHours() / 6) + 1));
-  const allTerms = ["technicien support informatique", "technicien helpdesk", "technicien de proximite", "support utilisateurs", "technicien support N1", "technicien support N2", "femme de menage", "aide menagere", "agent de proprete", "employe de menage", "nettoyage bureaux", "agent de nettoyage", "technicien", "support", "assistant", "logistique", "manutentionnaire", "preparateur de commandes", "maintenance", "employe polyvalent", "aide a domicile", "gestionnaire", "ingenieur", "commercial", "comptable", "developpeur", "marketing", "alternance", "stage", "chauffeur livreur", "agent de securite", "cuisinier", "serveur", "ouvrier du batiment", "vente", "manager"];
+  const allTerms = ["technicien support informatique", "technicien helpdesk", "technicien de proximite", "support utilisateurs", "technicien support N1", "technicien support N2", "femme de menage", "aide menagere", "agent de proprete", "employe de menage", "nettoyage bureaux", "agent de nettoyage", "technicien", "support", "assistant", "logistique", "manutentionnaire", "preparateur de commandes", "maintenance", "employe polyvalent", "aide a domicile", "gestionnaire", "ingenieur", "commercial", "comptable", "developpeur", "marketing", "alternance", "stage", "stage informatique", "stage comptabilite", "stage marketing", "stage ressources humaines", "stage logistique", "alternance informatique", "alternance comptabilite", "alternance ressources humaines", "alternance maintenance", "internship", "apprenticeship", "chauffeur livreur", "agent de securite", "cuisinier", "serveur", "ouvrier du batiment", "vente", "manager"];
   const batchIndex = (page - 1) % 4;
-  const terms = allTerms.slice(batchIndex * 9, (batchIndex + 1) * 9);
+  const batchSize = Math.ceil(allTerms.length / 4);
+  const terms = allTerms.slice(batchIndex * batchSize, (batchIndex + 1) * batchSize);
   const results: any[] = [];
   for (let offset = 0; offset < terms.length; offset += 2) {
     const batch = await Promise.all(terms.slice(offset, offset + 2).map(async (term) => {
