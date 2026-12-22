@@ -280,11 +280,15 @@ Deno.serve(async (req: Request) => {
       insertedRows = data || [];
     }
 
-    const {data:reviewResult,error:reviewError}=await supabaseAdmin.rpc("review_mizan_imported_jobs_batch",{p_source_name:"SmartRecruiters",p_limit:10000});
-    if(reviewError)return json({error:"Les offres sont importées, mais la prévalidation SmartRecruiters a échoué.",detail:reviewError.message},500);
-    const approved=Number(reviewResult?.approved||0),rejected=Number(reviewResult?.rejected||0);
-    const {count:pendingReview,error:pendingError}=await supabaseAdmin.from("jobs").select("id",{count:"exact",head:true}).eq("source_name","SmartRecruiters").eq("status","pending");
-    if(pendingError)return json({error:"Comptage des annonces SmartRecruiters en attente impossible.",detail:pendingError.message},500);
+    let approved=0,rejected=0,pendingReview:number|null=null;
+    if(insertedRows.length){
+      const {data:reviewResult,error:reviewError}=await supabaseAdmin.rpc("review_mizan_imported_jobs_batch",{p_source_name:"SmartRecruiters",p_limit:10000});
+      if(reviewError)return json({error:"Les offres sont importées, mais la prévalidation SmartRecruiters a échoué.",detail:reviewError.message},500);
+      approved=Number(reviewResult?.approved||0);rejected=Number(reviewResult?.rejected||0);
+      const {count:pending,error:pendingError}=await supabaseAdmin.from("jobs").select("id",{count:"exact",head:true}).eq("source_name","SmartRecruiters").eq("status","pending");
+      if(pendingError)return json({error:"Comptage des annonces SmartRecruiters en attente impossible.",detail:pendingError.message},500);
+      pendingReview=pending||0;
+    }
 
     const nextOffset = position.offset + postings.length;
     const totalFound = Number(listing.totalFound || 0);
