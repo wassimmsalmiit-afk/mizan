@@ -7,7 +7,7 @@ const str=(v:any):string=>{if(v==null)return "";if(typeof v==="string"||typeof v
 const first=(...v:any[])=>{for(const x of v){const s=str(x);if(s)return s;}return "";};
 const arr=(v:any):any[]=>v==null?[]:Array.isArray(v)?v:[v];
 const html=(v:any)=>String(v??"").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<br\s*\/?>/gi,"\n").replace(/<\/(p|div|li|h[1-6])>/gi,"\n").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();
-const onJobUrl=(v:any)=>{try{const u=new URL(str(v),"https://onjob.io");return u.protocol==="https:"&&["onjob.io","www.onjob.io"].includes(u.hostname.toLowerCase())?u.href:"";}catch{return "";}};
+const onJobUrl=(v:any)=>{const s=str(v);if(!s)return "";try{const u=new URL(s,"https://onjob.io");return u.protocol==="https:"&&["onjob.io","www.onjob.io"].includes(u.hostname.toLowerCase())?u.href:"";}catch{return "";}};
 function flattenLocation(job:any):string{
  const loc=arr(job.jobLocation||job.location||job.locations);
  const parts:string[]=[];
@@ -96,6 +96,7 @@ function pageUrls(data:any,base:string){
  const pageList=data.pages??data.pagination?.pages??data.feed?.pages;
  for(const p of arr(pageList)){const u=onJobUrl(typeof p==="string"?p:first(p?.url,p?.href,p?.path,p?.next));if(u)out.push(u);}
  const next=onJobUrl(first(data.next,data.next_page,data.nextPage,data.next_page_url,data.pagination?.next,data.pagination?.next_page_url,data.links?.next,data.feed?.next));
+ const totalPages=Number(data.totalPages||data.total_pages||data.meta?.last_page||1);for(let n=2;n<=Math.min(totalPages,15);n++)out.push("https://onjob.io/feeds/jobs/"+n+".json");
  if(next)out.push(next);
  return [...new Set(out)].filter(x=>x!==base);
 }
@@ -118,7 +119,7 @@ Deno.serve(async(req:Request)=>{
    const bodyText=await response.text();
    let data:any;
    try{data=JSON.parse(bodyText);}catch{pageError={url:current,contentType:response.headers.get("content-type"),preview:bodyText.slice(0,120)};break;}
-   if(!paginationDebug)paginationDebug={keys:Object.keys(data||{}),pages:data?.pages??data?.pagination?.pages??null,next:data?.next??data?.next_page??data?.next_page_url??data?.pagination?.next??data?.links?.next??null};
+   if(!paginationDebug)paginationDebug={keys:Object.keys(data||{}),totalPages:data?.totalPages??data?.total_pages??null,pages:data?.pages??data?.pagination?.pages??null,next:data?.next??data?.next_page??data?.next_page_url??data?.pagination?.next??data?.links?.next??null};
    rawJobs.push(...getJobs(data));
    pagesRead++;
    current=pageUrls(data,current).find(x=>!visited.has(x))||"";
