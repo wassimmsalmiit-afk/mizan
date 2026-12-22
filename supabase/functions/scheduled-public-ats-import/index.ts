@@ -198,10 +198,10 @@ Deno.serve(async(req:Request)=>{
    const total=countResult.count||0;if(!total)return json({source:"PublicATS",boards:0,inserted:0});
    let index=Number.parseInt(String(state.cursor||"0"),10)||0;if(index>=total)index=0;
    const providerNames:any={greenhouse:"Greenhouse",lever:"Lever",ashby:"Ashby",workable:"Workable",recruitee:"Recruitee",teamtailor:"Teamtailor",personio:"Personio",pinpoint:"Pinpoint",smartrecruiters:"SmartRecruiters",bamboohr:"BambooHR",breezy:"Breezy",rippling:"Rippling"};
-   const page=await supabase.from("mizan_ats_board_directory").select("provider,company_name,board_slug,source_dataset").eq("is_active",true).order("source_dataset",{ascending:false}).order("board_slug").order("provider").range(index,Math.min(index+39,total-1));
+   const page=await supabase.from("mizan_ats_board_directory").select("provider,company_name,board_slug,source_dataset").eq("is_active",true).order("source_dataset",{ascending:false}).order("board_slug").order("provider").range(index,Math.min(index+19,total-1));
    if(page.error)return json({error:"Lecture du lot ATS impossible.",detail:page.error.message},500);
    const batch:any[]=(page.data||[]).map((row:any)=>({provider:providerNames[String(row.provider||"").toLowerCase()],slug:String(row.board_slug||""),region:"",company:txt(row.company_name)||String(row.board_slug||"")}));
-   if(batch.length<40&&total>batch.length){const wrap=await supabase.from("mizan_ats_board_directory").select("provider,company_name,board_slug,source_dataset").eq("is_active",true).order("source_dataset",{ascending:false}).order("board_slug").order("provider").range(0,39-batch.length);if(wrap.error)return json({error:"Lecture du lot ATS complémentaire impossible.",detail:wrap.error.message},500);for(const row of wrap.data||[])batch.push({provider:providerNames[String(row.provider||"").toLowerCase()],slug:String(row.board_slug||""),region:"",company:txt(row.company_name)||String(row.board_slug||"")});}
+   if(batch.length<20&&total>batch.length){const wrap=await supabase.from("mizan_ats_board_directory").select("provider,company_name,board_slug,source_dataset").eq("is_active",true).order("source_dataset",{ascending:false}).order("board_slug").order("provider").range(0,19-batch.length);if(wrap.error)return json({error:"Lecture du lot ATS complémentaire impossible.",detail:wrap.error.message},500);for(const row of wrap.data||[])batch.push({provider:providerNames[String(row.provider||"").toLowerCase()],slug:String(row.board_slug||""),region:"",company:txt(row.company_name)||String(row.board_slug||"")});}
    const allCount=total;
    const candidates:any[]=[],seenUrls=new Set<string>(),seenKeys=new Set<string>(),errors:string[]=[];
   for(let offset=0;offset<batch.length;offset+=4){
@@ -225,13 +225,13 @@ Deno.serve(async(req:Request)=>{
    const candidateUrls=[...new Set(candidates.map((x:any)=>x.u))];
    const candidateKeys=[...new Set(candidates.map((x:any)=>x.k))];
    const existingUrls=new Set<string>(),existingKeys=new Set<string>();
-   for(let i=0;i<candidateUrls.length;i+=500){
-    const {data,error}=await supabase.from("jobs").select("source_url_normalized").in("status",["active","pending"]).in("source_url_normalized",candidateUrls.slice(i,i+500));
+   for(let i=0;i<candidateUrls.length;i+=100){
+    const {data,error}=await supabase.from("jobs").select("source_url_normalized").in("status",["active","pending"]).in("source_url_normalized",candidateUrls.slice(i,i+100));
     if(error)return json({error:"Déduplication URL ATS impossible.",detail:error.message},500);
     for(const row of data||[])if(row.source_url_normalized)existingUrls.add(String(row.source_url_normalized));
    }
-   for(let i=0;i<candidateKeys.length;i+=500){
-    const {data,error}=await supabase.from("jobs").select("job_dedupe_key").in("status",["active","pending"]).in("job_dedupe_key",candidateKeys.slice(i,i+500));
+   for(let i=0;i<candidateKeys.length;i+=100){
+    const {data,error}=await supabase.from("jobs").select("job_dedupe_key").in("status",["active","pending"]).in("job_dedupe_key",candidateKeys.slice(i,i+100));
     if(error)return json({error:"Déduplication titre/entreprise ATS impossible.",detail:error.message},500);
     for(const row of data||[])if(row.job_dedupe_key)existingKeys.add(String(row.job_dedupe_key));
    }
