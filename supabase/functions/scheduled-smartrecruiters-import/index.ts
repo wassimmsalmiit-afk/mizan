@@ -134,6 +134,18 @@ Deno.serve(async (req: Request) => {
       seedRows.push(...(page.data||[]));if((page.data||[]).length<1000)break;
     }
 
+    const { data: directorySeeds, error: directoryError } = await supabaseAdmin
+      .from("mizan_ats_board_directory")
+      .select("company_name,board_slug")
+      .eq("provider","smartrecruiters")
+      .eq("is_active",true);
+    if(directoryError)return json({error:"Impossible de lire le répertoire SmartRecruiters.",detail:directoryError.message},500);
+    for(const row of directorySeeds||[]){
+      const slug=textValue(row.board_slug);
+      if(!slug||!/^[a-z0-9_-]+$/i.test(slug))continue;
+      seedRows.push({company_name:textValue(row.company_name)||slug,source_url:"https://jobs.smartrecruiters.com/"+slug+"/"});
+    }
+
     const companies = new Map<string, string>();
     const joboIds = new Set<string>();
     for (const row of seedRows || []) {
