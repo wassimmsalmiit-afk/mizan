@@ -7,7 +7,7 @@ const str=(v:any):string=>{if(v==null)return "";if(typeof v==="string"||typeof v
 const first=(...v:any[])=>{for(const x of v){const s=str(x);if(s)return s;}return "";};
 const arr=(v:any):any[]=>v==null?[]:Array.isArray(v)?v:[v];
 const html=(v:any)=>String(v??"").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<br\s*\/?>/gi,"\n").replace(/<\/(p|div|li|h[1-6])>/gi,"\n").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();
-const onJobUrl=(v:any)=>{try{const u=new URL(str(v));return u.protocol==="https:"&&["onjob.io","www.onjob.io"].includes(u.hostname.toLowerCase())?u.href:"";}catch{return "";}};
+const onJobUrl=(v:any)=>{try{const u=new URL(str(v),"https://onjob.io");return u.protocol==="https:"&&["onjob.io","www.onjob.io"].includes(u.hostname.toLowerCase())?u.href:"";}catch{return "";}};
 function flattenLocation(job:any):string{
  const loc=arr(job.jobLocation||job.location||job.locations);
  const parts:string[]=[];
