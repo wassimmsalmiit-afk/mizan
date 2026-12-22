@@ -17,9 +17,9 @@ function queryTerms(q: string) {
     const rest = q.replace(/\b(alternance|apprentissage|apprenti)\b/ig," ").trim();
     return {terms:[rest || "alternance"], workStudy:true};
   }
-  if (/\b(btp|batiment|construction|travaux publics|chantier)\b/.test(n)) return {terms:["bâtiment","travaux publics","ouvrier du bâtiment"],workStudy:false};
-  if (/\b(jardin|jardinier|jardinerie|horticulture|paysagiste|espaces verts)\b/.test(n)) return {terms:["jardinier","espaces verts","paysagiste"],workStudy:false};
-  if (/\b(informatique|informaticien|developpeur|developer|it|cyber|reseau|systeme)\b/.test(n)) return {terms:["informatique","technicien support informatique","développeur"],workStudy:false};
+  if (/\b(btp|batiment|construction|travaux publics|chantier|macon|plombier|electricien|couvreur)\b/.test(n)) return {terms:["maçon","électricien bâtiment","plombier","couvreur","conducteur de travaux","chef de chantier","manœuvre BTP"],workStudy:false};
+  if (/\b(jardin|jardinier|jardinerie|horticulture|paysagiste|espaces verts|pepiniere|elagage)\b/.test(n)) return {terms:["jardinier","paysagiste","horticulteur","pépiniériste","vendeur jardinerie","ouvrier espaces verts","élagueur"],workStudy:false};
+  if (/\b(informatique|informaticien|developpeur|developer|it|cyber|reseau|systeme|support|data)\b/.test(n)) return {terms:["technicien support informatique","développeur","administrateur systèmes réseaux","cybersécurité","data analyst","technicien informatique"],workStudy:false};
   return {terms:[q],workStudy:false};
 }
 function contract(job:any) {
