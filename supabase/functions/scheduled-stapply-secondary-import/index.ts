@@ -76,11 +76,11 @@ Deno.serve(async(req:Request)=>{
    return (france||remote)&&x.is_stale!==true&&(!deadline||Number.isNaN(deadline.getTime())||deadline.getTime()>=now.getTime())&&x.title&&x.company&&description.length>=80&&(safeHttps(x.apply_url)||safeHttps(x.url));
   });
   const candidateNorms=[...new Set(eligible.map((x:any)=>normalizedUrl(safeHttps(x.apply_url)||safeHttps(x.url))).filter(Boolean))];
-  let existingRows:any[]=[];
-  if(candidateNorms.length){
-   const {data:found,error:foundError}=await supabase.from("jobs").select("source_url_normalized").in("status",["active","pending"]).in("source_url_normalized",candidateNorms);
+  const existingRows:any[]=[];
+  for(let i=0;i<candidateNorms.length;i+=200){
+   const {data:found,error:foundError}=await supabase.from("jobs").select("source_url_normalized").in("status",["active","pending"]).in("source_url_normalized",candidateNorms.slice(i,i+200));
    if(foundError)return json({error:"Déduplication des offres Stapply impossible",detail:foundError.message},500);
-   existingRows=found||[];
+   existingRows.push(...(found||[]));
   }
   const urls=new Set(existingRows.map((x:any)=>String(x.source_url_normalized||"")).filter(Boolean));
   const sourceIds=eligible.map((x:any)=>String(x.global_id||x.url));
