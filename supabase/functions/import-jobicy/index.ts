@@ -259,9 +259,13 @@ const handler = async (req: Request) => {
 
   let autoApproved=0,rejected=0,pendingReview:number|null=null;
   if((data||[]).length){
-    const {data:reviewResult,error:reviewError}=await supabaseAdmin.rpc("review_mizan_imported_jobs_batch",{p_source_name:"Jobicy",p_limit:10000});
-    if(reviewError){await supabaseAdmin.rpc("release_jobicy_sync");return json({error:"Les annonces sont importées, mais la prévalidation Jobicy a échoué.",detail:reviewError.message},500);}
-    autoApproved=Number(reviewResult?.approved||0);rejected=Number(reviewResult?.rejected||0);
+    for(let i=0;i<4;i++){
+      const {data:reviewResult,error:reviewError}=await supabaseAdmin.rpc("review_mizan_imported_jobs_batch",{p_source_name:"Jobicy",p_limit:500});
+      if(reviewError){await supabaseAdmin.rpc("release_jobicy_sync");return json({error:"Les annonces sont importées, mais la prévalidation Jobicy a échoué.",detail:reviewError.message},500);}
+      const a=Number(reviewResult?.approved||0),r=Number(reviewResult?.rejected||0);
+      autoApproved+=a;rejected+=r;
+      if(a+r===0)break;
+    }
     const {count:pending,error:pendingError}=await supabaseAdmin.from("jobs").select("id",{count:"exact",head:true}).eq("source_name","Jobicy").eq("status","pending");
     if(pendingError){await supabaseAdmin.rpc("release_jobicy_sync");return json({error:"Comptage des annonces Jobicy en attente impossible.",detail:pendingError.message},500);}
     pendingReview=pending||0;
