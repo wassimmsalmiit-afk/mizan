@@ -1,10 +1,12 @@
-import { withSupabase } from "npm:@supabase/server@^1";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+const supabaseAdmin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -25,7 +27,7 @@ function plainText(html: string): string {
     .replace(/&gt;/gi, ">")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 20000);
+    .slice(0, 10000);
 }
 
 function reviewFlags(job: any): string[] {
@@ -94,10 +96,14 @@ function reviewFlags(job: any): string[] {
 }
 
 function mapContract(job: any): string {
-  const types = Array.isArray(job.jobTypeSlugs) ? job.jobTypeSlugs : [];
-  if (types.includes("internship")) return "Stage";
-  if (types.includes("part-time")) return "Temps partiel";
-  if (types.includes("contract")) return "Autre";
+  const types = Array.isArray(job.jobTypeSlugs) ? job.jobTypeSlugs
+    : Array.isArray(job.jobType) ? job.jobType.map((x: any) => String(x).toLowerCase()) : [];
+  if (types.some((x: string) => /internship|intern|stage/.test(x))) return "Stage";
+  if (types.some((x: string) => /part.?time|temps partiel/.test(x))) return "Temps partiel";
+  if (types.some((x: string) => /apprentice|apprentissage|alternance/.test(x))) return "Alternance";
+  if (types.some((x: string) => /full.?time|permanent|cdi/.test(x))) return "CDI";
+  if (types.some((x: string) => /fixed.?term|temporary|cdd/.test(x))) return "CDD";
+  if (types.some((x: string) => /freelance/.test(x))) return "Freelance";
   return "Autre";
 }
 
@@ -111,40 +117,79 @@ function salaryLabel(job: any): string {
   return [range, currency, period].filter(Boolean).join(" ");
 }
 
-const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
-  const { data: moderator, error: moderatorError } = await ctx.supabase.rpc("is_mizan_moderator");
-  if (moderatorError || moderator !== true) {
-    return json({ error: "Import réservé à la modération MIZAN." }, 403);
-  }
+const handler = async (req: Request) => {
+  const body = await req.json().catch(() => ({}));
+  const { data: authorized, error: authError } = await supabaseAdmin.rpc("validate_mizan_import_token", { p_token: String(body?.token || "") });
+  if (authError || authorized !== true) return json({ error: "Accès refusé." }, 401);
 
-  const { data: claimed, error: claimError } = await ctx.supabaseAdmin.rpc("claim_jobicy_sync");
+  const { data: claimed, error: claimError } = await supabaseAdmin.rpc("claim_jobicy_sync");
   if (claimError) return json({ error: "Impossible de vérifier le délai de synchronisation." }, 500);
   if (claimed !== true) {
     return json({ error: "Import déjà effectué récemment. Réessaie dans environ une heure." }, 429);
   }
 
-  const url = "https://jobicy.com/api/jobs?count=100&geo=france&order=newest";
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(25000),
-    });
-  } catch (error) {
-    await ctx.supabaseAdmin.rpc("release_jobicy_sync");
-    throw error;
+  const collected = new Map<string, any>();
+  const geoStats: any[] = [];
+  let received = 0;
+  const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+  for (const geo of ["france", "europe"]) {
+    const stateName = "Jobicy:" + geo;
+    let { data: syncState, error: stateError } = await supabaseAdmin.from("mizan_source_sync_state").select("*").eq("source_name", stateName).maybeSingle();
+    if (stateError) { await supabaseAdmin.rpc("release_jobicy_sync"); return json({ error: "Lecture du curseur Jobicy impossible.", detail: stateError.message }, 500); }
+    if (!syncState) {
+      const created = await supabaseAdmin.from("mizan_source_sync_state").insert({ source_name: stateName, cursor: "", backfill_complete: false, updated_at: new Date().toISOString() }).select("*").single();
+      if (created.error) { await supabaseAdmin.rpc("release_jobicy_sync"); return json({ error: created.error.message }, 500); }
+      syncState = created.data;
+    }
+    let cursor = String(syncState.cursor || "");
+    if (syncState.updated_at && Date.now() - new Date(syncState.updated_at).getTime() > 23 * 60 * 60 * 1000) cursor = "";
+    let pages = 0, geoReceived = 0, complete = false;
+    for (; pages < 10; pages++) {
+      const params = new URLSearchParams({ count: "100", geo, order: "newest" });
+      if (cursor) params.set("cursor", cursor);
+      const url = "https://jobicy.com/api/jobs?" + params.toString();
+      let response: Response;
+      try {
+        response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+      } catch (error) {
+        await supabaseAdmin.rpc("release_jobicy_sync");
+        return json({ error: "Connexion à Jobicy impossible.", detail: error instanceof Error ? error.message : "Erreur réseau" }, 502);
+      }
+      if (!response.ok) {
+        const retryAfter = response.headers.get("Retry-After");
+        await supabaseAdmin.rpc("release_jobicy_sync");
+        return json({ error: `Jobicy a répondu HTTP ${response.status}.`, retryAfter }, response.status === 429 ? 429 : 502);
+      }
+      const payload = await response.json();
+      if (payload?.success !== true || !Array.isArray(payload.jobs)) {
+        await supabaseAdmin.rpc("release_jobicy_sync");
+        return json({ error: "Réponse Jobicy invalide." }, 502);
+      }
+      received += payload.jobs.length;
+      geoReceived += payload.jobs.length;
+      for (const job of payload.jobs) {
+        const id = job?.id == null ? "" : String(job.id);
+        if (id) collected.set(id, job);
+      }
+      const nextCursor = String(payload.nextCursor || "");
+      if (!nextCursor) { cursor = ""; complete = true; pages++; break; }
+      if (nextCursor === cursor) break;
+      cursor = nextCursor;
+      if (pages < 9) await sleep(1100); // Jobicy : au moins 1 requête/seconde/IP.
+    }
+    const savedState = await supabaseAdmin.from("mizan_source_sync_state").update({
+      cursor: cursor || "",
+      backfill_complete: complete,
+      updated_at: new Date().toISOString(),
+      last_run_started_at: new Date().toISOString(),
+    }).eq("source_name", stateName);
+    if (savedState.error) { await supabaseAdmin.rpc("release_jobicy_sync"); return json({ error: "Sauvegarde du curseur Jobicy impossible.", detail: savedState.error.message }, 500); }
+    geoStats.push({ geo, pages, received: geoReceived, hasMore: Boolean(cursor) });
   }
-  if (!response.ok) {
-    await ctx.supabaseAdmin.rpc("release_jobicy_sync");
-    return json({ error: `Jobicy a répondu HTTP ${response.status}.` }, 502);
-  }
-  const payload = await response.json();
-  if (payload?.success !== true || !Array.isArray(payload.jobs)) {
-    await ctx.supabaseAdmin.rpc("release_jobicy_sync");
-    return json({ error: "Réponse Jobicy invalide." }, 502);
-  }
+  const jobs = [...collected.values()];
+  if (!jobs.length) return json({ source: "Jobicy", received, inserted: 0, geoStats, message: "Aucune nouvelle annonce dans les pages parcourues." });
 
-  const rows = payload.jobs.flatMap((job: any) => {
+  const rows = jobs.flatMap((job: any) => {
     const title = String(job.jobTitle || "").trim();
     const company = String(job.companyName || "").trim();
     const sourceId = job.id == null ? "" : String(job.id);
@@ -199,56 +244,37 @@ const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
   });
 
   if (rows.length === 0) {
-    return json({ source: "Jobicy", received: payload.jobs.length, inserted: 0, message: "Aucune annonce exploitable dans ce flux." });
+    return json({ source: "Jobicy", received, inserted: 0, message: "Aucune annonce exploitable dans ce flux." });
   }
 
-  const { data: inserted, error } = await ctx.supabaseAdmin
+  const { data: inserted, error } = await supabaseAdmin
     .from("jobs")
     .upsert(rows, { onConflict: "source_type,source_id", ignoreDuplicates: true })
     .select("id");
 
   if (error) {
-    await ctx.supabaseAdmin.rpc("release_jobicy_sync");
+    await supabaseAdmin.rpc("release_jobicy_sync");
     return json({ error: "Échec de l'enregistrement des annonces.", detail: error.message }, 500);
   }
 
-  const reviewedAt = new Date().toISOString();
-  const blockedIds = rows.filter((row: any) => row.moderation_flags.some((flag: string) => flag.startsWith("BLOCAGE CHARTE"))).map((row: any) => row.source_id);
-  const reviewIds = rows.filter((row: any) => row.moderation_flags.length > 0 && !row.moderation_flags.some((flag: string) => flag.startsWith("BLOCAGE CHARTE"))).map((row: any) => row.source_id);
-  const approvedIds = rows.filter((row: any) => row.moderation_flags.length === 0).map((row: any) => row.source_id);
-
-  let autoApproved = 0;
-  let rejected = 0;
-  if (blockedIds.length) {
-    const { data, error: reviewError } = await ctx.supabaseAdmin.from("jobs")
-      .update({ status: "rejected", charter_status: "rejected", charter_reviewed_at: reviewedAt,
-        charter_review_note: "Refus automatique : mot-clé d'activité explicitement exclue détecté. " + "Contrôle automatisé MIZAN, à corriger ou contester auprès de la modération." })
-      .eq("source_type", "partner").eq("status", "pending").eq("charter_status", "pending_review")
-      .in("source_id", blockedIds).select("id");
-    if (reviewError) return json({ error: "Les annonces ont été importées, mais le blocage automatique a échoué.", detail: reviewError.message }, 500);
-    rejected = data?.length || 0;
-  }
-  if (approvedIds.length) {
-    const { data, error: reviewError } = await ctx.supabaseAdmin.from("jobs")
-      .update({ status: "active", charter_status: "approved", charter_reviewed_at: reviewedAt,
-        charter_review_note: "Prévalidation automatique MIZAN : aucun mot-clé exclu ni signal ambigu dans les champs fournis par Jobicy. Ce contrôle n'est pas une certification religieuse." })
-      .eq("source_type", "partner").eq("status", "pending").eq("charter_status", "pending_review")
-      .in("source_id", approvedIds).select("id");
-    if (reviewError) return json({ error: "Les annonces ont été importées, mais la publication automatique a échoué.", detail: reviewError.message }, 500);
-    autoApproved = data?.length || 0;
-  }
+  const {data:reviewResult,error:reviewError}=await supabaseAdmin.rpc("review_mizan_imported_jobs_batch",{p_source_name:"Jobicy",p_limit:10000});
+  if(reviewError){await supabaseAdmin.rpc("release_jobicy_sync");return json({error:"Les annonces sont importées, mais la prévalidation Jobicy a échoué.",detail:reviewError.message},500);}
+  const autoApproved=Number(reviewResult?.approved||0),rejected=Number(reviewResult?.rejected||0);
+  const {count:pendingReview,error:pendingError}=await supabaseAdmin.from("jobs").select("id",{count:"exact",head:true}).eq("source_name","Jobicy").eq("status","pending");
+  if(pendingError){await supabaseAdmin.rpc("release_jobicy_sync");return json({error:"Comptage des annonces Jobicy en attente impossible.",detail:pendingError.message},500);}
 
   return json({
     source: "Jobicy",
-    received: payload.jobs.length,
+    received,
     prepared: rows.length,
     inserted: inserted?.length || 0,
     autoApproved,
     rejected,
     pendingReview: reviewIds.length,
+    geoStats,
     message: "Les offres sans signal sont publiées automatiquement ; les mots-clés exclus sont bloqués et les cas ambigus restent en attente.",
   });
-});
+};
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
