@@ -71,10 +71,13 @@ Deno.serve(async(req:Request)=>{
    const description=html(x.description||"");
    return (france||remote)&&x.is_stale!==true&&(!deadline||Number.isNaN(deadline.getTime())||deadline.getTime()>=now.getTime())&&x.title&&x.company&&description.length>=80&&safeHttps(x.apply_url||x.url);
   });
-  const {data:existing,error:existingError}=await supabase.from("jobs").select("id,source_id,source_url,company_name,title,city,description,status").in("status",["active","pending"]).range(0,9999);
-  if(existingError)return json({error:"Lecture des offres existantes impossible",detail:existingError.message},500);
-  const urls=new Set((existing||[]).map((x:any)=>normalizedUrl(String(x.source_url||""))).filter(Boolean));
-  const fingerprints=new Set((existing||[]).map((x:any)=>clean(x.company_name)+"|"+clean(x.title)+"|"+clean(x.city)+"|"+clean(String(x.description||"").slice(0,240))).filter((x:string)=>!x.startsWith("|||")));
+  const existing:any[]=[];
+  for(let start=0;start<20000;start+=1000){
+   const page=await supabase.from("jobs").select("source_url").in("status",["active","pending"]).order("id",{ascending:true}).range(start,start+999);
+   if(page.error)return json({error:"Lecture des offres existantes impossible",detail:page.error.message},500);
+   existing.push(...(page.data||[]));if((page.data||[]).length<1000)break;
+  }
+  const urls=new Set(existing.map((x:any)=>normalizedUrl(String(x.source_url||""))).filter(Boolean));
   const sourceIds=eligible.map((x:any)=>String(x.global_id||x.url));
   const sourceUrlById=new Map<string,string>();
   const newRows:any[]=[];
@@ -85,9 +88,8 @@ Deno.serve(async(req:Request)=>{
    const sourceUrl=safeHttps(x.apply_url)||safeHttps(x.url);
    const norm=normalizedUrl(sourceUrl);
    const description=html(x.description||"");
-   const fp=clean(x.company)+"|"+clean(x.title)+"|"+clean(x.location)+"|"+clean(description.slice(0,240));
-   if(urls.has(norm)||fingerprints.has(fp)){duplicateSkipped++;sourceUrlById.set(id,sourceUrl);continue}
-   urls.add(norm);fingerprints.add(fp);sourceUrlById.set(id,sourceUrl);
+   if(urls.has(norm)){duplicateSkipped++;sourceUrlById.set(id,sourceUrl);continue}
+   urls.add(norm);sourceUrlById.set(id,sourceUrl);
    const category=String(x.job_category||x.department||x.team||"Secteur à préciser");
    const ct=contract(String(x.employment_type||""));
    const salary=x.salary_summary||((x.salary_min||x.salary_max)?[x.salary_min,x.salary_max].filter(Boolean).join("–")+" "+String(x.salary_currency||""):"Non communiqué");
