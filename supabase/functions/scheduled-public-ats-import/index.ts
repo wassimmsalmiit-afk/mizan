@@ -13,6 +13,10 @@ function boardFromUrl(raw:string){
   if(h==="job-boards.greenhouse.io"||h==="boards.greenhouse.io"){const slug=decodeURIComponent(p[0]||"");return slug?{provider:"Greenhouse",slug,region:""}:null}
   if(h==="jobs.lever.co"||h==="jobs.eu.lever.co"){const slug=decodeURIComponent(p[0]||"");return slug?{provider:"Lever",slug,region:h==="jobs.eu.lever.co"?"eu":"us"}:null}
   if(h==="jobs.ashbyhq.com"){const slug=decodeURIComponent(p[0]||"");return slug?{provider:"Ashby",slug,region:""}:null}
+  if(h.endsWith(".bamboohr.com"))return {provider:"BambooHR",slug:h.split(".")[0],region:""};
+  if(h.endsWith(".breezy.hr"))return {provider:"Breezy",slug:h.split(".")[0],region:""};
+  if(h==="ats.rippling.com"||h==="jobs.rippling.com"){const slug=decodeURIComponent(p[0]||"");return slug?{provider:"Rippling",slug,region:""}:null}
+  if(h==="careers.smartrecruiters.com"){const slug=decodeURIComponent(p[0]||"");return slug?{provider:"SmartRecruiters",slug,region:""}:null}
   if(h.endsWith(".recruitee.com"))return {provider:"Recruitee",slug:h.split(".")[0],region:""};
   if(h.endsWith(".pinpointhq.com"))return {provider:"Pinpoint",slug:h.split(".")[0],region:""};
   if(h.endsWith(".teamtailor.com"))return {provider:"Teamtailor",slug:h.split(".")[0],region:""};
@@ -35,7 +39,11 @@ function applyUrl(raw:string,provider:string,slug:string){
    :provider==="Recruitee"?h===slug.toLowerCase()+".recruitee.com"
    :provider==="Teamtailor"?h===slug.toLowerCase()+".teamtailor.com"
    :provider==="Personio"?(h===slug.toLowerCase()+".jobs.personio.de"||h===slug.toLowerCase()+".jobs.personio.com")
-   :provider==="Pinpoint"?h===slug.toLowerCase()+".pinpointhq.com":false;
+   :provider==="Pinpoint"?h===slug.toLowerCase()+".pinpointhq.com"
+   :provider==="BambooHR"?h===slug.toLowerCase()+".bamboohr.com"
+   :provider==="Breezy"?h===slug.toLowerCase()+".breezy.hr"
+   :provider==="Rippling"?(h==="ats.rippling.com"||h==="jobs.rippling.com")
+   :provider==="SmartRecruiters"?h==="careers.smartrecruiters.com":false;
   return ok?u.href:"";
  }catch{return ""}
 }
@@ -81,6 +89,10 @@ async function getBoard(b:any){
  else if(b.provider==="Pinpoint")url="https://"+s+".pinpointhq.com/postings.json?utm_medium=job_board&utm_source=MIZAN";
  else if(b.provider==="Teamtailor")url="https://"+s+".teamtailor.com/jobs.rss?per_page=100&offset=0";
  else if(b.provider==="Personio")url="https://"+s+".jobs.personio.de/xml?language=en";
+ else if(b.provider==="BambooHR")url="https://"+s+".bamboohr.com/careers/list";
+ else if(b.provider==="Breezy")url="https://"+s+".breezy.hr/json?verbose=true";
+ else if(b.provider==="Rippling")url="https://api.rippling.com/platform/api/ats/v1/board/"+s+"/jobs";
+ else if(b.provider==="SmartRecruiters")url="https://api.smartrecruiters.com/v1/companies/"+s+"/postings?limit=100&offset=0";
  let r=await fetch(url,{headers:{Accept:b.provider==="Teamtailor"||b.provider==="Personio"?"application/xml":"application/json","User-Agent":"MIZAN-JobBoard/1.0"},signal:AbortSignal.timeout(8000)});
  if(!r.ok&&b.provider==="Lever"&&b.region!=="eu"){const eu=await fetch("https://api.eu.lever.co/v0/postings/"+s+"?mode=json",{headers:{Accept:"application/json","User-Agent":"MIZAN-JobBoard/1.0"},signal:AbortSignal.timeout(8000)});if(eu.ok)r=eu;}
  if(!r.ok&&b.provider==="Personio"){const alt=await fetch("https://"+s+".jobs.personio.com/xml?language=en",{headers:{Accept:"application/xml","User-Agent":"MIZAN-JobBoard/1.0"},signal:AbortSignal.timeout(8000)});if(alt.ok)r=alt;}
@@ -95,12 +107,20 @@ async function getBoard(b:any){
  }else{
   const data=await r.json();
   if(b.provider==="Greenhouse")list=data.jobs||[];
+  else if(b.provider==="SmartRecruiters")list=data.content||data.postings||[];
+  else if(b.provider==="BambooHR")list=data.result||data.jobs||[];
+  else if(b.provider==="Breezy")list=Array.isArray(data)?data:(data.jobs||data.data||[]);
+  else if(b.provider==="Rippling")list=data.jobs||data.results||data.data||[];
   else if(b.provider==="Lever")list=Array.isArray(data)?data:[];
   else if(b.provider==="Ashby")list=data.jobs||[];
   else if(b.provider==="Workable")list=data.jobs||data.positions||[];
   else if(b.provider==="Recruitee")list=Array.isArray(data)?data:data.offers||data.jobs||data.data||[];
   else if(b.provider==="Pinpoint")list=data.data||data.jobs||data.postings||[];
   list=list.map((x:any)=>{
+   if(b.provider==="SmartRecruiters"){const loc=txt(x.location?.fullLocation||[x.location?.city,x.location?.region,x.location?.country].filter(Boolean).join(", "));const sections=x.jobAd?.sections||{};const description=[sections.jobDescription?.text,sections.qualifications?.text,sections.additionalInformation?.text].filter(Boolean).join("\n\n");const id=String(x.id||"");return {id,title:txt(x.name),city:loc,description:html(description),type:txt(x.typeOfEmployment?.label||""),salary:"",remote:/remote|teletravail/i.test(loc),date:dateIso(x.releasedDate),url:"https://careers.smartrecruiters.com/"+s+"/"+id,sector:txt(x.department?.label||""),department:txt(x.function?.label||"")};}
+   if(b.provider==="BambooHR"){const id=String(x.id||x.jobId||"");const loc=txt(x.location?.city||x.location?.name||x.location||"");return {id,title:txt(x.jobOpeningName||x.title||x.name),city:loc,description:html(x.description||""),type:txt(x.employmentStatus||x.type||""),salary:"",remote:/remote|teletravail/i.test(loc),date:dateIso(x.postingDate||x.createdAt),url:"https://"+s+".bamboohr.com/careers/"+id,sector:txt(x.departmentLabel||x.department||""),department:txt(x.departmentLabel||"")};}
+   if(b.provider==="Breezy"){const id=String(x.id||x._id||"");const loc=txt(x.location?.name||x.location||"");const rawUrl=String(x.url||x.public_url||"");const safeUrl=applyUrl(rawUrl,b.provider,b.slug)||"https://"+s+".breezy.hr/p/"+id;return {id,title:txt(x.name||x.title),city:loc,description:html(x.description||x.description_html||""),type:txt(x.type||x.employment_type||""),salary:txt(x.salary||""),remote:/remote|teletravail/i.test(loc+" "+String(x.remote||"")),date:dateIso(x.published_date||x.published_at),url:safeUrl,sector:txt(x.department||""),department:txt(x.department||"")};}
+   if(b.provider==="Rippling"){const id=String(x.uuid||x.id||"");const loc=txt(x.location?.name||x.location||x.locations?.map?.((v:any)=>v.name||v).join(" · ")||"");const rawUrl=String(x.url||x.job_url||x.apply_url||"");const safeUrl=rawUrl.startsWith("https://")?rawUrl:"https://ats.rippling.com/"+s+"/jobs/"+id;return {id,title:txt(x.title||x.name),city:loc,description:html(x.description||x.description_html||""),type:txt(x.employment_type||x.type||""),salary:txt(x.salary||""),remote:/remote|teletravail/i.test(loc+" "+String(x.workplace_type||"")),date:dateIso(x.published_at||x.created_at),url:safeUrl,sector:txt(x.department||""),department:txt(x.team||"")};}
    if(b.provider==="Pinpoint"){const loc=txt(x.location?.name||x.location_name||"");const dep=txt(x.department?.name||x.department||"");const description=[x.description,x.key_responsibilities,x.skills_knowledge_expertise,x.benefits].filter(Boolean).join("\n\n");return {id:String(x.id||""),title:txt(x.title),city:loc,description:html(description),type:txt(x.employment_type_text||x.employment_type||""),salary:txt(x.compensation||""),remote:/remote|teletravail/i.test(String(x.workplace_type||x.workplace_type_text||"")),date:dateIso(x.published_at||x.created_at),url:applyUrl(x.url,b.provider,b.slug),sector:dep,department:txt(x.division?.name||"")};}
    if(b.provider==="Greenhouse"){const loc=txt(x.location?.name||"");return {id:String(x.id||""),title:txt(x.title),city:loc,description:html(x.content),type:txt(x.metadata?.find?.((m:any)=>/employment/i.test(m.name||""))?.value||""),salary:txt(x.pay_range||""),remote:/remote|teletravail/i.test(loc),date:dateIso(x.first_published||x.updated_at),url:applyUrl(x.absolute_url,b.provider,b.slug),sector:txt((x.departments||[]).map((v:any)=>v.name).join(" · ")),department:txt((x.offices||[]).map((v:any)=>v.name).join(" · "))};}
    if(b.provider==="Lever"){const loc=txt(x.categories?.location||x.categories?.allLocations||"");return {id:String(x.id||""),title:txt(x.text),city:loc,description:txt(x.descriptionPlain)||html(x.description),type:txt(x.categories?.commitment||""),salary:txt(x.salaryDescription||""),remote:/remote|teletravail/i.test(String(x.workplaceType||"")+" "+loc),date:dateIso(x.createdAt),url:applyUrl(x.applyUrl||x.hostedUrl,b.provider,b.slug)||applyUrl(x.hostedUrl,b.provider,b.slug),sector:txt(x.categories?.team||x.categories?.department||""),department:txt(x.categories?.department||"")};}
@@ -136,6 +156,22 @@ Deno.serve(async(req:Request)=>{
    const seedState=await supabase.from("mizan_source_sync_state").upsert({source_name:"PinpointDirectory",cursor:String(pinpointBoardsAdded),last_run_started_at:new Date().toISOString(),updated_at:new Date().toISOString(),backfill_complete:true},{onConflict:"source_name"});
    if(seedState.error)return json({error:"Enregistrement du curseur Pinpoint impossible.",detail:seedState.error.message},500);
   }
+  let directoryState=await supabase.from("mizan_source_sync_state").select("last_run_started_at").eq("source_name","StoreSignalDirectory").maybeSingle();
+  const directorySeedDue=!directoryState.data?.last_run_started_at||Date.now()-new Date(directoryState.data.last_run_started_at).getTime()>86400000;
+  let directoryBoardsAdded=0;
+  if(directorySeedDue){
+   const directoryResponse=await fetch("https://huggingface.co/datasets/storesignalhq/ats-job-boards/resolve/main/boards.csv",{headers:{Accept:"text/csv","User-Agent":"MIZAN-JobBoard/1.0"},signal:AbortSignal.timeout(20000)});
+   if(!directoryResponse.ok)return json({error:"Répertoire StoreSignal indisponible.",status:directoryResponse.status},502);
+   const directoryRows=parseCsv(await directoryResponse.text());
+   const imported=directoryRows.slice(1).map((cols:any[])=>({provider:String(cols[0]||"").trim().toLowerCase(),board_slug:String(cols[1]||"").trim().toLowerCase(),company_name:txt(cols[2])||String(cols[1]||"").trim(),source_dataset:"StoreSignal ATS job boards directory",source_license:"CC BY 4.0",source_attribution_url:"https://huggingface.co/datasets/storesignalhq/ats-job-boards",is_active:true})).filter((x:any)=>["greenhouse","lever","ashby","workable","smartrecruiters","recruitee","personio","teamtailor","bamboohr","breezy","pinpoint","rippling"].includes(x.provider)&&/^[a-z0-9._-]{2,100}$/.test(x.board_slug)&&x.company_name);
+   for(let i=0;i<imported.length;i+=500){
+    const saved=await supabase.from("mizan_ats_board_directory").upsert(imported.slice(i,i+500),{onConflict:"provider,board_slug",ignoreDuplicates:true});
+    if(saved.error)return json({error:"Import du répertoire StoreSignal impossible.",detail:saved.error.message},500);
+   }
+   directoryBoardsAdded=imported.length;
+   const stateSaved=await supabase.from("mizan_source_sync_state").upsert({source_name:"StoreSignalDirectory",cursor:String(directoryBoardsAdded),backfill_complete:true,last_run_started_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"source_name"});
+   if(stateSaved.error)return json({error:"Enregistrement du répertoire StoreSignal impossible.",detail:stateSaved.error.message},500);
+  }
   let {data:discoveryState}=await supabase.from("mizan_source_sync_state").select("*").eq("source_name","ATSDiscovery").maybeSingle();
   if(!discoveryState){const created=await supabase.from("mizan_source_sync_state").insert({source_name:"ATSDiscovery",cursor:"",backfill_complete:false,updated_at:new Date().toISOString()}).select("*").single();if(created.error)return json({error:"Création du curseur de découverte impossible.",detail:created.error.message},500);discoveryState=created.data;}
   const since=discoveryState?.last_run_started_at?new Date(new Date(discoveryState.last_run_started_at).getTime()-120000).toISOString():"2020-01-01T00:00:00.000Z";
@@ -147,7 +183,7 @@ Deno.serve(async(req:Request)=>{
    if(!b){try{const u=new URL(String(row.source_url||""));if(u.hostname==="apply.workable.com"&&u.pathname.startsWith("/j/")){const slug=clean(row.company_name).replace(/\\s+/g,"-");if(slug)b={provider:"Workable",slug,region:""};}}catch{}}
    if(!b)continue;
    const providerKey=String(b.provider).toLowerCase();
-   if(!["greenhouse","lever","ashby","workable","recruitee","teamtailor","personio","pinpoint"].includes(providerKey))continue;
+   if(!["greenhouse","lever","ashby","workable","recruitee","teamtailor","personio","pinpoint","smartrecruiters","bamboohr","breezy","rippling"].includes(providerKey))continue;
    const attribution:any={workable:"https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page",recruitee:"https://support.recruitee.com/en/articles/1066282-api-documentation",teamtailor:"https://support.teamtailor.com/en/articles/11171756-rss-feed-how-to-guide",personio:"https://developer.personio.de/v1.0/reference/get_xml",pinpoint:"https://developers.pinpointhq.com/docs/jobs-json-endpoint"};
    discovered.push({provider:providerKey,company_name:txt(row.company_name)||b.slug,board_slug:b.slug,source_dataset:"MIZAN discovered public ATS links",source_license:"Public employer career feed; vendor documentation",source_attribution_url:attribution[providerKey]||"https://github.com/wassimmsalmiit-afk/mizan",is_active:true});
   }
@@ -161,7 +197,7 @@ Deno.serve(async(req:Request)=>{
    if(countResult.error)return json({error:"Comptage du répertoire ATS impossible.",detail:countResult.error.message},500);
    const total=countResult.count||0;if(!total)return json({source:"PublicATS",boards:0,inserted:0});
    let index=Number.parseInt(String(state.cursor||"0"),10)||0;if(index>=total)index=0;
-   const providerNames:any={greenhouse:"Greenhouse",lever:"Lever",ashby:"Ashby",workable:"Workable",recruitee:"Recruitee",teamtailor:"Teamtailor",personio:"Personio",pinpoint:"Pinpoint"};
+   const providerNames:any={greenhouse:"Greenhouse",lever:"Lever",ashby:"Ashby",workable:"Workable",recruitee:"Recruitee",teamtailor:"Teamtailor",personio:"Personio",pinpoint:"Pinpoint",smartrecruiters:"SmartRecruiters",bamboohr:"BambooHR",breezy:"Breezy",rippling:"Rippling"};
    const page=await supabase.from("mizan_ats_board_directory").select("provider,company_name,board_slug,source_dataset").eq("is_active",true).order("source_dataset",{ascending:false}).order("board_slug").order("provider").range(index,Math.min(index+39,total-1));
    if(page.error)return json({error:"Lecture du lot ATS impossible.",detail:page.error.message},500);
    const batch:any[]=(page.data||[]).map((row:any)=>({provider:providerNames[String(row.provider||"").toLowerCase()],slug:String(row.board_slug||""),region:"",company:txt(row.company_name)||String(row.board_slug||"")}));
@@ -224,6 +260,6 @@ Deno.serve(async(req:Request)=>{
    }
   }
   const next=(index+batch.length)%allCount,now=new Date().toISOString();const saved=await supabase.from("mizan_source_sync_state").update({cursor:String(next),backfill_complete:next===0,updated_at:now,last_run_started_at:now}).eq("source_name","PublicATS");if(saved.error)return json({error:saved.error.message},500);
-  return json({source:"PublicATS",boards:allCount,pinpointBoardsAdded,processed:batch.map((b:any)=>b.provider+":"+b.slug),inserted:inserted.length,approved,rejected,pendingReview,errors,message:"Offres publiques Greenhouse, Lever, Ashby, Workable, Recruitee, Teamtailor, Personio et Pinpoint importées depuis les pages carrières employeurs."});
+  return json({source:"PublicATS",boards:allCount,pinpointBoardsAdded,directoryBoardsAdded,processed:batch.map((b:any)=>b.provider+":"+b.slug),inserted:inserted.length,approved,rejected,pendingReview,errors,message:"Offres publiques Greenhouse, Lever, Ashby, Workable, Recruitee, Teamtailor, Personio et Pinpoint importées depuis les pages carrières employeurs."});
  }catch(e){return json({error:e instanceof Error?e.message:"Erreur inattendue."},500)}
 });
