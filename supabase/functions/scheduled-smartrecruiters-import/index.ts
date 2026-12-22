@@ -278,28 +278,11 @@ Deno.serve(async (req: Request) => {
       insertedRows = data || [];
     }
 
-    let approved = 0, rejected = 0, pendingReview = 0;
-    for (const row of insertedRows) {
-      const flags = Array.isArray(row.moderation_flags) ? row.moderation_flags : [];
-      const blocked = flags.some((flag: string) => flag.startsWith("BLOCAGE CHARTE"));
-      if (blocked) {
-        const { error } = await supabaseAdmin.rpc("review_mizan_imported_job", {
-          p_job_id: row.id, p_decision: "rejected",
-          p_note: "Refus automatique MIZAN : activité explicitement exclue détectée dans les données publiques de l'employeur.",
-        });
-        if (error) return json({ error: "Refus automatique d'une offre impossible.", detail: error.message }, 500);
-        rejected++;
-      } else if (flags.length === 0) {
-        const { error } = await supabaseAdmin.rpc("review_mizan_imported_job", {
-          p_job_id: row.id, p_decision: "approved",
-          p_note: "Prévalidation automatique MIZAN sur les informations publiques disponibles. Ce contrôle n'est pas une certification religieuse ; vérifiez les missions et conditions auprès de l'employeur.",
-        });
-        if (error) return json({ error: "Publication automatique d'une offre impossible.", detail: error.message }, 500);
-        approved++;
-      } else {
-        pendingReview++;
-      }
-    }
+    const {data:reviewResult,error:reviewError}=await supabaseAdmin.rpc("review_mizan_imported_jobs_batch",{p_source_name:"SmartRecruiters",p_limit:10000});
+    if(reviewError)return json({error:"Les offres sont importées, mais la prévalidation SmartRecruiters a échoué.",detail:reviewError.message},500);
+    const approved=Number(reviewResult?.approved||0),rejected=Number(reviewResult?.rejected||0);
+    const {count:pendingReview,error:pendingError}=await supabaseAdmin.from("jobs").select("id",{count:"exact",head:true}).eq("source_name","SmartRecruiters").eq("status","pending");
+    if(pendingError)return json({error:"Comptage des annonces SmartRecruiters en attente impossible.",detail:pendingError.message},500);
 
     const nextOffset = position.offset + postings.length;
     const totalFound = Number(listing.totalFound || 0);
