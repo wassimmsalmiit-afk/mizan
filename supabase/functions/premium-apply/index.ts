@@ -8,9 +8,9 @@ function employerApplyUrl(raw:string,sourceName:string){
   const url=new URL(String(raw||""));
   if(url.protocol!=="https:")return "";
   const host=url.hostname.toLowerCase();
-  const blocked=["jobicy.com","indeed.com","linkedin.com","glassdoor.com","jooble.org","jobrapido.com","talent.com","careerjet.com","monster.com","welcometothejungle.com","adzuna.com"];
+  const blocked=["indeed.com","linkedin.com","glassdoor.com","jooble.org","jobrapido.com","talent.com","careerjet.com","monster.com","welcometothejungle.com","adzuna.com"];
   if(blocked.some(domain=>host===domain||host.endsWith("."+domain)))return "";
-  if(sourceName==="Jobicy")return "";
+
   return url.href;
  }catch{return ""}
 }
