@@ -73,9 +73,6 @@ Deno.serve(async(req:Request)=>{
   if(authError||authorized!==true)return json({error:"Accès refusé"},401);
   const apiKey=Deno.env.get("HEADCOUNT_API_KEY");
   if(!apiKey)return json({skipped:true,reason:"HEADCOUNT_API_KEY is not configured; no external request made."});
-  const {data:lock,error:lockError}=await supabase.rpc("claim_mizan_import_lock",{p_lock_name:"headcount-import",p_lease_seconds:240});
-  if(lockError)return json({error:"Verrouillage de l’import Headcount impossible",detail:lockError.message},500);
-  if(lock!==true)return json({skipped:true,reason:"Un import Headcount est déjà en cours."});
   const headers={Authorization:"Bearer "+apiKey,Accept:"application/json"};
   const now=new Date(),nowIso=now.toISOString(),monthStart=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)).toISOString();
   const usageUrl="https://api.headcountlabs.com/v1/usage/analytics?"+new URLSearchParams({from:monthStart,to:nowIso});
@@ -114,20 +111,8 @@ Deno.serve(async(req:Request)=>{
   if(!response.ok)return json({error:"Lecture des offres Headcount impossible",status:response.status,detail:(await response.text()).slice(0,800)},502);
   const payload=await response.json(),jobs=Array.isArray(payload.data)?payload.data:[];
   const parsed=jobs.map((j:any)=>parseJob(j,nowIso)).filter(Boolean);
-  const urls=[...new Set(parsed.map((x:any)=>x.source_url))];
-  const existingUrls:string[]=[];
-  for(let i=0;i<urls.length;i+=200){
-   const found=await supabase.from("jobs").select("source_url").in("source_url",urls.slice(i,i+200)).in("status",["active","pending"]);
-   if(found.error)return json({error:"Déduplication Headcount impossible",detail:found.error.message},500);
-   existingUrls.push(...(found.data||[]).map((x:any)=>normalizedUrl(String(x.source_url||""))));
-  }
-  const seen=new Set(existingUrls);
-  const newRows=parsed.filter((x:any)=>!seen.has(normalizedUrl(x.source_url)));
-  const existingIds=parsed.map((x:any)=>x.source_id);
-  if(existingIds.length){
-   const updated=await supabase.from("jobs").update({source_status:"active",source_status_checked_at:nowIso}).eq("source_type","partner").in("source_id",existingIds).in("status",["active","pending"]);
-   if(updated.error)return json({error:"Actualisation des annonces Headcount existantes impossible",detail:updated.error.message},500);
-  }
+  // Déduplication atomique : l'index unique source_type/source_id bloque les doublons.
+  const newRows=parsed;
   let inserted=0;const insertedRows:any[]=[];
   for(let i=0;i<newRows.length;i+=100){
    const saved=await supabase.from("jobs").upsert(newRows.slice(i,i+100),{onConflict:"source_type,source_id",ignoreDuplicates:true}).select("id,source_name,moderation_flags");
@@ -135,19 +120,16 @@ Deno.serve(async(req:Request)=>{
    inserted+=(saved.data||[]).length;insertedRows.push(...(saved.data||[]));
   }
   let approved=0,rejected=0,pendingReview=0;
-  const reviewable=insertedRows.filter((row:any)=>{const f=Array.isArray(row.moderation_flags)?row.moderation_flags:[];return f.length===0||f.some((x:string)=>x.startsWith("BLOCAGE CHARTE"));});
-  for(let i=0;i<reviewable.length;i+=20){
-   const results=await Promise.all(reviewable.slice(i,i+20).map(async(row:any)=>{
-    const f=Array.isArray(row.moderation_flags)?row.moderation_flags:[];
-    const blocked=f.some((x:string)=>x.startsWith("BLOCAGE CHARTE"));
-    const decision=blocked?"rejected":"approved";
-    const result=await supabase.rpc("review_mizan_imported_job",{p_job_id:row.id,p_decision:decision,p_note:blocked?"Refus automatique MIZAN : activité explicitement exclue détectée dans les métadonnées publiques Headcount Labs.":"Prévalidation automatique MIZAN à partir des métadonnées publiques Headcount Labs. La description reste chez l’employeur. Ce contrôle n’est pas une certification religieuse ; vérifiez les missions et les activités de l’employeur."});
-    return {error:result.error,decision};
-   }));
-   const failed=results.find((x:any)=>x.error);if(failed)return json({error:"Modération MIZAN Headcount impossible",detail:failed.error.message},500);
-   approved+=results.filter((x:any)=>x.decision==="approved").length;rejected+=results.filter((x:any)=>x.decision==="rejected").length;
+  const sourceNames=[...new Set(insertedRows.map((row:any)=>String(row.source_name||"")).filter(Boolean))];
+  for(const sourceName of sourceNames){
+   for(let pass=0;pass<3;pass++){
+    const result=await supabase.rpc("review_mizan_imported_jobs_batch",{p_source_name:sourceName,p_limit:100});
+    if(result.error)return json({error:"Modération MIZAN Headcount impossible",detail:result.error.message},500);
+    const a=Number(result.data?.approved||0),r=Number(result.data?.rejected||0);
+    approved+=a;rejected+=r;if(a+r===0)break;
+   }
   }
-  pendingReview=insertedRows.length-reviewable.length;
+  pendingReview=Math.max(0,insertedRows.length-approved-rejected);
   const nextCursor=payload.next_cursor||null;
   const done=refreshing||!nextCursor;
   const nextState={cursor:refreshing||done?null:nextCursor,backfill_complete:done,last_refresh_at:done?nowIso:"",snapshot_watermark:payload.snapshot_watermark||null};
