@@ -501,6 +501,7 @@ async function initAuth(){
   render();
   if(state.user && state.isModerator) autoImportSources();
   supabase.auth.onAuthStateChange((_event,session)=>{
+    if(_event==='INITIAL_SESSION'&&state.user?.id===session?.user?.id)return;
     state.user=session?.user||null;
     if(state.user){Promise.all([loadProfile(),checkModerator(),loadSubscription(),loadMyApplications()]).then(async()=>{state.mapLocation=state.profile.city||'Paris';await refreshRadarDistances();render();if(state.isModerator)autoImportSources()})}
     else {state.isModerator=false;state.pendingJobs=[];state.profile={name:'Votre prénom',city:'Paris',email:'',headline:'À la recherche de nouvelles opportunités'};render()}
