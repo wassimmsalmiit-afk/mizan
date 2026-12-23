@@ -165,6 +165,59 @@ function mapJob(job: any) {
 }
 
 
+
+const everyHourFrance=/\b(france|paris|lyon|marseille|toulouse|nice|nantes|strasbourg|montpellier|bordeaux|lille|rennes|reims|toulon|grenoble|dijon|angers|avignon|rouen|caen|amiens|limoges|poitiers|orleans|versailles|nanterre|creteil|saint denis|aix en provence|clermont ferrand|metz|nancy|perpignan|besancon|le havre|cannes|antibes|annecy|chambery|valence|pau|bayonne|la rochelle|lorient|quimper|saint etienne|mulhouse|colmar|ile de france|idf|hauts de france|normandie|bretagne|grand est|occitanie|nouvelle aquitaine|pays de la loire|provence)\b/i;
+const everyHourBlock=/\b(carrefour|auchan|lidl|aldi|e leclerc|leclerc|intermarche|monoprix|franprix|super u|u express|netto|cora|casino supermarche|grocery store|supermarket|hypermarket|supermarche|grande distribution)\b/i;
+async function importJobsEveryHour(cycleSlot:number){
+ if(cycleSlot%20!==0)return {checked:false,reason:"Actualisation horaire non échue",received:0,inserted:0,approved:0,rejected:0};
+ const feeds=["locations/europe","categories/hardware-and-engineering","categories/retail-food-and-facilities","categories/operations-and-administration","categories/skilled-trades","categories/internships-and-first-jobs","categories/logistics-warehouse-and-transport","categories/customer-service-and-support","categories/cloud-devops-and-it"];
+ const responses=await Promise.all(feeds.map(async slug=>{
+  try{const r=await fetch("https://jobseveryhour.com/api/v1/"+slug+".json",{headers:{Accept:"application/json","User-Agent":"MIZAN-JobBoard/1.0 (commercial API integration; source attribution enabled)"},signal:AbortSignal.timeout(9000)});if(!r.ok)return {slug,jobs:[],status:r.status};const p=await r.json();return {slug,jobs:Array.isArray(p.jobs)?p.jobs:[],status:r.status,total:Number(p.total||0)}}
+  catch(e){return {slug,jobs:[],status:0,error:e instanceof Error?e.message:String(e)}}
+ }));
+ const byId=new Map<string,any>();
+ for(const feed of responses)for(const j of feed.jobs){
+  const id=String(j.id||"").trim(),title=textValue(j.title),company=textValue(j.company),loc=textValue(j.location),category=textValue(j.category);
+  if(!id||!title||!company||!loc)continue;
+  const remote=Boolean(j.remote);
+  const isFrance=everyHourFrance.test(loc)||(remote&&/\b(europe|eu|emea|france|worldwide)\b/i.test(loc));
+  if(!isFrance)continue;
+  const companyTitle=company+" "+title+" "+category;
+  const hard=reviewFlags({title,jobTitle:title,company,companyName:company,industry:category,jobIndustry:[category],category});
+  if(everyHourBlock.test(companyTitle))hard.push("BLOCAGE CHARTE — grande distribution / supermarché exclu");
+  const url=String(j.url||"");
+  let safeUrl="";try{const u=new URL(url);if(u.protocol==="https:"&&u.hostname==="jobseveryhour.com")safeUrl=u.href}catch{}
+  if(!safeUrl)continue;
+  const posted=j.posted_at||j.posted||null;
+  const row={
+   employer_id:null,company_name:company.slice(0,240),title:title.slice(0,240),
+   description:"Annonce référencée par Jobs Every Hour. Données et lien de l’annonce : https://jobseveryhour.com. Consultez la fiche source pour le descriptif complet et les modalités de candidature.",
+   city:loc.slice(0,180),contract_type:/intern|internship|stage/i.test(title)?"Stage":/apprent|altern/i.test(title)?"Alternance":"Autre",
+   contract_label:"Non renseigné",salary_text:textValue(j.salary).slice(0,120)||"Non communiqué",activity_sector:category.slice(0,160)||"À examiner",
+   remote_possible:remote,entry_level:/intern|junior|apprent|altern|graduate|entry.level/i.test(title),
+   dress_code_policy:"",dress_code_status:"not_provided",status:"pending",source_type:"partner",source_name:"Jobs Every Hour",
+   source_id:"jobseveryhour:"+id,source_url:safeUrl,source_updated_at:posted&&!Number.isNaN(new Date(posted).getTime())?new Date(posted).toISOString():null,
+   company_activity:category,products_services:"",mission_details:"Consultez l’annonce source pour les missions.",
+   moderation_flags:hard,charter_status:"pending_review"
+  };
+  byId.set(id,row);
+ }
+ const rows=[...byId.values()];
+ let inserted:any[]=[];
+ for(let i=0;i<rows.length;i+=100){
+  const {data,error}=await supabaseAdmin.from("jobs").upsert(rows.slice(i,i+100),{onConflict:"source_type,source_id",ignoreDuplicates:true}).select("id");
+  if(error)return {checked:true,received:rows.length,inserted:0,error:error.message,feeds:responses.map(x=>({feed:x.slug,status:x.status,total:x.total||0,received:x.jobs.length}))};
+  inserted.push(...(data||[]));
+ }
+ let approved=0,rejected=0;
+ if(inserted.length)for(let i=0;i<2;i++){
+  const {data,error}=await supabaseAdmin.rpc("review_mizan_imported_jobs_batch",{p_source_name:"Jobs Every Hour",p_limit:100});
+  if(error)return {checked:true,received:rows.length,inserted:inserted.length,approved,rejected,error:error.message};
+  approved+=Number(data?.approved||0);rejected+=Number(data?.rejected||0);if(!Number(data?.approved||0)&&!Number(data?.rejected||0))break;
+ }
+ return {checked:true,received:rows.length,inserted:inserted.length,approved,rejected,feeds:responses.map(x=>({feed:x.slug,status:x.status,total:x.total||0,received:x.jobs.length}))};
+}
+
 const supabaseAdmin=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});
@@ -216,6 +269,7 @@ Deno.serve(async(req:Request)=>{
     if (offset + 1 < terms.length) await new Promise(resolve => setTimeout(resolve, 2100));
   }
 
+  const jobsEveryHour = await importJobsEveryHour(cycleSlot);
   const all = results.flatMap(result => result.jobs);
   const unique = new Map<string, any>();
   for (const job of all) {
@@ -230,7 +284,7 @@ Deno.serve(async(req:Request)=>{
       return json({ error: "Toutes les recherches YubHub ont échoué.", statuses }, 502);
     }
     return json({
-      source: "YubHub", page, resultsPage, globalRemote, queries: terms.length,
+      source: "YubHub", page, resultsPage, globalRemote, queries: terms.length, jobsEveryHour,
       received: 0, unique: 0, prepared: 0, inserted: 0,
       termCounts: results.map(r => ({ term: r.term, count: r.jobs.length, status: r.status })),
       partialFailures: failures.map(r => ({ term: r.term, status: r.status, error: r.error || null })),
@@ -268,6 +322,7 @@ Deno.serve(async(req:Request)=>{
 
   return json({
     source: "YubHub",
+    jobsEveryHour,
     queries: terms.length,
     page,
     termCounts: results.map(r => ({ term: r.term, count: r.jobs.length, status: r.status })),
