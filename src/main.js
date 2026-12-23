@@ -833,6 +833,7 @@ function bind(){
  const aiDescription=document.querySelector('#ai-job-description');if(aiDescription)aiDescription.addEventListener('input',e=>state.aiJobDescription=e.target.value);
  
 const kitJob=document.querySelector('#premium-kit-job');if(kitJob)kitJob.addEventListener('change',()=>{state.premiumKitJobId=kitJob.value;state.premiumKit=null;render()}); const consent=document.querySelector('#campaign-consent');if(consent)consent.addEventListener('change',()=>{state.campaignConsent=consent.checked;render()});
+ bindInfiniteJobsScroll();
 }
 async function loadMoreJobs(){if(state.loadingMoreJobs||!state.jobSearchHasMore)return;state.loadingMoreJobs=true;updateLiveResults();try{await loadRemoteJobs(state.query,true);await refreshRadarDistances()}catch(error){console.warn('MIZAN load more:',error);toast('Chargement des offres interrompu. Réessaie.')}finally{state.loadingMoreJobs=false;updateLiveResults()}}
 let infiniteJobsScrollBound=false;
