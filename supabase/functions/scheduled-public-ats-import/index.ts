@@ -279,14 +279,14 @@ Deno.serve(async(req:Request)=>{
    const total=countResult.count||0;if(!total)return json({source:"PublicATS",boards:0,inserted:0});
    let index=Number.parseInt(String(state.cursor||"0"),10)||0;if(index>=total)index=0;
    const providerNames:any={greenhouse:"Greenhouse",lever:"Lever",ashby:"Ashby",workable:"Workable",recruitee:"Recruitee",teamtailor:"Teamtailor",personio:"Personio",pinpoint:"Pinpoint",smartrecruiters:"SmartRecruiters",bamboohr:"BambooHR",breezy:"Breezy",rippling:"Rippling",workday:"Workday",eightfold:"Eightfold"};
-   const page=await supabase.from("mizan_ats_board_directory").select("provider,company_name,board_slug,source_dataset").eq("is_active",true).order("source_dataset",{ascending:false}).order("board_slug").order("provider").range(index,Math.min(index+39,total-1));
+   const page=await supabase.from("mizan_ats_board_directory").select("provider,company_name,board_slug,source_dataset").eq("is_active",true).order("source_dataset",{ascending:false}).order("board_slug").order("provider").range(index,Math.min(index+7,total-1));
    if(page.error)return json({error:"Lecture du lot ATS impossible.",detail:page.error.message},500);
    const batch:any[]=(page.data||[]).map((row:any)=>({provider:providerNames[String(row.provider||"").toLowerCase()],slug:String(row.board_slug||""),region:"",company:txt(row.company_name)||String(row.board_slug||"")}));
-   if(batch.length<40&&total>batch.length){const wrap=await supabase.from("mizan_ats_board_directory").select("provider,company_name,board_slug,source_dataset").eq("is_active",true).order("source_dataset",{ascending:false}).order("board_slug").order("provider").range(0,39-batch.length);if(wrap.error)return json({error:"Lecture du lot ATS complémentaire impossible.",detail:wrap.error.message},500);for(const row of wrap.data||[])batch.push({provider:providerNames[String(row.provider||"").toLowerCase()],slug:String(row.board_slug||""),region:"",company:txt(row.company_name)||String(row.board_slug||"")});}
+   if(batch.length<40&&total>batch.length){const wrap=await supabase.from("mizan_ats_board_directory").select("provider,company_name,board_slug,source_dataset").eq("is_active",true).order("source_dataset",{ascending:false}).order("board_slug").order("provider").range(0,7-batch.length);if(wrap.error)return json({error:"Lecture du lot ATS complémentaire impossible.",detail:wrap.error.message},500);for(const row of wrap.data||[])batch.push({provider:providerNames[String(row.provider||"").toLowerCase()],slug:String(row.board_slug||""),region:"",company:txt(row.company_name)||String(row.board_slug||"")});}
    const allCount=total;
    const candidates:any[]=[],seenUrls=new Set<string>(),seenKeys=new Set<string>(),errors:string[]=[];
-  for(let offset=0;offset<batch.length;offset+=4){
-    const chunk=batch.slice(offset,offset+4);
+  for(let offset=0;offset<batch.length;offset+=2){
+    const chunk=batch.slice(offset,offset+2);
     const fetched=await Promise.all(chunk.map(async(b:any)=>{
      try{return {b,offers:await getBoard(b),error:""}}
      catch(e){return {b,offers:[],error:e instanceof Error?e.message:"erreur réseau"}}
