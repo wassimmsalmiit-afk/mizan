@@ -92,7 +92,8 @@ Deno.serve(async(req:Request)=>{
   if(stateError)return json({error:"Lecture du curseur Headcount impossible",detail:stateError.message},500);
   let cursor:string|null=null,backfillComplete=false,lastRefreshAt="";
   if(state?.cursor){try{const parsed=JSON.parse(String(state.cursor));cursor=parsed.cursor||null;backfillComplete=Boolean(parsed.backfill_complete);lastRefreshAt=String(parsed.last_refresh_at||"")}catch{}}
-  const refreshOnly=backfillComplete&&lastRefreshAt&&now.getTime()-new Date(lastRefreshAt).getTime()<24*60*60*1000;
+  const refreshing=backfillComplete;
+  const refreshOnly=refreshing&&lastRefreshAt&&now.getTime()-new Date(lastRefreshAt).getTime()<24*60*60*1000;
   if(refreshOnly)return json({skipped:true,reason:"Backfill France terminé; prochaine actualisation quotidienne non échue.",used,remaining});
   const countUrl="https://api.headcountlabs.com/v1/jobs/count?"+new URLSearchParams({country:"FR",currentness:"current",stale:"false",has_application_url:"true"});
   let franceCount:number|null=null;
@@ -141,8 +142,8 @@ Deno.serve(async(req:Request)=>{
    approved+=Number(reviewed.data?.approved||0);rejected+=Number(reviewed.data?.rejected||0);
   }
   const nextCursor=payload.next_cursor||null;
-  const done=!nextCursor;
-  const nextState={cursor:done?null:nextCursor,backfill_complete:done,last_refresh_at:done?nowIso:"",snapshot_watermark:payload.snapshot_watermark||null,france_count:franceCount??state?.cursor?undefined:franceCount};
+  const done=refreshing||!nextCursor;
+  const nextState={cursor:refreshing||done?null:nextCursor,backfill_complete:done,last_refresh_at:done?nowIso:"",snapshot_watermark:payload.snapshot_watermark||null};
   const stateSave=await supabase.from("mizan_source_sync_state").upsert({source_name:stateName,cursor:JSON.stringify(nextState),backfill_complete:done,last_run_started_at:nowIso,updated_at:nowIso},{onConflict:"source_name"});
   if(stateSave.error)return json({error:"Enregistrement du curseur Headcount impossible",detail:stateSave.error.message},500);
   return json({source:"Headcount Labs · France",count:franceCount,usedBefore:used,freeSafetyCap:FREE_CAP,remainingBefore:remaining,received:jobs.length,eligible:parsed.length,duplicates:parsed.length-newRows.length,inserted,approved,rejected,backfillComplete:done,nextPage:Boolean(nextCursor),snapshot:payload.snapshot_watermark||null,license:"ODbL 1.0; employer descriptions not imported",updatedAt:nowIso});
