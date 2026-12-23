@@ -93,14 +93,7 @@ Deno.serve(async(req:Request)=>{
    const description=html(x.description||"");
    return (france||remote)&&x.is_stale!==true&&(!deadline||Number.isNaN(deadline.getTime())||deadline.getTime()>=now.getTime())&&x.title&&x.company&&description.length>=80&&(safeHttps(x.apply_url)||safeHttps(x.url));
   });
-  const candidateNorms=[...new Set(eligible.map((x:any)=>normalizedUrl(safeHttps(x.apply_url)||safeHttps(x.url))).filter(Boolean))];
-  const existingRows:any[]=[];
-  for(let i=0;i<candidateNorms.length;i+=100){
-   const {data:found,error:foundError}=await supabase.rpc("find_existing_job_source_urls",{p_urls:candidateNorms.slice(i,i+100)});
-   if(foundError)return json({error:"Déduplication des offres Stapply impossible",detail:foundError.message},500);
-   existingRows.push(...(found||[]));
-  }
-  const urls=new Set(existingRows.map((x:any)=>String(x.source_url_normalized||"")).filter(Boolean));
+  // Déduplication atomique par la contrainte unique source_type/source_id à l'upsert.
   const sourceIds=eligible.map((x:any)=>String(x.global_id||x.url));
   const newRows:any[]=[];
   let duplicateSkipped=0;
@@ -118,8 +111,7 @@ Deno.serve(async(req:Request)=>{
    const f=flags({title:x.title,description,company:x.company,sector:category,department:x.department});
    newRows.push({employer_id:null,company_name:safeUnicode(x.company).slice(0,240),title:safeUnicode(x.title).slice(0,240),description:description.slice(0,30000),city:safeUnicode(x.location||"France · localisation à confirmer").slice(0,180),contract_type:ct[0],contract_label:ct[1],salary_text:safeUnicode(salary).slice(0,140),activity_sector:category.slice(0,160),remote_possible:Boolean(x.is_remote),entry_level:/entry|junior|intern|graduate|debutant/i.test(clean(String(x.title)+" "+String(x.experience||""))),dress_code_policy:"",dress_code_status:"not_provided",status:"pending",source_type:"partner",source_name:sourceName,source_id:sourceId,source_url:sourceUrl,source_updated_at:dateIso(x.source_updated_at||x.posted_at||x.fetched_at),source_status:"active",source_status_checked_at:nowIso,company_activity:category,products_services:"",mission_details:description.slice(0,3000),moderation_flags:f,charter_status:"pending_review"});
   }
-  const currentSourceIds=sourceIds.map(id=>"stapply:"+selected.id+":"+id);
-  if(currentSourceIds.length){const seen=await supabase.rpc("mark_mizan_source_jobs_seen",{p_source_name:sourceName,p_source_ids:currentSourceIds,p_checked_at:nowIso});if(seen.error)return json({error:"Mise à jour des offres existantes impossible",detail:seen.error.message},500)}
+
   let inserted=0;
   for(let i=0;i<newRows.length;i+=100){const r=await supabase.from("jobs").upsert(newRows.slice(i,i+100),{onConflict:"source_type,source_id",ignoreDuplicates:true}).select("id");if(r.error)return json({error:"Import Stapply impossible",detail:r.error.message},500);inserted+=(r.data||[]).length}
   let approved=0,rejected=0,pendingReview:number|null=null;
