@@ -169,8 +169,9 @@ function mapJob(job: any) {
 const everyHourFrance=/\b(france|paris|lyon|marseille|toulouse|nice|nantes|strasbourg|montpellier|bordeaux|lille|rennes|reims|toulon|grenoble|dijon|angers|avignon|rouen|caen|amiens|limoges|poitiers|orleans|versailles|nanterre|creteil|saint denis|aix en provence|clermont ferrand|metz|nancy|perpignan|besancon|le havre|cannes|antibes|annecy|chambery|valence|pau|bayonne|la rochelle|lorient|quimper|saint etienne|mulhouse|colmar|ile de france|idf|hauts de france|normandie|bretagne|grand est|occitanie|nouvelle aquitaine|pays de la loire|provence)\b/i;
 const everyHourBlock=/\b(carrefour|auchan|lidl|aldi|e leclerc|leclerc|intermarche|monoprix|franprix|super u|u express|netto|cora|casino supermarche|grocery store|supermarket|hypermarket|supermarche|grande distribution)\b/i;
 async function importJobsEveryHour(cycleSlot:number){
- // Ce worker est actuellement planifié toutes les 6 heures : une lecture par passage respecte la limite horaire de la source.
- const feeds=["locations/europe","categories/science-healthcare","categories/hardware-engineering","categories/retail-hospitality","categories/operations-administration","categories/skilled-trades","categories/internships-first-jobs","categories/logistics-warehouse-transport","categories/software-development","categories/cloud-devops-it"];
+ // Jobs Every Hour demande au maximum une lecture par flux et par heure. Le cron tourne toutes les 3 minutes : 20 créneaux = 1 heure.
+ if(cycleSlot%20!==0)return {checked:false,skipped:"limite horaire respectée",received:0,inserted:0};
+ const feeds=["locations/europe","categories/science-healthcare","categories/engineering","categories/retail-hospitality","categories/operations-administration","categories/skilled-trades","categories/internships-first-jobs","categories/logistics-warehouse-transport","categories/software-development","categories/cloud-devops-it"];
  const responses=await Promise.all(feeds.map(async slug=>{
   try{const r=await fetch("https://jobseveryhour.com/api/v1/"+slug+".json",{headers:{Accept:"application/json","User-Agent":"MIZAN-JobBoard/1.0 (commercial API integration; source attribution enabled)"},signal:AbortSignal.timeout(9000)});if(!r.ok)return {slug,jobs:[],status:r.status};const p=await r.json();return {slug,jobs:Array.isArray(p.jobs)?p.jobs:[],status:r.status,total:Number(p.total||0)}}
   catch(e){return {slug,jobs:[],status:0,error:e instanceof Error?e.message:String(e)}}
@@ -195,7 +196,7 @@ async function importJobsEveryHour(cycleSlot:number){
    city:loc.slice(0,180),contract_type:/intern|internship|stage/i.test(title)?"Stage":/apprent|altern/i.test(title)?"Alternance":"Autre",
    contract_label:"Non renseigné",salary_text:textValue(j.salary).slice(0,120)||"Non communiqué",activity_sector:category.slice(0,160)||"À examiner",
    remote_possible:remote,entry_level:/intern|junior|apprent|altern|graduate|entry.level/i.test(title),
-   dress_code_policy:"",dress_code_status:"not_provided",status:"pending",source_type:"partner",source_name:"CareerSite",
+   dress_code_policy:"",dress_code_status:"not_provided",status:"pending",source_type:"partner",source_name:"Jobs Every Hour",
    source_id:"jobseveryhour:"+id,source_url:safeUrl,source_updated_at:posted&&!Number.isNaN(new Date(posted).getTime())?new Date(posted).toISOString():null,
    company_activity:category,products_services:"",mission_details:"Consultez l’annonce source pour les missions.",
    moderation_flags:hard,charter_status:"pending_review"
@@ -211,7 +212,7 @@ async function importJobsEveryHour(cycleSlot:number){
  }
  let approved=0,rejected=0;
  if(inserted.length)for(let i=0;i<2;i++){
-  const {data,error}=await supabaseAdmin.rpc("review_mizan_imported_jobs_batch",{p_source_name:"CareerSite",p_limit:100});
+  const {data,error}=await supabaseAdmin.rpc("review_mizan_imported_jobs_batch",{p_source_name:"Jobs Every Hour",p_limit:100});
   if(error)return {checked:true,received:rows.length,inserted:inserted.length,approved,rejected,error:error.message};
   approved+=Number(data?.approved||0);rejected+=Number(data?.rejected||0);if(!Number(data?.approved||0)&&!Number(data?.rejected||0))break;
  }
