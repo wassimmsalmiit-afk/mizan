@@ -53,7 +53,7 @@ Deno.serve(async(req:Request)=>{
   const pageSize=20;
   const filterParams=new URLSearchParams({
    country:"FR",
-   source_type:"ats,career_site",
+   source_type:"ats,career_site,public_agency",
    language:"fr",
    has_description:"true",
    include_description:"true",
@@ -81,12 +81,18 @@ Deno.serve(async(req:Request)=>{
   const nextCursor=payload.next_cursor||null,hasMore=Boolean(payload.has_more);
   const rows:any[]=[];
   for(const j of jobs){
-   if(String(j.country||"").toUpperCase()!=="FR"||!["ats","career_site"].includes(String(j.source_type||""))||!j.has_description||(j.country_confidence&&j.country_confidence!=="high"))continue;
-   const sourceUrl=safeHttps(j.apply_url||j.canonical_url);
+   if(String(j.country||"").toUpperCase()!=="FR"||!["ats","career_site","public_agency"].includes(String(j.source_type||""))||!j.has_description||(j.country_confidence&&j.country_confidence!=="high"))continue;
+   const sourceUrl=safeHttps(j.canonical_url||j.apply_url);
    const description=html(j.description||"");
    if(!sourceUrl||description.length<80)continue;
-   const sourceLabel=String(j.provider||j.attribution||j.source||j.source_type||"Employer direct");
-   const sourceName=["Emploi-Territorial","Choisir le service public"].includes(sourceLabel)?sourceLabel:"JOA · "+sourceLabel;
+   const provider=String(j.provider||"");
+   const attribution=String(j.attribution||"");
+   const sourceLabel=attribution||provider||String(j.source||j.source_type||"Employer direct");
+   const publicSource=attribution==="Emploi-Territorial"||attribution==="Choisir le service public"
+    ? attribution
+    : provider==="emploiterritorial"?"Emploi-Territorial"
+    : provider==="choisirleservicepublic"?"Choisir le service public":null;
+   const sourceName=publicSource||"JOA · "+sourceLabel;
    const company=String(j.company||"Employeur public").slice(0,240);
    const sector=String(j.category||j.esco_occupation_label||"Secteur à préciser").slice(0,160);
    const lastVerified=iso(j.last_verified_at||j.first_seen_at||j.posted_at)||nowIso;
