@@ -28,7 +28,7 @@ function normalizedUrl(v:string){try{const u=new URL(v);u.search="";u.hash="";u.
 const SOURCES=[{id:"softgarden",label:"Softgarden"},{id:"personio",label:"Personio"},{id:"eures",label:"EURES (lieux Eurostat NUTS CC BY 4.0)"},{id:"bundesagentur",label:"Bundesagentur für Arbeit"},{id:"breezy",label:"Breezy"},{id:"bamboohr",label:"BambooHR"},{id:"workday",label:"Workday"},{id:"successfactors",label:"SAP SuccessFactors"},{id:"oracle",label:"Oracle Recruiting Cloud"},{id:"smartrecruiters",label:"SmartRecruiters"},{id:"phenom",label:"Phenom"},{id:"builtin",label:"Built In"},{id:"pandape",label:"Pandapé"},{id:"beisen",label:"Beisen"},{id:"greenhouse",label:"Greenhouse"},{id:"manatal",label:"Manatal"},{id:"careerplug",label:"CareerPlug"},{id:"paycom",label:"Paycom"},{id:"paylocity",label:"Paylocity"},{id:"teamtailor",label:"Teamtailor"},{id:"workable",label:"Workable"},{id:"ukg",label:"UKG"},{id:"jazzhr",label:"JazzHR"},{id:"zoho_recruit",label:"Zoho Recruit"},{id:"eightfold",label:"Eightfold"},{id:"dayforce",label:"Dayforce"},{id:"talentbrew",label:"TalentBrew"},{id:"applitrack",label:"AppliTrack"},{id:"gupy",label:"Gupy"},{id:"ashby",label:"Ashby"},{id:"moka",label:"Moka"},{id:"recruitee",label:"Recruitee"},{id:"lever",label:"Lever"},{id:"avature",label:"Avature"},{id:"hrmos",label:"HRMOS"},{id:"hireology",label:"Hireology"},{id:"wintalent",label:"Wintalent"},{id:"cornerstone",label:"Cornerstone"},{id:"adp",label:"ADP"},{id:"talentsoft",label:"Talentsoft"},{id:"career_site",label:"Career Site"},{id:"clearcompany",label:"ClearCompany"},{id:"isolved_hire",label:"isolved Hire"},{id:"applicantpro",label:"ApplicantPro"},{id:"feishu_hire",label:"Feishu Hire"},{id:"taleo_enterprise",label:"Taleo Enterprise"},{id:"catsone",label:"CATS"},{id:"join_com",label:"JOIN"},{id:"hiringthing",label:"HiringThing"},{id:"pinpoint",label:"Pinpoint"},{id:"rippling",label:"Rippling"},{id:"darwinbox",label:"Darwinbox"},{id:"bite",label:"Bite"},{id:"keka",label:"Keka"},{id:"jobvite",label:"Jobvite"},{id:"herp",label:"HERP"},{id:"rexx",label:"rexx"},{id:"magnit",label:"Magnit"},{id:"pageup",label:"PageUp"},{id:"bizneo",label:"Bizneo"},{id:"taleo",label:"Taleo Business Edition"},{id:"peopleadmin",label:"PeopleAdmin"},{id:"onlyfy",label:"onlyfy"},{id:"recruiterbox",label:"Recruiterbox"},{id:"teaching_vacancies",label:"Teaching Vacancies"},{id:"paradox_olivia",label:"Paradox Olivia"},{id:"jobsch",label:"jobs.ch"},{id:"jobs_cz",label:"Jobs.cz"},{id:"wanted",label:"Wanted"},{id:"jobberman",label:"Jobberman"},{id:"varbi",label:"Varbi"},{id:"ycombinator",label:"Y Combinator"},{id:"brightermonday",label:"BrighterMonday"},{id:"comeet",label:"Comeet"},{id:"greeting",label:"Greeting"},{id:"ninehire",label:"Ninehire"},{id:"talentio",label:"Talentio"},{id:"emploitic",label:"Emploitic"},{id:"wellfound",label:"Wellfound"},{id:"pingan",label:"Pingan"},{id:"gem",label:"Gem"},{id:"tiktok",label:"TikTok"},{id:"hiretrue",label:"HireTrue"},{id:"jobtoolz",label:"Jobtoolz"},{id:"beisen_legacy",label:"Beisen legacy"},{id:"brassring",label:"Brassring"},{id:"onapply",label:"Onapply"},{id:"reachmee",label:"Reachmee"},{id:"google",label:"Google"},{id:"gusto",label:"Gusto"},{id:"gr8people",label:"GR8 People"},{id:"coveto",label:"Coveto"},{id:"applicantstack",label:"ApplicantStack"},{id:"meta",label:"Meta"},{id:"bytedance",label:"ByteDance"},{id:"jd",label:"JD.com"},{id:"getonbrd",label:"Get on Board"},{id:"uber",label:"Uber"},{id:"homerun",label:"Homerun"},{id:"dvinci",label:"d.vinci"},{id:"mercor",label:"Mercor"},{id:"shopify",label:"Shopify"},{id:"bending_spoons",label:"Bending Spoons"},{id:"programathor",label:"ProgramaThor"},{id:"manfred",label:"Manfred"},{id:"jobbankca",label:"Job Bank Canada"},{id:"paycor",label:"Paycor"},{id:"arbetsformedlingen",label:"Arbetsförmedlingen"},{id:"amazon",label:"Amazon"},{id:"tesla",label:"Tesla"},{id:"apple",label:"Apple"},{id:"taiwanjobs",label:"Taiwanjobs"},{id:"betterteam",label:"Betterteam"},{id:"recruiterflow",label:"Recruiterflow"},{id:"edjoin",label:"EdJoin"},{id:"paradox",label:"Paradox"},{id:"getonbrd",label:"Get on Board"}];
 const PRIORITY_IDS=["workday","successfactors","oracle","phenom","pandape","beisen","manatal","careerplug","bamboohr","applitrack","recruiterflow","talentbrew","builtin","wellfound","ycombinator","getonbrd"];
 const MAIN_SOURCES=SOURCES.filter(src=>!PRIORITY_IDS.includes(src.id)&&!["eures","bundesagentur"].includes(src.id));
-const CHUNK=4000;
+const CHUNK=100;
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({error:"Méthode non autorisée"},405);
  try{
@@ -59,7 +59,7 @@ Deno.serve(async(req:Request)=>{
   const closeStaleBatch=async()=>{
    let closed=0,more=false;
    for(let i=0;i<20;i++){
-    const {data,error}=await supabase.rpc("close_stale_stapply_source_jobs",{p_source_name:sourceName,p_scan_started_at:scanStartedAt,p_limit:5000});
+    const {data,error}=await supabase.rpc("close_stale_stapply_source_jobs",{p_source_name:sourceName,p_scan_started_at:scanStartedAt,p_limit:1000});
     if(error)throw new Error("Nettoyage des anciennes offres impossible: "+error.message);
     const n=Number(data||0);closed+=n;
     if(n===0){more=false;break;}
@@ -95,8 +95,8 @@ Deno.serve(async(req:Request)=>{
   });
   const candidateNorms=[...new Set(eligible.map((x:any)=>normalizedUrl(safeHttps(x.apply_url)||safeHttps(x.url))).filter(Boolean))];
   const existingRows:any[]=[];
-  for(let i=0;i<candidateNorms.length;i+=500){
-   const {data:found,error:foundError}=await supabase.rpc("find_existing_job_source_urls",{p_urls:candidateNorms.slice(i,i+500)});
+  for(let i=0;i<candidateNorms.length;i+=100){
+   const {data:found,error:foundError}=await supabase.rpc("find_existing_job_source_urls",{p_urls:candidateNorms.slice(i,i+100)});
    if(foundError)return json({error:"Déduplication des offres Stapply impossible",detail:foundError.message},500);
    existingRows.push(...(found||[]));
   }
@@ -124,8 +124,8 @@ Deno.serve(async(req:Request)=>{
   for(let i=0;i<newRows.length;i+=100){const r=await supabase.from("jobs").upsert(newRows.slice(i,i+100),{onConflict:"source_type,source_id",ignoreDuplicates:true}).select("id");if(r.error)return json({error:"Import Stapply impossible",detail:r.error.message},500);inserted+=(r.data||[]).length}
   let approved=0,rejected=0,pendingReview:number|null=null;
   if(inserted>0){
-   for(let i=0;i<10;i++){
-    const {data:reviewResult,error:reviewError}=await supabase.rpc("review_mizan_imported_jobs_batch",{p_source_name:sourceName,p_limit:500});
+   for(let i=0;i<2;i++){
+    const {data:reviewResult,error:reviewError}=await supabase.rpc("review_mizan_imported_jobs_batch",{p_source_name:sourceName,p_limit:100});
     if(reviewError)return json({error:"Modération en lot Stapply impossible",detail:reviewError.message},500);
     const a=Number(reviewResult?.approved||0),r=Number(reviewResult?.rejected||0);
     approved+=a;rejected+=r;
