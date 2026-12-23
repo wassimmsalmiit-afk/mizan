@@ -274,7 +274,6 @@ Deno.serve(async(req:Request)=>{
     received: all.length,
     unique: sourceJobs.length,
     prepared: dedupedRows.length,
-    duplicatesSkipped,
     inserted: inserted?.length || 0,
     autoApproved,
     rejected,
