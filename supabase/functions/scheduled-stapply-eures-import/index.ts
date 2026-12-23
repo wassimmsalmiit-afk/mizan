@@ -101,10 +101,7 @@ Deno.serve(async(req:Request)=>{
    const id=String(x.global_id||x.url);
    const sourceId="stapply:"+selected.id+":"+id;
    const sourceUrl=safeHttps(x.apply_url)||safeHttps(x.url);
-   const norm=normalizedUrl(sourceUrl);
    const description=html(x.description||"");
-   if(urls.has(norm)){duplicateSkipped++;continue}
-   urls.add(norm);
    const category=safeUnicode(x.job_category||x.department||x.team||"Secteur à préciser");
    const ct=contract(safeUnicode(x.employment_type||""));
    const salary=x.salary_summary||((x.salary_min||x.salary_max)?[x.salary_min,x.salary_max].filter(Boolean).join("–")+" "+String(x.salary_currency||""):"Non communiqué");
