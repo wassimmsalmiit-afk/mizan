@@ -19,6 +19,9 @@ function reviewFlags(job: any): string[] {
   const flags: string[] = [];
   const companyKey = clean(job.company || job.companyName || job.hiringOrganization?.name);
   const titleKey = clean(job.title || job.jobTitle);
+  const employerAndTitle = clean([companyKey, titleKey, ...(Array.isArray(job.jobIndustry) ? job.jobIndustry : []), job.industry, job.occupationalCategory, job.category].filter(Boolean).join(" "));
+  if (/\b(paypal|barclays|hsbc|jpmorgan|deutsche bank|santander|bnp paribas|societe generale|credit agricole|natwest|lloyds|citigroup|bank of america|wells fargo|la banque postale|caisse d epargne|banque populaire|credit mutuel|lcl|boursobank|fortuneo|bforbank|monabanq|hello bank)\b/.test(employerAndTitle)) flags.push("BLOCAGE CHARTE — banque ou PayPal exclu");
+  if (/\b(music|musical|musician|musicologist|record label|recording artist|music publishing|music publisher|recording studio|songwriter|sound engineer|music producer|music researcher|music research)\b/.test(employerAndTitle)) flags.push("BLOCAGE CHARTE — secteur ou métier lié à la musique");
   const isEmployerPageTitle = companyKey && titleKey.includes(companyKey)
     && /\b(benefits|about us|company overview|life at|careers page|our culture)\b/.test(titleKey)
     && !/\b(specialist|manager|analyst|officer|director|assistant|lead|coordinator|partner|advisor|consultant|engineer)\b/.test(titleKey);
@@ -176,9 +179,11 @@ Deno.serve(async(req:Request)=>{
    const globalRemote = Math.floor(cycleSlot / 11) % 2 === 1;
    const resultsPage = Math.floor(cycleSlot / 22) % 5 + 1;
    const allTerms = ["technicien informatique","technicien support informatique","technicien helpdesk","technicien de proximite","support utilisateurs","technicien support N1","technicien support N2","administrateur systemes","administrateur reseaux","developpeur","developpeur web","developpeur logiciel","ingenieur logiciel","data analyst","data engineer","data scientist","cybersecurite","cloud engineer","devops","chef de projet informatique","assistant administratif","assistant de direction","secretaire","gestionnaire administratif","gestionnaire paie","ressources humaines","recruteur","comptable","controleur de gestion","juriste","acheteur","assistant commercial","commercial","business developer","charge de clientele","conseiller client","service client","customer service","agent logistique","logistique","manutentionnaire","preparateur de commandes","cariste","magasinier","chauffeur livreur","chauffeur poids lourd","transport","supply chain","responsable entrepot","technicien maintenance","agent de maintenance","electricien","plombier","mecanicien","ouvrier du batiment","conducteur de travaux","peintre en batiment","agent de proprete","femme de menage","aide menagere","nettoyage bureaux","agent de nettoyage","agent entretien","facility manager","gardien","agent accueil","receptionniste","hotellerie","restauration","cuisinier","commis cuisine","serveur","employe polyvalent","vendeur","conseiller vente","responsable magasin","retail","commerce","marketing","communication","community manager","graphiste","designer","redacteur","traducteur","infirmier","aide soignant","auxiliaire de vie","aide a domicile","educateur","travailleur social","assistant social","psychologue","pharmacien","medical","sante","stage","stage informatique","stage comptabilite","stage marketing","stage ressources humaines","stage logistique","stage ingenieur","stage communication","stage commerce","stage data","alternance","alternance informatique","alternance comptabilite","alternance ressources humaines","alternance maintenance","alternance commerce","alternance marketing","alternance logistique","apprentissage","apprenticeship","internship","graduate","emploi etudiant","job etudiant","temps partiel","interim","cdi","cdd","freelance","remote france","teletravail france","agent production","operateur production","qualite","technicien laboratoire","ingenieur production","technicien bureau etudes","dessinateur projeteur","architecte","urbaniste","paysagiste","agriculture","ouvrier agricole","formateur","enseignant","professeur","assistant pedagogique","conseiller formation","gestionnaire formation","responsable exploitation","coordinateur","chef equipe","manager","directeur operations","analyste","consultant","auditeur","expert comptable","assistant juridique","gestionnaire contrats"];
-  const batchIndex = (page - 1) % 11;
-  const batchSize = Math.ceil(allTerms.length / 11);
+  const batchSize = 3;
+  const batchCount = Math.ceil(allTerms.length / batchSize);
+  const batchIndex = cycleSlot % batchCount;
   const terms = allTerms.slice(batchIndex * batchSize, (batchIndex + 1) * batchSize);
+  const resultsPage = Math.floor(cycleSlot / batchCount) % 5 + 1;
   const results: any[] = [];
   for (let offset = 0; offset < terms.length; offset++) {
     const term = terms[offset];
@@ -237,26 +242,8 @@ Deno.serve(async(req:Request)=>{
   const rows = sourceJobs.map(mapJob).filter(Boolean);
   if (!rows.length) return json({ source: "YubHub", received: sourceJobs.length, prepared: 0, inserted: 0, termCounts: results.map(r => ({ term: r.term, count: r.jobs.length, status: r.status })), sampleKeys: Object.keys(sourceJobs[0] || {}), message: "Aucune annonce exploitable après normalisation." });
 
-  const fingerprintPart = (value: unknown) => textValue(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  const fingerprint = (row: any) => {
-    const title = fingerprintPart(row.title).replace(/\b(h\s*\/?\s*f(?:\s*\/?\s*x)?|cdi|cdd|35h|temps plein|temps partiel|en extra)\b/g, " ").replace(/\s+/g, " ").trim();
-    const company = fingerprintPart(row.company_name);
-    const city = row.remote_possible ? "remote" : fingerprintPart(String(row.city || "").split(",")[0]);
-    return [title, company, city].join("|");
-  };
-  const { data: existingJobs, error: existingError } = await supabaseAdmin.from("jobs")
-    .select("title,company_name,city,remote_possible")
-    .eq("source_name", "YubHub");
-  if (existingError) return json({ error: "Impossible de vérifier les doublons YubHub.", detail: existingError.message }, 500);
-  const seen = new Set((existingJobs || []).map((row: any) => fingerprint(row)));
-  const dedupedRows: any[] = [];
-  let duplicatesSkipped = 0;
-  for (const row of rows) {
-    const key = fingerprint(row);
-    if (seen.has(key)) { duplicatesSkipped++; continue; }
-    seen.add(key);
-    dedupedRows.push(row);
-  }
+  // Source-ID uniqueness is enforced by the database upsert; avoid scanning every imported row.
+  const dedupedRows = rows;
 
   let inserted: any[] = [];
   if (dedupedRows.length) {
@@ -268,8 +255,8 @@ Deno.serve(async(req:Request)=>{
 
   let autoApproved=0,rejected=0,pendingReview:number|null=null;
   if((inserted||[]).length){
-    for(let i=0;i<3;i++){
-      const {data:reviewResult,error:reviewError}=await supabaseAdmin.rpc("review_mizan_imported_jobs_batch",{p_source_name:"YubHub",p_limit:500});
+    for(let i=0;i<2;i++){
+      const {data:reviewResult,error:reviewError}=await supabaseAdmin.rpc("review_mizan_imported_jobs_batch",{p_source_name:"YubHub",p_limit:100});
       if(reviewError)return json({error:"Import effectué, mais la prévalidation YubHub a échoué.",detail:reviewError.message},500);
       const a=Number(reviewResult?.approved||0),r=Number(reviewResult?.rejected||0);
       autoApproved+=a;rejected+=r;
