@@ -10,6 +10,8 @@ function reviewFlags(job:any):string[]{
  const company=clean([job.company,job.industry,job.category].filter(Boolean).join(" "));
  const all=clean([job.title,job.description].filter(Boolean).join(" "));
  const flags:string[]=[];
+ if(/\bpaypal\b/.test(company+" "+clean(job.title)))flags.push("BLOCAGE CHARTE — PayPal exclu");
+ if(/\b(music|musical|musician|musicologist|record label|recording artist|music publishing|music publisher|recording studio|songwriter|sound engineer|music producer|music researcher|music research|musique|musicien|label musical|studio d enregistrement)\b/.test(company+" "+clean(job.title)))flags.push("BLOCAGE CHARTE — secteur ou métier lié à la musique");
  if(/\b(bank|banking|banque|riba)\b|interest[ -]based|interest[ -]bearing|conventional banking|conventional finance|prets? a interets?|credits? a interets?|consumer lending|mortgage lending|loan provider|\blender\b/.test(company)) flags.push("BLOCAGE CHARTE — banque conventionnelle ou activité de crédit à intérêts détectée");
  const hard:Array<[string,RegExp]>=[
  ["alcool",/\b(alcohol|beer|wine|spirits|brewery|distillery|winery|alcool|biere|vin|spiritueux)\b/],
