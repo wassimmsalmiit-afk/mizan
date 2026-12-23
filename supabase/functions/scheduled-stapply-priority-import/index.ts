@@ -60,12 +60,12 @@ Deno.serve(async(req:Request)=>{
   const sourceName="Stapply · "+selected.label;
   const closeStaleBatch=async()=>{
    let closed=0,more=false;
-   for(let i=0;i<20;i++){
+   for(let i=0;i<2;i++){
     const {data,error}=await supabase.rpc("close_stale_stapply_source_jobs",{p_source_name:sourceName,p_scan_started_at:scanStartedAt,p_limit:1000});
     if(error)throw new Error("Nettoyage des anciennes offres impossible: "+error.message);
     const n=Number(data||0);closed+=n;
     if(n===0){more=false;break;}
-    if(i===19)more=true;
+    if(i===1)more=true;
    }
    return {closed,more};
   };
