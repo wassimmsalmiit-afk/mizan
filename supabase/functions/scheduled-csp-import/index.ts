@@ -115,23 +115,8 @@ Deno.serve(async(req:Request)=>{
   const ids=(inserted||[]).map((x:any)=>x.id);
   let autoApproved=0,rejected=0,pendingReview=0;
   const now=new Date().toISOString();
-  for(const row of rows){
-   const {error:enrichError}=await supabase.from("jobs").update({
-    company_name:row.company_name,
-    city:row.city,
-    description:row.description,
-    activity_sector:row.activity_sector,
-    source_updated_at:row.source_updated_at,
-    source_status:"active",
-    source_status_checked_at:now,
-    company_activity:row.company_activity,
-    mission_details:row.mission_details,
-    moderation_flags:row.moderation_flags,
-    remote_possible:row.remote_possible,
-    entry_level:row.entry_level
-   }).eq("source_type","partner").eq("source_name","Choisir le service public").eq("status","pending").eq("charter_status","pending_review").eq("source_id",row.source_id);
-   if(enrichError)return json({error:"Enrichissement des annonces CSP impossible.",detail:enrichError.message},500);
-  }
+  // L'upsert ignore les doublons : on évite une requête UPDATE par annonce.
+  // Les annonces existantes conservent leur statut et leurs données déjà modérées.
   const blocked=rows.filter(x=>x.moderation_flags.some((f:string)=>f.startsWith("BLOCAGE CHARTE"))).map(x=>x.source_id);
   const ambiguous=rows.filter(x=>x.moderation_flags.length&&!x.moderation_flags.some((f:string)=>f.startsWith("BLOCAGE CHARTE"))).map(x=>x.source_id);
   const safe=rows.filter(x=>!x.moderation_flags.length).map(x=>x.source_id);
