@@ -48,7 +48,7 @@ function updateLiveStatus(){
 function updateLiveResults(jobs=filtered()){
  const list=document.querySelector('.job-list');
  if(list){
-  list.innerHTML=(jobs.length?jobs.map(card).join(''):'<div class="empty-state"><strong>Aucune offre examinée ne correspond pour le moment.</strong><p>Essayez un autre mot-clé ou élargissez votre recherche.</p></div>')+(state.jobSearchHasMore?'<div class="live-search-more"><button class="button button-outline" data-action="load-more-jobs">Afficher 1 000 offres supplémentaires ↗</button></div>':'');
+  list.innerHTML=(jobs.length?jobs.map(card).join(''):'<div class="empty-state"><strong>Aucune offre examinée ne correspond pour le moment.</strong><p>Essayez un autre mot-clé ou élargissez votre recherche.</p></div>')+(state.jobSearchHasMore?'<div class="live-search-more"><button class="button button-outline" data-action="load-more-jobs">Afficher plus d’offres ↗</button></div>':'');
  }
  const count=document.querySelector('.result-line strong');
  if(count)count.textContent=jobs.length+' offre(s)';
