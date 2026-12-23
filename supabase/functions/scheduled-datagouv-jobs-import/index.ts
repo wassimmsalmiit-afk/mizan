@@ -45,7 +45,7 @@ Deno.serve(async(req:Request)=>{
    try{
     do{
      const u=new URL(ds.endpoint);u.searchParams.set("limit","100");u.searchParams.set("offset",String(offset));
-     const response=await fetch(u,{headers:{Accept:"application/json","User-Agent":"MIZAN/1.0"},signal:AbortSignal.timeout(20000)});
+     let response:Response|null=null,lastError:unknown=null;for(let attempt=0;attempt<3;attempt++){try{response=await fetch(u,{headers:{Accept:"application/json","User-Agent":"MIZAN/1.0","Cache-Control":"no-cache"},signal:AbortSignal.timeout(15000)});if(response.ok)break;if(response.status<500)break;lastError=new Error("HTTP "+response.status);}catch(e){lastError=e;}if(attempt<2)await new Promise(r=>setTimeout(r,350*(attempt+1)));}if(!response)throw new Error(lastError instanceof Error?lastError.message:String(lastError||"Erreur réseau"));
      if(!response.ok)throw new Error("HTTP "+response.status);
      const payload=await response.json();
      const page=Array.isArray(payload?.results)?payload.results:[];
@@ -53,7 +53,7 @@ Deno.serve(async(req:Request)=>{
      allRecords.push(...page);
      if(page.length===0)break;
      offset+=page.length;
-    }while(offset<total&&offset<10000);
+    }while(offset<total&&offset<5000);
    }catch(e){fetchOk=false;results.push({source:sourceName,error:e instanceof Error?e.message:String(e)});continue}
    const rows:any[]=[],currentIds:string[]=[],tourUrls:string[]=[];
    for(const r of allRecords){
@@ -115,7 +115,7 @@ Deno.serve(async(req:Request)=>{
    }
    let approved=0,rejected=0,pendingReview:number|null=null,expiredClosed=0;
    if(inserted>0){
-    const {data:reviewResult,error}=await supabase.rpc("review_mizan_imported_jobs_batch",{p_source_name:sourceName,p_limit:10000});
+    const {data:reviewResult,error}=await supabase.rpc("review_mizan_imported_jobs_batch",{p_source_name:sourceName,p_limit:500});
     if(error)throw new Error("Prévalidation data.gouv impossible: "+error.message);
     approved=Number(reviewResult?.approved||0);rejected=Number(reviewResult?.rejected||0);
     const {count,error:countError}=await supabase.from("jobs").select("id",{count:"exact",head:true}).eq("source_name",sourceName).eq("status","pending");
@@ -124,7 +124,7 @@ Deno.serve(async(req:Request)=>{
    }
    if(fetchOk){
     for(let i=0;i<10;i++){
-     const {data,error}=await supabase.rpc("close_stale_stapply_source_jobs",{p_source_name:sourceName,p_scan_started_at:scanStartedAt,p_limit:5000});
+     const {data,error}=await supabase.rpc("close_stale_stapply_source_jobs",{p_source_name:sourceName,p_scan_started_at:scanStartedAt,p_limit:500});
      if(error)throw new Error("Fermeture des offres data.gouv périmées impossible: "+error.message);
      const n=Number(data||0);expiredClosed+=n;if(n===0)break;
     }
