@@ -110,3 +110,14 @@ select cron.schedule('mizan-lba-import','15 4 * * *',$cmd$
   timeout_milliseconds := 120000
  );
 $cmd$);
+
+-- Emploi-Territorial public RSS feed (current vacancies only).
+select cron.unschedule(jobid) from cron.job where jobname='mizan-emploi-territorial-import';
+select cron.schedule('mizan-emploi-territorial-import','35 */6 * * *',$cmd$
+ select net.http_post(
+  url := (select decrypted_secret from vault.decrypted_secrets where name='mizan_project_url') || '/functions/v1/scheduled-emploi-territorial-import',
+  headers := jsonb_build_object('Content-Type','application/json','apikey',(select decrypted_secret from vault.decrypted_secrets where name='mizan_publishable_key')),
+  body := jsonb_build_object('token',(select decrypted_secret from vault.decrypted_secrets where name='mizan_import_token')),
+  timeout_milliseconds := 120000
+ );
+$cmd$);
