@@ -128,24 +128,31 @@ Deno.serve(async(req:Request)=>{
    const updated=await supabase.from("jobs").update({source_status:"active",source_status_checked_at:nowIso}).eq("source_type","partner").in("source_id",existingIds).in("status",["active","pending"]);
    if(updated.error)return json({error:"Actualisation des annonces Headcount existantes impossible",detail:updated.error.message},500);
   }
-  let inserted=0;
+  let inserted=0;const insertedRows:any[]=[];
   for(let i=0;i<newRows.length;i+=100){
-   const saved=await supabase.from("jobs").upsert(newRows.slice(i,i+100),{onConflict:"source_type,source_id",ignoreDuplicates:true}).select("id");
+   const saved=await supabase.from("jobs").upsert(newRows.slice(i,i+100),{onConflict:"source_type,source_id",ignoreDuplicates:true}).select("id,source_name,moderation_flags");
    if(saved.error)return json({error:"Import des annonces Headcount impossible",detail:saved.error.message},500);
-   inserted+=(saved.data||[]).length;
+   inserted+=(saved.data||[]).length;insertedRows.push(...(saved.data||[]));
   }
-  const sourceNames=[...new Set(newRows.map((x:any)=>x.source_name))];
-  let approved=0,rejected=0;
-  for(const sourceName of sourceNames){
-   const reviewed=await supabase.rpc("review_mizan_imported_jobs_batch",{p_source_name:sourceName,p_limit:1000});
-   if(reviewed.error)return json({error:"Modération MIZAN Headcount impossible",detail:reviewed.error.message},500);
-   approved+=Number(reviewed.data?.approved||0);rejected+=Number(reviewed.data?.rejected||0);
+  let approved=0,rejected=0,pendingReview=0;
+  const reviewable=insertedRows.filter((row:any)=>{const f=Array.isArray(row.moderation_flags)?row.moderation_flags:[];return f.length===0||f.some((x:string)=>x.startsWith("BLOCAGE CHARTE"));});
+  for(let i=0;i<reviewable.length;i+=20){
+   const results=await Promise.all(reviewable.slice(i,i+20).map(async(row:any)=>{
+    const f=Array.isArray(row.moderation_flags)?row.moderation_flags:[];
+    const blocked=f.some((x:string)=>x.startsWith("BLOCAGE CHARTE"));
+    const decision=blocked?"rejected":"approved";
+    const result=await supabase.rpc("review_mizan_imported_job",{p_job_id:row.id,p_decision:decision,p_note:blocked?"Refus automatique MIZAN : activité explicitement exclue détectée dans les métadonnées publiques Headcount Labs.":"Prévalidation automatique MIZAN à partir des métadonnées publiques Headcount Labs. La description reste chez l’employeur. Ce contrôle n’est pas une certification religieuse ; vérifiez les missions et les activités de l’employeur."});
+    return {error:result.error,decision};
+   }));
+   const failed=results.find((x:any)=>x.error);if(failed)return json({error:"Modération MIZAN Headcount impossible",detail:failed.error.message},500);
+   approved+=results.filter((x:any)=>x.decision==="approved").length;rejected+=results.filter((x:any)=>x.decision==="rejected").length;
   }
+  pendingReview=insertedRows.length-reviewable.length;
   const nextCursor=payload.next_cursor||null;
   const done=refreshing||!nextCursor;
   const nextState={cursor:refreshing||done?null:nextCursor,backfill_complete:done,last_refresh_at:done?nowIso:"",snapshot_watermark:payload.snapshot_watermark||null};
   const stateSave=await supabase.from("mizan_source_sync_state").upsert({source_name:stateName,cursor:JSON.stringify(nextState),backfill_complete:done,last_run_started_at:nowIso,updated_at:nowIso},{onConflict:"source_name"});
   if(stateSave.error)return json({error:"Enregistrement du curseur Headcount impossible",detail:stateSave.error.message},500);
-  return json({source:"Headcount Labs · France",count:franceCount,usedBefore:used,freeSafetyCap:FREE_CAP,remainingBefore:remaining,received:jobs.length,eligible:parsed.length,duplicates:parsed.length-newRows.length,inserted,approved,rejected,backfillComplete:done,nextPage:Boolean(nextCursor),snapshot:payload.snapshot_watermark||null,license:"ODbL 1.0; employer descriptions not imported",updatedAt:nowIso});
+  return json({source:"Headcount Labs · France",count:franceCount,usedBefore:used,freeSafetyCap:FREE_CAP,remainingBefore:remaining,received:jobs.length,eligible:parsed.length,duplicates:parsed.length-newRows.length,inserted,approved,rejected,pendingReview,backfillComplete:done,nextPage:Boolean(nextCursor),snapshot:payload.snapshot_watermark||null,license:"ODbL 1.0; employer descriptions not imported",updatedAt:nowIso});
  }catch(e){return json({error:e instanceof Error?e.message:String(e)},500)}
 });
