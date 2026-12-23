@@ -196,7 +196,7 @@ async function importJobsEveryHour(cycleSlot:number){
    city:loc.slice(0,180),contract_type:/intern|internship|stage/i.test(title)?"Stage":/apprent|altern/i.test(title)?"Alternance":"Autre",
    contract_label:"Non renseigné",salary_text:textValue(j.salary).slice(0,120)||"Non communiqué",activity_sector:category.slice(0,160)||"À examiner",
    remote_possible:remote,entry_level:/intern|junior|apprent|altern|graduate|entry.level/i.test(title),
-   dress_code_policy:"",dress_code_status:"not_provided",status:"pending",source_type:"partner",source_name:"Jobs Every Hour",
+   dress_code_policy:"",dress_code_status:"not_provided",status:"pending",source_type:"partner",source_name:"CareerSite",
    source_id:"jobseveryhour:"+id,source_url:safeUrl,source_updated_at:posted&&!Number.isNaN(new Date(posted).getTime())?new Date(posted).toISOString():null,
    company_activity:category,products_services:"",mission_details:"Consultez l’annonce source pour les missions.",
    moderation_flags:hard,charter_status:"pending_review"
@@ -212,7 +212,7 @@ async function importJobsEveryHour(cycleSlot:number){
  }
  let approved=0,rejected=0;
  if(inserted.length)for(let i=0;i<2;i++){
-  const {data,error}=await supabaseAdmin.rpc("review_mizan_imported_jobs_batch",{p_source_name:"Jobs Every Hour",p_limit:100});
+  const {data,error}=await supabaseAdmin.rpc("review_mizan_imported_jobs_batch",{p_source_name:"CareerSite",p_limit:100});
   if(error)return {checked:true,received:rows.length,inserted:inserted.length,approved,rejected,error:error.message};
   approved+=Number(data?.approved||0);rejected+=Number(data?.rejected||0);if(!Number(data?.approved||0)&&!Number(data?.rejected||0))break;
  }
