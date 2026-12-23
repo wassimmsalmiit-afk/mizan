@@ -137,7 +137,7 @@ function mapJob(job: any) {
     title: title.slice(0, 240),
     // The YubHub CC BY 4.0 licence covers its data, not the employer's original advert text.
     // Keep only our own notice and send candidates/moderators to the employer's source page.
-    description: "Annonce externe importée. Consultez la fiche de l’employeur pour le descriptif complet des missions.",
+    description: "Annonce externe importée. Données par YubHub (https://yubhub.co). Consultez la fiche de l’employeur pour le descriptif complet des missions.",
     city: cityLabel(job),
     contract_type: contractType([contractLabel, title].filter(Boolean).join(" ")),
     contract_label: (contractLabel || "Non renseigné").slice(0, 120),
