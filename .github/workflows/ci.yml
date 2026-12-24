@@ -23,16 +23,20 @@ jobs:
         run: npm install
       - name: Build frontend
         run: npm run build
-      - name: Diagnose YubHub public France search
+      - name: Diagnose broad public France job searches
         run: |
           node --input-type=module <<'NODE'
-          for (const q of ['technicien support informatique', 'informatique', 'support']) {
-            const url = new URL('https://api.yubhub.co/search');
-            url.searchParams.set('q', q);
-            url.searchParams.set('country', 'FR');
-            url.searchParams.set('perPage', '3');
-            const response = await fetch(url);
-            const payload = await response.json();
-            console.log('QUERY', q, 'HTTP', response.status, 'PAYLOAD', JSON.stringify(payload).slice(0, 7000));
+          const terms = ['technicien', 'alternance', 'apprentissage', 'nettoyage', 'menage', 'electricien', 'manutentionnaire', 'jardinier', 'informatique', 'support', 'vendeur', 'logistique'];
+          for (const q of terms) {
+            try {
+              const url = new URL('https://api.yubhub.co/search');
+              url.searchParams.set('q', q);
+              url.searchParams.set('country', 'FR');
+              url.searchParams.set('perPage', '10');
+              const response = await fetch(url, { signal: AbortSignal.timeout(12000) });
+              const payload = await response.json();
+              const jobs = payload?.data?.jobs || payload?.jobs || [];
+              console.log(JSON.stringify({q,status:response.status,count:payload?.data?.count ?? payload?.count ?? jobs.length,samples:jobs.slice(0,3).map(j=>({title:j.title,company:j.company,location:j.location,industry:j.industry,applyUrl:j.applyUrl||j.url||j.source_url}))}));
+            } catch (e) { console.log(JSON.stringify({q,error:String(e)})); }
           }
           NODE
