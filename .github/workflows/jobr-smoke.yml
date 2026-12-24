@@ -36,3 +36,28 @@ jobs:
           for job in jobs[:3]:
               print('-', job.get('title'), '|', job.get('company'))
           PY
+
+      - name: Probe public Emploi-Territorial RSS feed
+        run: |
+          set -euo pipefail
+          curl --location --fail --silent --show-error \
+            -H "Accept: application/rss+xml, application/atom+xml, application/xml, text/xml" \
+            -A "Mozilla/5.0 (compatible; MIZAN/1.0)" \
+            "https://www.emploi-territorial.fr/rss" -o /tmp/emploi-territorial.xml
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          p='/tmp/emploi-territorial.xml'
+          raw=open(p,'rb').read()
+          print('bytes:',len(raw))
+          print('preview:',raw[:350].decode('utf-8','replace').replace('\n',' ')[:350])
+          root=ET.fromstring(raw)
+          items=root.findall('.//item')
+          entries=root.findall('.//{http://www.w3.org/2005/Atom}entry')
+          print('RSS items:',len(items),'Atom entries:',len(entries))
+          for item in (items or entries)[:5]:
+              title=item.findtext('title') or item.findtext('{http://www.w3.org/2005/Atom}title')
+              link=item.findtext('link') or ''
+              print('-',title,'|',link)
+          if not items and not entries:
+              raise SystemExit('No RSS/Atom entries found')
+          PY
