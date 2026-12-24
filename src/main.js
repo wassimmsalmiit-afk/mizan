@@ -43,7 +43,7 @@ function card(j){
 
 function updateLiveStatus(){
  const note=document.querySelector('#live-search-note');
- if(note)note.textContent=state.liveSearchJobs.length?'MIZAN + EasyJobs · annonces externes à vérifier':'Offres publiées sur MIZAN';
+ if(note)note.textContent=state.liveSearchJobs.length?'MIZAN + YubHub · annonces externes à vérifier':'Offres publiées sur MIZAN';
 }
 function updateLiveResults(jobs=filtered()){
  const list=document.querySelector('.job-list');
@@ -55,7 +55,7 @@ function updateLiveResults(jobs=filtered()){
  updateLiveStatus();bindJobs();
 }
 async function searchYubhubLive(query,page=1,append=false){
- const q=String(query||'').trim();if(q.length<2)return;
+ const q=String(query||'').trim();if(q.length<2)return true;
  const seq=++liveSearchSeq;state.liveSearchBusy=true;updateLiveStatus();
  const {data,error}=await supabase.functions.invoke('search-yubhub',{body:{query:q,page}});
  if(seq!==liveSearchSeq)return;
@@ -65,12 +65,13 @@ async function searchYubhubLive(query,page=1,append=false){
   if(!append){state.liveSearchJobs=[];state.liveSearchHasMore=false}
   updateLiveResults();
   const note=document.querySelector('#live-search-note');if(note)note.textContent='Recherche externe momentanément indisponible · résultats MIZAN conservés';
-  return;
+  return false;
  }
  const incoming=(data?.jobs||[]).filter(j=>!jobIsBlocked(j)&&!state.jobs.some(x=>String(x.sourceUrl||'')===String(j.sourceUrl||'')));
  const prior=append?state.liveSearchJobs:[];const urls=new Set(prior.map(j=>j.sourceUrl));state.liveSearchJobs=[...prior,...incoming.filter(j=>!urls.has(j.sourceUrl)&&urls.add(j.sourceUrl))];
  state.liveSearchPage=page;state.liveSearchHasMore=Boolean(data?.hasMore);
  updateLiveResults();
+ return true;
 }
 function radarDistanceKm(a,b){
  const rad=x=>x*Math.PI/180,R=6371,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);
@@ -173,6 +174,7 @@ function jobMatchesSearch(job,query){
  const q=normalizeJobSearch(query);if(!q)return true;
  // Search the job title and sector, not the whole description/company/city:
  // otherwise a passing mention of a trade makes unrelated jobs appear.
+ if(job.liveSearch)return true;
  const fields=[job.title,job.originalTitle,job.activity,job.originalActivity].map(normalizeJobSearch).filter(Boolean);
  const matchesPhrase=(value,field)=>Boolean(value&&field&&(' '+field+' ').includes(' '+value+' '));
  if(fields.some(field=>matchesPhrase(q,field)))return true;
@@ -661,7 +663,7 @@ async function loadRemoteJobs(searchQuery='',append=false){
     // Sans mot-clé, on charge un premier lot général depuis EasyJobs ; les annonces
     // restent externes et non vérifiées, avec la charte d'exclusion appliquée.
     const externalQuery=searchText.length>=2?searchText:'emploi';
-    const liveOk=await searchEasyJobsLive(externalQuery,append?state.liveSearchPage+1:1,append);
+    const liveOk=await searchYubhubLive(externalQuery,append?state.liveSearchPage+1:1,append);
     if(requestId!==jobSearchSeq)return false;
     state.jobSearchHasMore=Boolean(state.liveSearchHasMore);
     state.jobSearchOffset=append?state.jobSearchOffset:0;
