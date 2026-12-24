@@ -60,4 +60,18 @@ jobs:
               print('-',title,'|',link)
           if not items and not entries:
               raise SystemExit('No RSS/Atom entries found')
+          if items:
+              item=items[0]
+              print('sample description:',(item.findtext('description') or '')[:1600])
+              print('sample category:',item.findtext('category'))
+              print('sample guid:',item.findtext('guid'))
+          for variant in ['?page=2','?start=100','?offset=100']:
+              import urllib.request
+              u='https://www.emploi-territorial.fr/rss'+variant
+              try:
+                  with urllib.request.urlopen(u,timeout=20) as resp:
+                      r2=ET.fromstring(resp.read())
+                  print('variant',variant,'items',len(r2.findall('.//item')))
+              except Exception as e:
+                  print('variant',variant,'error',str(e)[:160])
           PY
