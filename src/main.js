@@ -54,24 +54,56 @@ function updateLiveResults(jobs=filtered()){
  if(count)count.textContent=jobs.length+' offre(s)';
  updateLiveStatus();bindJobs();
 }
+function mapYubhubBrowserJob(job){
+ const pick=(...xs)=>xs.find(x=>x!=null&&String(x).trim()!=="");
+ const loc=Array.isArray(job.jobLocation)?job.jobLocation[0]:job.jobLocation;
+ const address=loc?.address||{};
+ const city=pick(job.location,job.city,address.addressLocality,address.addressRegion,address.addressCountry,"France · localisation à confirmer");
+ const title=pick(job.title,job.jobTitle);
+ const company=pick(job.company,job.companyName,job.hiringOrganization?.name,"Employeur non communiqué");
+ const url=pick(job.applyUrl,job.applicationUrl,job.apply_url,job.url,job.source_url,job["x-apply-url"]);
+ const id=pick(job.id,job.jobId,job.identifier?.value,job.identifier,url);
+ if(!title||!url||!id)return null;
+ try{const u=new URL(url);if(u.protocol!=="https:")return null;}catch{return null;}
+ const contract=pick(job.employmentType,job.contract_type,job.contractLabel,job["x-job-type"],"Contrat à vérifier");
+ const industry=pick(job.industry,job.category,job.occupationalCategory,"Secteur à vérifier");
+ const salary=pick(job.salary_range,job.salaryRange,job["x-salary-range"],job.baseSalary?.value?.value,"Salaire non communiqué");
+ const description=pick(job.description,job.jobDescription,job.jobExcerpt,"");
+ const remote=job.jobLocationType==="TELECOMMUTE"||/remote|hybrid|télétravail/i.test(String(job.work_arrangement||job["x-work-arrangement"]||""));
+ return {id:"yubhub-live:"+String(id).slice(0,150),company,initials:String(company).slice(0,1).toUpperCase(),title,city:String(city).slice(0,150),distance:null,
+  contract:/stage|intern|apprenticeship/i.test(contract)?"Stage":/cdd|fixed.?term|temporary/i.test(contract)?"CDD":/part.?time/i.test(contract)?"Temps partiel":"Autre",
+  contractLabel:String(contract),salary:String(salary),remote,entry:/entry|junior|graduate|intern/i.test(String(job.experience_level||job["x-experience-level"]||"")),
+  activity:String(industry),dress:"Non renseignée",description:"Piste externe issue d’un catalogue partenaire. MIZAN ne l’a pas validée selon sa charte. Vérifiez l’activité, les produits/services et les missions avant toute candidature.",
+  tasks:[],charterStatus:"unverified",sourceUrl:String(url),sourceName:"YubHub",sourceUpdatedAt:job.datePosted||job.date_published||null,liveSearch:true,externalOnly:true};
+}
 async function searchYubhubLive(query,page=1,append=false){
- const q=String(query||'').trim();if(q.length<2)return true;
+ const q=String(query||"").trim();if(q.length<2)return true;
  const seq=++liveSearchSeq;state.liveSearchBusy=true;updateLiveStatus();
- const {data,error}=await supabase.functions.invoke('search-yubhub',{body:{query:q,page}});
- if(seq!==liveSearchSeq)return;
- state.liveSearchBusy=false;
- if(error||data?.error){
-  console.warn('MIZAN live search:',error?.message||data?.error);
-  if(!append){state.liveSearchJobs=[];state.liveSearchHasMore=false}
+ try{
+  const groups=JOB_SEARCH_GROUPS.filter(group=>group.re.test(normalizeJobSearch(q))).flatMap(group=>group.terms);
+  const terms=[...new Set([q,...groups.slice(0,2)])].slice(0,3);
+  const responses=await Promise.all(terms.map(async term=>{
+   const url=new URL("https://api.yubhub.co/search");
+   url.searchParams.set("q",term);url.searchParams.set("country","FR");url.searchParams.set("perPage","30");url.searchParams.set("page",String(page));url.searchParams.set("sort","newest");
+   const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});
+   if(!response.ok)throw new Error("YubHub HTTP "+response.status);
+   return response.json();
+  }));
+  if(seq!==liveSearchSeq)return false;
+  const raw=responses.flatMap(payload=>Array.isArray(payload?.jobs)?payload.jobs:Array.isArray(payload?.data?.jobs)?payload.data.jobs:Array.isArray(payload?.results)?payload.results:Array.isArray(payload?.data)?payload.data:Array.isArray(payload?.items)?payload.items:[]);
+  const incoming=raw.map(mapYubhubBrowserJob).filter(Boolean).filter(j=>!jobIsBlocked(j)&&!state.jobs.some(x=>String(x.sourceUrl||"")===String(j.sourceUrl||"")));
+  const prior=append?state.liveSearchJobs:[];const urls=new Set(prior.map(j=>j.sourceUrl));
+  state.liveSearchJobs=[...prior,...incoming.filter(j=>!urls.has(j.sourceUrl)&&urls.add(j.sourceUrl))];
+  state.liveSearchPage=page;state.liveSearchHasMore=responses.some(p=>Boolean(p?.hasMore||p?.pagination?.hasMore||p?.data?.hasMore)||Number(p?.totalPages||p?.data?.totalPages||p?.pagination?.totalPages||0)>page);
+  state.liveSearchBusy=false;updateLiveResults();return true;
+ }catch(error){
+  if(seq!==liveSearchSeq)return false;
+  state.liveSearchBusy=false;console.warn("MIZAN YubHub direct:",error);
+  if(!append){state.liveSearchJobs=[];state.liveSearchHasMore=false;}
   updateLiveResults();
-  const note=document.querySelector('#live-search-note');if(note)note.textContent='Recherche externe momentanément indisponible · résultats MIZAN conservés';
+  const note=document.querySelector("#live-search-note");if(note)note.textContent="Catalogue externe indisponible pour le moment · réessayez dans quelques instants";
   return false;
  }
- const incoming=(data?.jobs||[]).filter(j=>!jobIsBlocked(j)&&!state.jobs.some(x=>String(x.sourceUrl||'')===String(j.sourceUrl||'')));
- const prior=append?state.liveSearchJobs:[];const urls=new Set(prior.map(j=>j.sourceUrl));state.liveSearchJobs=[...prior,...incoming.filter(j=>!urls.has(j.sourceUrl)&&urls.add(j.sourceUrl))];
- state.liveSearchPage=page;state.liveSearchHasMore=Boolean(data?.hasMore);
- updateLiveResults();
- return true;
 }
 function radarDistanceKm(a,b){
  const rad=x=>x*Math.PI/180,R=6371,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);
