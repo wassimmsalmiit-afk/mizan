@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { XMLParser } from "npm:fast-xml-parser@4.5.3";
-const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS"};
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"GET, POST, OPTIONS"};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"public, max-age=60"}});
 const parser=new XMLParser({ignoreAttributes:false,removeNSPrefix:true,cdataPropName:"__cdata",textNodeName:"#text",parseTagValue:false,trimValues:true});
 const text=(v:any):string=>{if(v==null)return "";if(typeof v==="string"||typeof v==="number"||typeof v==="boolean")return String(v).trim();if(typeof v==="object")return text(v.__cdata??v["#text"]??v.value??"");return "";};
@@ -37,9 +37,10 @@ async function getFeed(){
 }
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
- if(req.method!=="POST")return json({error:"Méthode non autorisée."},405);
+ if(req.method!=="POST"&&req.method!=="GET")return json({error:"Méthode non autorisée."},405);
  try{
-  const body=await req.json().catch(()=>({}));
+  const requestUrl=new URL(req.url);
+  const body=req.method==="GET"?{query:requestUrl.searchParams.get("q")||"",page:requestUrl.searchParams.get("page")||1,perPage:requestUrl.searchParams.get("perPage")||20}:await req.json().catch(()=>({}));
   const query=norm(body.query||"").trim();
   const page=Math.max(1,Math.min(25,Number(body.page)||1));
   const pageSize=Math.max(10,Math.min(30,Number(body.perPage)||20));
