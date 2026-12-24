@@ -135,3 +135,32 @@ jobs:
               print('status:',x.get('status'),'type:',x.get('contentType'),'range:',x.get('contentRange'),'bytes:',x.get('bytes'))
               print('preview:',x.get('preview','')[:1200])
           PY
+
+      - name: Test free CSP Open Data job search
+        env:
+          PUBLIC_KEY: sb_publishable_EYEdleCaSlLgiBxnXKKBGg_3FVRWQan
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error \
+            --max-time 145 \
+            -H "apikey: $PUBLIC_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"query":"technicien","page":1,"perPage":20}' \
+            "https://hdaptjzsraxanmdzxfyy.supabase.co/functions/v1/search-csp-open-data" \
+            -o /tmp/csp-jobs.json
+          python - <<'PY'
+          import json
+          d=json.load(open('/tmp/csp-jobs.json',encoding='utf-8'))
+          print('source:',d.get('source'))
+          print('license:',d.get('license'))
+          print('raw rows:',d.get('rawRows'))
+          print('expired excluded:',d.get('expiredExcluded'))
+          print('prohibited excluded:',d.get('prohibitedExcluded'))
+          print('active filtered:',d.get('activeFiltered'))
+          print('technicien matches:',d.get('total'))
+          print('returned:',len(d.get('jobs') or []))
+          for j in (d.get('jobs') or [])[:5]:
+              print('-',j.get('title'),'|',j.get('company'),'|',j.get('location'),'|',j.get('applyUrl'))
+          if not d.get('source') or not d.get('jobs'):
+              raise SystemExit('CSP source returned no jobs')
+          PY
