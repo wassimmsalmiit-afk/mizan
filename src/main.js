@@ -661,7 +661,7 @@ async function loadRemoteJobs(searchQuery='',append=false){
     // Sans mot-clé, on charge un premier lot général depuis YubHub ; les annonces
     // restent externes et non vérifiées, avec la charte d'exclusion appliquée.
     const externalQuery=searchText.length>=2?searchText:'emploi';
-    const liveOk=await searchYubhubLive(externalQuery,append?state.liveSearchPage+1:1,append);
+    const liveOk=await searchEasyJobsLive(externalQuery,append?state.liveSearchPage+1:1,append);
     if(requestId!==jobSearchSeq)return false;
     state.jobSearchHasMore=Boolean(state.liveSearchHasMore);
     state.jobSearchOffset=append?state.jobSearchOffset:0;
