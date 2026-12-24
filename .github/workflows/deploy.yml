@@ -72,7 +72,7 @@ jobs:
                   employer=get(row,'Employeur','Organisme de rattachement')
                   profession=get(row,'Métier','Metier')
                   branch=get(row,'Versant')
-                  location=get(row,'Localisation du poste','Lieu d’affectation','Lieu d'affectation','Lieu d’affectation (sans géolocalisation)') or 'France'
+                  location=get(row,"Localisation du poste","Lieu d'affectation","Lieu d’affectation (sans géolocalisation)") or 'France'
                   skills=get(row,'Compétences attendues')
                   scope=norm(' '.join([title,employer,profession,branch,skills]))
                   if blocked.search(scope):
