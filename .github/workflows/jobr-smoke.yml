@@ -75,3 +75,29 @@ jobs:
               except Exception as e:
                   print('variant',variant,'error',str(e)[:160])
           PY
+
+      - name: Test free Emploi-Territorial source
+        env:
+          PUBLIC_KEY: sb_publishable_EYEdleCaSlLgiBxnXKKBGg_3FVRWQan
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error \
+            -H "apikey: $PUBLIC_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"query":"technicien","page":1,"perPage":20}' \
+            "https://hdaptjzsraxanmdzxfyy.supabase.co/functions/v1/search-emploi-territorial" \
+            -o /tmp/territorial.json
+          python - <<'PY'
+          import json
+          with open('/tmp/territorial.json',encoding='utf-8') as f:
+              data=json.load(f)
+          jobs=data.get('jobs') or []
+          print('source:',data.get('source'))
+          print('feed items:',data.get('feedItems'))
+          print('technicien matches:',data.get('total'))
+          print('returned:',len(jobs))
+          for job in jobs[:5]:
+              print('-',job.get('title'),'|',job.get('company'),'|',job.get('location'))
+          if not data.get('source')=='Emploi-Territorial':
+              raise SystemExit('Wrong source response')
+          PY
