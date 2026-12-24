@@ -91,7 +91,7 @@ jobs:
                     'location':location,'city':location,
                     'applyUrl':f'https://choisirleservicepublic.gouv.fr/offre-emploi/{slug}-reference-{ref.upper()}/',
                     'source_url':f'https://choisirleservicepublic.gouv.fr/offre-emploi/{slug}-reference-{ref.upper()}/',
-                    'sourceName':'Choisir le service public · Open Data',
+                    'sourceName':'Choisir le service public · Licence Ouverte 2.0',
                     'employmentType':contract or nature or 'Contrat à vérifier',
                     'contractLabel':contract or nature or 'Contrat à vérifier',
                     'industry':profession or branch or 'Service public',
