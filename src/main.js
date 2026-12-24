@@ -71,17 +71,17 @@ function mapYubhubBrowserJob(job){
  const sourceName=pick(job.sourceName,"YubHub");
  const remote=job.jobLocationType==="TELECOMMUTE"||/remote|hybrid|télétravail/i.test(String(job.work_arrangement||job["x-work-arrangement"]||""));
  return {id:"external:"+normalizeJobSearch(sourceName).replace(/\\s+/g,"-")+":"+String(id).slice(0,150),company,initials:String(company).slice(0,1).toUpperCase(),title,city:String(city).slice(0,150),distance:null,
-  contract:/stage|intern|apprenticeship|apprentissage|alternance/i.test(contract)?"Stage":/cdd|fixed.?term|temporary/i.test(contract)?"CDD":/part.?time/i.test(contract)?"Temps partiel":"Autre",
+  contract:/apprenticeship|apprentissage|alternance/i.test(contract)?"Alternance":/stage|intern/i.test(contract)?"Stage":/cdd|fixed.?term|temporary/i.test(contract)?"CDD":/part.?time/i.test(contract)?"Temps partiel":"Autre",
   contractLabel:String(contract),salary:String(salary),remote,entry:/entry|junior|graduate|intern/i.test(String(job.experience_level||job["x-experience-level"]||"")),
   activity:String(industry),dress:"Non renseignée",description:"Piste externe issue de "+sourceName+". MIZAN ne l’a pas validée selon sa charte. Vérifiez l’activité, les produits/services et les missions avant toute candidature.",
   tasks:[],charterStatus:"unverified",sourceUrl:String(url),sourceName,sourceUpdatedAt:job.sourceUpdatedAt||job.datePosted||job.date_published||null,liveSearch:true,externalOnly:true};
 }
 async function searchYubhubLive(query,page=1,append=false){
- const q=String(query||"").trim();if(q.length<2)return true;
+ const q=String(query||"").trim();
  const seq=++liveSearchSeq;state.liveSearchBusy=true;updateLiveStatus();
  try{
   const groups=JOB_SEARCH_GROUPS.filter(group=>group.re.test(normalizeJobSearch(q))).flatMap(group=>group.terms);
-  const terms=[...new Set([q,...groups.slice(0,2)])].slice(0,3);
+  const terms=q.length>=2?[...new Set([q,...groups.slice(0,2)])].slice(0,3):["technicien","alternance","nettoyage"];
   const responses=await Promise.all(terms.map(async term=>{
    try{
     const url=new URL("https://api.yubhub.co/search");
@@ -89,28 +89,29 @@ async function searchYubhubLive(query,page=1,append=false){
     const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});
     if(!response.ok)return {};
     return await response.json();
-   }catch{return {}}
+   }catch(error){console.info("MIZAN YubHub "+term+":",error);return {}}
   }));
   let franceTravail=[];
   try{
-   const ft=await supabase.functions.invoke("search-france-travail",{body:{query:q,page,location:state.searchLocation||state.profile.city||""}});
+   const ft=await supabase.functions.invoke("search-france-travail",{body:{query:q.length>=2?q:"emploi",page,location:state.searchLocation||state.profile.city||""}});
    if(!ft.error&&Array.isArray(ft.data?.jobs))franceTravail=ft.data.jobs;
    else if(ft.error)console.info("MIZAN France Travail non configuré ou indisponible:",ft.error.message);
   }catch(error){console.info("MIZAN France Travail:",error)}
   if(seq!==liveSearchSeq)return false;
   const raw=responses.flatMap(payload=>Array.isArray(payload?.jobs)?payload.jobs:Array.isArray(payload?.data?.jobs)?payload.data.jobs:Array.isArray(payload?.results)?payload.results:Array.isArray(payload?.data)?payload.data:Array.isArray(payload?.items)?payload.items:[]).concat(franceTravail);
-  const itQuery=/\\b(info|informatique|informaticien|it|ordinateur|reseau|systeme|developpeur|developer|cyber|logiciel)\\b/.test(normalizeJobSearch(q));
+  const itQuery=/\b(info|informatique|informaticien|it|ordinateur|reseau|systeme|developpeur|developer|cyber|logiciel)\b/.test(normalizeJobSearch(q));
   const incoming=raw.map(mapYubhubBrowserJob).filter(Boolean).filter(j=>{
    if(jobIsBlocked(j)||state.jobs.some(x=>String(x.sourceUrl||"")===String(j.sourceUrl||"")))return false;
    if(!itQuery)return true;
    const title=normalizeJobSearch(j.title),sector=normalizeJobSearch([j.activity,j.originalActivity].join(" "));
-   const techSector=/\\b(technology|information technology|it|computer|software|engineering|telecommunications|networking|informatique)\\b/.test(sector);
-   const techTitle=/\\b(it|informatique|computer|software|developer|developpeur|technicien|system|network|cyber|cloud|programmer|helpdesk|help desk)\\b/.test(title)||/support (engineer|specialist|technician)/.test(title);
+   const techSector=/\b(technology|information technology|it|computer|software|engineering|telecommunications|networking|informatique)\b/.test(sector);
+   const techTitle=/\b(it|informatique|computer|software|developer|developpeur|technicien|system|network|cyber|cloud|programmer|helpdesk|help desk)\b/.test(title)||/support (engineer|specialist|technician)/.test(title);
    return techSector&&techTitle;
   });
   const prior=append?state.liveSearchJobs:[];const urls=new Set(prior.map(j=>j.sourceUrl));
   state.liveSearchJobs=[...prior,...incoming.filter(j=>!urls.has(j.sourceUrl)&&urls.add(j.sourceUrl))];
-  state.liveSearchPage=page;state.liveSearchHasMore=responses.some(p=>Boolean(p?.hasMore||p?.pagination?.hasMore||p?.data?.hasMore)||Number(p?.totalPages||p?.data?.totalPages||p?.pagination?.totalPages||0)>page)||franceTravail.length>=150;
+  state.liveSearchPage=page;
+  state.liveSearchHasMore=responses.some(p=>Boolean(p?.hasMore||p?.pagination?.hasMore||p?.data?.hasMore)||Number(p?.totalPages||p?.data?.totalPages||p?.pagination?.totalPages||0)>page||Number(p?.data?.count||p?.count||0)>page*30)||franceTravail.length>=150;
   state.liveSearchBusy=false;updateLiveResults();return true;
  }catch(error){
   if(seq!==liveSearchSeq)return false;
@@ -121,6 +122,7 @@ async function searchYubhubLive(query,page=1,append=false){
   return false;
  }
 }
+
 function radarDistanceKm(a,b){
  const rad=x=>x*Math.PI/180,R=6371,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);
  const h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
