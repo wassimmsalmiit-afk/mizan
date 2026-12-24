@@ -170,6 +170,17 @@ jobs:
           curl --location --fail --silent --show-error --max-time 45 \
             "https://ars-hauts-de-france-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" \
             -o /tmp/ars-hdf-rss.xml || echo "ARS Hauts-de-France RSS unavailable; skipping"
+          # Autres flux de recrutement publics directs (collectivités, recherche, énergie, industrie).
+          curl --location --fail --silent --show-error --max-time 45 "https://openrh-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/ars-idf-rss.xml || echo "ARS IDF RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://cramif-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/cramif-rss.xml || echo "CRAMIF RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://postuler.yvelines.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/yvelines-rss.xml || echo "Yvelines RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.lorient-agglo.bzh/handlers/offerRss.ashx?LCID=1036" -o /tmp/lorient-rss.xml || echo "Lorient RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.bordeaux.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/bordeaux-rss.xml || echo "Bordeaux RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.marseille.fr/rss.xml" -o /tmp/marseille-rss.xml || echo "Marseille RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://emploi.cnrs.fr/Rss/Offres.ashx" -o /tmp/cnrs-rss.xml || echo "CNRS RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://edfrecrute.edf.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/edf-rss.xml || echo "EDF RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://www.join.spie-job.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/spie-rss.xml || echo "SPIE RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://postuler.aftral.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/aftral-rss.xml || echo "AFTRAL RSS unavailable"
           python - <<'PY'
           import csv, datetime, gzip, html, json, os, re, unicodedata, xml.etree.ElementTree as ET
           from email.utils import parsedate_to_datetime
@@ -249,12 +260,22 @@ jobs:
           # Les offres restent non certifiées halal ; le filtre ne remplace pas une revue humaine.
           from urllib.parse import urlparse
           rss_sources=[
-            ('/tmp/herault-rss.xml','Département de l’Hérault','https://recrutementcandidat.talentsoft.herault.fr','herault'),
-            ('/tmp/rhone-rss.xml','Département du Rhône','https://recrutement.rhone.fr','rhone'),
-            ('/tmp/ars-hdf-rss.xml','ARS Hauts-de-France','https://ars-hauts-de-france-recrute.talent-soft.com','ars-hdf')
+            ('/tmp/herault-rss.xml','Département de l’Hérault','https://recrutementcandidat.talentsoft.herault.fr','herault','Hérault (34)'),
+            ('/tmp/rhone-rss.xml','Département du Rhône','https://recrutement.rhone.fr','rhone','Rhône (69)'),
+            ('/tmp/ars-hdf-rss.xml','ARS Hauts-de-France','https://ars-hauts-de-france-recrute.talent-soft.com','ars-hdf','Hauts-de-France'),
+            ('/tmp/ars-idf-rss.xml','ARS Île-de-France','https://openrh-recrute.talent-soft.com','ars-idf','Île-de-France'),
+            ('/tmp/cramif-rss.xml','CRAMIF','https://cramif-recrute.talent-soft.com','cramif','Île-de-France'),
+            ('/tmp/yvelines-rss.xml','Département des Yvelines','https://postuler.yvelines.fr','yvelines','Yvelines (78)'),
+            ('/tmp/lorient-rss.xml','Lorient Agglomération','https://recrutement.lorient-agglo.bzh','lorient','Morbihan (56)'),
+            ('/tmp/bordeaux-rss.xml','Ville de Bordeaux','https://recrutement.bordeaux.fr','bordeaux','Bordeaux (33)'),
+            ('/tmp/marseille-rss.xml','Ville de Marseille','https://recrutement.marseille.fr','marseille','Marseille (13)'),
+            ('/tmp/cnrs-rss.xml','CNRS','https://emploi.cnrs.fr','cnrs','France'),
+            ('/tmp/edf-rss.xml','EDF','https://edfrecrute.edf.fr','edf','France'),
+            ('/tmp/spie-rss.xml','SPIE','https://www.join.spie-job.com','spie','France'),
+            ('/tmp/aftral-rss.xml','AFTRAL','https://postuler.aftral.com','aftral','France')
           ]
           rss_counts={}
-          for rss_path,employer,base,kind in rss_sources:
+          for rss_path,employer,base,kind,location_label in rss_sources:
               added=0
               if not os.path.exists(rss_path) or os.path.getsize(rss_path)==0:
                   rss_counts[kind]=0
@@ -285,13 +306,13 @@ jobs:
                       seen.add(ident)
                       contract='Alternance' if re.search(r'alternance|apprenti',scope,re.I) else ('Stage' if re.search(r'\bstage\b',scope,re.I) else ('CDD' if re.search(r'\bCDD\b',scope,re.I) else ('CDI' if re.search(r'\bCDI\b',scope,re.I) else 'À vérifier')))
                       date=posted.isoformat() if posted else None
-                      location='Hérault (34)' if kind=='herault' else 'Rhône (69)'
+                      location=location_label
                       job={'id':ident,'title':title,'company':employer,'location':location,'city':location,'applyUrl':link,'source_url':link,'sourceName':employer+' · flux RSS officiel','employmentType':contract,'contractLabel':contract,'industry':'Collectivité territoriale','category':'Service public','description':description[:12000],'datePosted':date,'sourceUpdatedAt':date,'charterStatus':'unverified'}
                       payload['jobs'].append(job);added+=1
               except Exception as e:
                   print('RSS parse warning for',kind,':',str(e))
               rss_counts[kind]=added
-          counts.update({'rss-herault':rss_counts.get('herault',0),'rss-rhone':rss_counts.get('rhone',0),'rss-ars-hdf':rss_counts.get('ars-hdf',0)})
+          counts.update({('rss-'+kind):rss_counts.get(kind,0) for _,_,_,kind,_ in rss_sources})
           # Grand Paris Seine Ouest — dataset sous Licence Ouverte, API Explore publique.
           gpso_added=0
           gpso_seen=set()
