@@ -73,7 +73,7 @@ function mapYubhubBrowserJob(job){
  return {id:"external:"+normalizeJobSearch(sourceName).replace(/\\s+/g,"-")+":"+String(id).slice(0,150),company,initials:String(company).slice(0,1).toUpperCase(),title,city:String(city).slice(0,150),distance:null,
   contract:/apprenticeship|apprentissage|alternance/i.test(contract)?"Alternance":/stage|intern/i.test(contract)?"Stage":/cdd|fixed.?term|temporary/i.test(contract)?"CDD":/part.?time/i.test(contract)?"Temps partiel":"Autre",
   contractLabel:String(contract),salary:String(salary),remote,entry:/entry|junior|graduate|intern/i.test(String(job.experience_level||job["x-experience-level"]||"")),
-  activity:String(industry),dress:"Non renseignée",description:"Piste externe issue de "+sourceName+". MIZAN ne l’a pas validée selon sa charte. Vérifiez l’activité, les produits/services et les missions avant toute candidature.",
+  activity:String(industry),dress:"Non renseignée",description:String(pick(job.description,job.summary,job.snippet,"Description non fournie par la source.")+"\n\nAnnonce externe non certifiée halal par MIZAN : vérifiez les missions et l’activité de l’employeur avant de candidater."),
   tasks:[],charterStatus:"unverified",sourceUrl:String(url),sourceName,sourceUpdatedAt:job.sourceUpdatedAt||job.datePosted||job.date_published||null,liveSearch:true,externalOnly:true};
 }
 async function searchYubhubLive(query,page=1,append=false){
