@@ -26,16 +26,13 @@ jobs:
       - name: Diagnose YubHub public France search
         run: |
           node --input-type=module <<'NODE'
-          const url = new URL('https://api.yubhub.co/search');
-          url.searchParams.set('q', 'technicien support informatique');
-          url.searchParams.set('country', 'FR');
-          url.searchParams.set('perPage', '3');
-          const response = await fetch(url);
-          console.log('YUBHUB_HTTP_STATUS', response.status);
-          const payload = await response.json();
-          const jobs = Array.isArray(payload.jobs) ? payload.jobs : Array.isArray(payload.data?.jobs) ? payload.data.jobs : Array.isArray(payload.results) ? payload.results : Array.isArray(payload.data) ? payload.data : [];
-          console.log('YUBHUB_TOP_LEVEL_KEYS', Object.keys(payload));
-          console.log('YUBHUB_JOBS_COUNT', jobs.length);
-          console.log('YUBHUB_SAMPLE_JOB_KEYS', jobs[0] ? Object.keys(jobs[0]) : []);
-          console.log('YUBHUB_SAMPLE_JOB', jobs[0] || null);
+          for (const q of ['technicien support informatique', 'informatique', 'support']) {
+            const url = new URL('https://api.yubhub.co/search');
+            url.searchParams.set('q', q);
+            url.searchParams.set('country', 'FR');
+            url.searchParams.set('perPage', '3');
+            const response = await fetch(url);
+            const payload = await response.json();
+            console.log('QUERY', q, 'HTTP', response.status, 'PAYLOAD', JSON.stringify(payload).slice(0, 7000));
+          }
           NODE
