@@ -658,7 +658,7 @@ async function loadRemoteJobs(searchQuery='',append=false){
     console.warn('MIZAN jobs: base indisponible, bascule vers la recherche externe.',error.message);
     if(!append)state.jobs=[];
     // La page d'accueil doit aussi rester exploitable si Supabase est indisponible.
-    // Sans mot-clé, on charge un premier lot général depuis YubHub ; les annonces
+    // Sans mot-clé, on charge un premier lot général depuis EasyJobs ; les annonces
     // restent externes et non vérifiées, avec la charte d'exclusion appliquée.
     const externalQuery=searchText.length>=2?searchText:'emploi';
     const liveOk=await searchEasyJobsLive(externalQuery,append?state.liveSearchPage+1:1,append);
