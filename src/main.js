@@ -91,27 +91,18 @@ async function searchYubhubLive(query,page=1,append=false){
     return await response.json();
    }catch(error){console.info("MIZAN YubHub "+term+":",error);return {}}
   }));
-  let franceTravail=[],jobrJobs=[],jobrHasMore=false,joboJobs=[],joboHasMore=false;
-  if(state.paidSearchActive){
+  let jobrJobs=[],jobrHasMore=false;
+  // Sources gratuites uniquement : pas d'appel Jobo ni France Travail.
+  const jobrTask=(async()=>{
    try{
-    const joboQuery=q.length>=2?q:(state.contract==="Alternance"?"apprenticeship":state.contract==="Stage"?"internship":"");
-    const jb=await supabase.functions.invoke("search-jobo",{body:{query:joboQuery,location:"France",page,pageSize:20}});
-    if(!jb.error&&Array.isArray(jb.data?.jobs)){joboJobs=jb.data.jobs;joboHasMore=Boolean(jb.data.hasMore);if(jb.data.creditsDeducted)console.info("MIZAN Jobo credits deducted:",jb.data.creditsDeducted,"balance:",jb.data.creditsBalance);}
-    else if(jb.error)console.info("MIZAN Jobo non configuré ou indisponible:",jb.error.message);
-   }catch(error){console.info("MIZAN Jobo:",error)}
-  }
-  try{
-   const ft=await supabase.functions.invoke("search-france-travail",{body:{query:q.length>=2?q:"emploi",page,location:state.searchLocation||state.profile.city||""}});
-   if(!ft.error&&Array.isArray(ft.data?.jobs))franceTravail=ft.data.jobs;
-   else if(ft.error)console.info("MIZAN France Travail non configuré ou indisponible:",ft.error.message);
-  }catch(error){console.info("MIZAN France Travail:",error)}
-  try{
-   const jr=await supabase.functions.invoke("search-jobr",{body:{query:q,page,perPage:20}});
-   if(!jr.error&&Array.isArray(jr.data?.jobs)){jobrJobs=jr.data.jobs;jobrHasMore=Boolean(jr.data.hasMore);}
-   else if(jr.error)console.info("MIZAN Jobr:",jr.error.message);
-  }catch(error){console.info("MIZAN Jobr:",error)}
+    const jr=await supabase.functions.invoke("search-jobr",{body:{query:q,page,perPage:20}});
+    if(!jr.error&&Array.isArray(jr.data?.jobs)){jobrJobs=jr.data.jobs;jobrHasMore=Boolean(jr.data.hasMore);}
+    else if(jr.error)console.info("MIZAN Jobr:",jr.error.message);
+   }catch(error){console.info("MIZAN Jobr:",error)}
+  })();
+  await jobrTask;
   if(seq!==liveSearchSeq)return false;
-  const raw=responses.flatMap(payload=>Array.isArray(payload?.jobs)?payload.jobs:Array.isArray(payload?.data?.jobs)?payload.data.jobs:Array.isArray(payload?.results)?payload.results:Array.isArray(payload?.data)?payload.data:Array.isArray(payload?.items)?payload.items:[]).concat(franceTravail,jobrJobs,joboJobs);
+  const raw=responses.flatMap(payload=>Array.isArray(payload?.jobs)?payload.jobs:Array.isArray(payload?.data?.jobs)?payload.data.jobs:Array.isArray(payload?.results)?payload.results:Array.isArray(payload?.data)?payload.data:Array.isArray(payload?.items)?payload.items:[]).concat(jobrJobs);
   const itQuery=/\b(info|informatique|informaticien|it|ordinateur|reseau|systeme|developpeur|developer|cyber|logiciel)\b/.test(normalizeJobSearch(q));
   const incoming=raw.map(mapYubhubBrowserJob).filter(Boolean).filter(j=>{
    if(jobIsBlocked(j)||state.jobs.some(x=>String(x.sourceUrl||"")===String(j.sourceUrl||"")))return false;
@@ -124,7 +115,7 @@ async function searchYubhubLive(query,page=1,append=false){
   const prior=append?state.liveSearchJobs:[];const urls=new Set(prior.map(j=>j.sourceUrl));
   state.liveSearchJobs=[...prior,...incoming.filter(j=>!urls.has(j.sourceUrl)&&urls.add(j.sourceUrl))];
   state.liveSearchPage=page;
-  state.liveSearchHasMore=responses.some(p=>Boolean(p?.hasMore||p?.pagination?.hasMore||p?.data?.hasMore)||Number(p?.totalPages||p?.data?.totalPages||p?.pagination?.totalPages||0)>page||Number(p?.data?.count||p?.count||0)>page*30)||franceTravail.length>=150||jobrHasMore||joboHasMore;
+  state.liveSearchHasMore=responses.some(p=>Boolean(p?.hasMore||p?.pagination?.hasMore||p?.data?.hasMore)||Number(p?.totalPages||p?.data?.totalPages||p?.pagination?.totalPages||0)>page||Number(p?.data?.count||p?.count||0)>page*30)||jobrHasMore;
   state.liveSearchBusy=false;updateLiveResults();return true;
  }catch(error){
   if(seq!==liveSearchSeq)return false;
