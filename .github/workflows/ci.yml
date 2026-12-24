@@ -40,3 +40,19 @@ jobs:
             } catch (e) { console.log(JSON.stringify({q,error:String(e)})); }
           }
           NODE
+      - name: Diagnose additional France job feeds
+        run: |
+          node --input-type=module <<'NODE'
+          try {
+            const r = await fetch('https://jobr.pro/feed.xml?location=FR&limit=500', {headers:{Accept:'application/xml,text/xml;q=0.9,*/*;q=0.8','User-Agent':'MIZAN-JobBoard/1.0 (+https://jobr.pro/job-feed)'},signal:AbortSignal.timeout(20000)});
+            const xml = await r.text();
+            console.log(JSON.stringify({source:'Jobr.pro',status:r.status,bytes:xml.length,items:(xml.match(/<item(?:\s|>)/gi)||[]).length,preview:xml.slice(0,1200)}));
+          } catch(e) { console.log(JSON.stringify({source:'Jobr.pro',error:String(e)})); }
+          for (const slug of ['locations/europe','categories/science-healthcare','categories/engineering','categories/retail-hospitality','categories/operations-administration','categories/skilled-trades','categories/internships-first-jobs','categories/logistics-warehouse-transport','categories/software-development','categories/cloud-devops-it']) {
+            try {
+              const r=await fetch('https://jobseveryhour.com/api/v1/'+slug+'.json',{headers:{Accept:'application/json','User-Agent':'MIZAN-JobBoard/1.0'},signal:AbortSignal.timeout(12000)});
+              const p=await r.json(); const jobs=Array.isArray(p.jobs)?p.jobs:[];
+              console.log(JSON.stringify({source:'JobsEveryHour',slug,status:r.status,total:p.total??null,received:jobs.length,samples:jobs.slice(0,2).map(j=>({title:j.title,company:j.company,location:j.location,url:j.url}))}));
+            } catch(e) { console.log(JSON.stringify({source:'JobsEveryHour',slug,error:String(e)})); }
+          }
+          NODE
