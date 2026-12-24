@@ -70,11 +70,27 @@ function mapYubhubBrowserJob(job){
  const salary=pick(job.salary_range,job.salaryRange,job["x-salary-range"],job.baseSalary?.value?.value,"Salaire non communiqué");
  const sourceName=pick(job.sourceName,"YubHub");
  const remote=job.jobLocationType==="TELECOMMUTE"||/remote|hybrid|télétravail/i.test(String(job.work_arrangement||job["x-work-arrangement"]||""));
- return {id:"external:"+normalizeJobSearch(sourceName).replace(/\\s+/g,"-")+":"+String(id).slice(0,150),company,initials:String(company).slice(0,1).toUpperCase(),title,city:String(city).slice(0,150),distance:null,
+ return {id:"external:"+normalizeJobSearch(sourceName).replace(/\s+/g,"-")+":"+String(id).slice(0,150),company,initials:String(company).slice(0,1).toUpperCase(),title,city:String(city).slice(0,150),distance:null,
   contract:/apprenticeship|apprentissage|alternance/i.test(contract)?"Alternance":/stage|intern/i.test(contract)?"Stage":/cdd|fixed.?term|temporary/i.test(contract)?"CDD":/part.?time/i.test(contract)?"Temps partiel":"Autre",
   contractLabel:String(contract),salary:String(salary),remote,entry:/entry|junior|graduate|intern/i.test(String(job.experience_level||job["x-experience-level"]||"")),
   activity:String(industry),dress:"Non renseignée",description:String(pick(job.description,job.summary,job.snippet,"Description non fournie par la source.")+"\n\nAnnonce externe non certifiée halal par MIZAN : vérifiez les missions et l’activité de l’employeur avant de candidater."),
   tasks:[],charterStatus:"unverified",sourceUrl:String(url),sourceName,sourceUpdatedAt:job.sourceUpdatedAt||job.datePosted||job.date_published||null,liveSearch:true,externalOnly:true};
+}
+let cspStaticPromise=null;
+async function loadCspStaticJobs(){
+ if(!cspStaticPromise){
+  cspStaticPromise=(async()=>{
+   if(typeof DecompressionStream==="undefined")throw new Error("Décompression gzip non prise en charge par ce navigateur");
+   const url=new URL("data/csp-jobs.json.gz",document.baseURI);
+   const response=await fetch(url,{cache:"no-cache",signal:AbortSignal.timeout(45000)});
+   if(!response.ok)throw new Error("Fichier CSP indisponible: "+response.status);
+   const stream=response.body?.pipeThrough(new DecompressionStream("gzip"));
+   if(!stream)throw new Error("Flux CSP vide");
+   const payload=await new Response(stream).json();
+   return Array.isArray(payload?.jobs)?payload.jobs:[];
+  })().catch(error=>{cspStaticPromise=null;throw error;});
+ }
+ return cspStaticPromise;
 }
 async function searchYubhubLive(query,page=1,append=false){
  const q=String(query||"").trim();
@@ -89,6 +105,19 @@ async function searchYubhubLive(query,page=1,append=false){
     if(jr.error)console.info("MIZAN Jobr:",jr.error.message);
    }catch(error){console.info("MIZAN Jobr:",error)}
    return {jobs:[],hasMore:false};
+  })();
+  const cspTask=(async()=>{
+   try{
+    const all=await loadCspStaticJobs();
+    const tokens=normalizeJobSearch(q).split(/\s+/).filter(Boolean);
+    const ranked=all.map(job=>{
+     const hay=normalizeJobSearch([job.title,job.company,job.industry,job.category,job.description,job.location].join(" "));
+     const score=tokens.reduce((n,t)=>n+(hay.includes(t)?1:0),0);
+     return {job,score};
+    }).filter(x=>tokens.length?x.score>0:true).sort((a,b)=>b.score-a.score||String(b.job.datePosted||"").localeCompare(String(a.job.datePosted||"")));
+    const start=(page-1)*20;
+    return {jobs:ranked.slice(start,start+20).map(x=>x.job),hasMore:start+20<ranked.length,total:ranked.length};
+   }catch(error){console.info("MIZAN CSP Open Data:",error);return {jobs:[],hasMore:false,total:0};}
   })();
   const territorialTask=(async()=>{
    try{
@@ -107,30 +136,33 @@ async function searchYubhubLive(query,page=1,append=false){
     return await response.json();
    }catch(error){console.info("MIZAN YubHub "+term+":",error);return {}}
   }));
-  // Sources gratuites uniquement : YubHub, Jobr et Emploi-Territorial. Pas d'appel Jobo ni France Travail.
-  const [jobrResult,territorialResult]=await Promise.all([
+  // Sources gratuites uniquement : YubHub, Jobr, Emploi-Territorial et Choisir le service public. Pas d'appel Jobo ni France Travail.
+  const [jobrResult,territorialResult,cspResult]=await Promise.all([
    Promise.race([jobrTask,new Promise(resolve=>setTimeout(()=>resolve({jobs:[],hasMore:false}),6500))]),
-   Promise.race([territorialTask,new Promise(resolve=>setTimeout(()=>resolve({jobs:[],hasMore:false}),6500))])
+   Promise.race([territorialTask,new Promise(resolve=>setTimeout(()=>resolve({jobs:[],hasMore:false}),6500))]),
+   Promise.race([cspTask,new Promise(resolve=>setTimeout(()=>resolve({jobs:[],hasMore:false}),55000))])
   ]);
   const jobrJobs=jobrResult?.jobs||[];
   const jobrHasMore=Boolean(jobrResult?.hasMore);
   const territorialJobs=territorialResult?.jobs||[];
   const territorialHasMore=Boolean(territorialResult?.hasMore);
+  const cspJobs=cspResult?.jobs||[];
+  const cspHasMore=Boolean(cspResult?.hasMore);
   if(seq!==liveSearchSeq)return false;
-  const raw=responses.flatMap(payload=>Array.isArray(payload?.jobs)?payload.jobs:Array.isArray(payload?.data?.jobs)?payload.data.jobs:Array.isArray(payload?.results)?payload.results:Array.isArray(payload?.data)?payload.data:Array.isArray(payload?.items)?payload.items:[]).concat(jobrJobs,territorialJobs);
+  const raw=responses.flatMap(payload=>Array.isArray(payload?.jobs)?payload.jobs:Array.isArray(payload?.data?.jobs)?payload.data.jobs:Array.isArray(payload?.results)?payload.results:Array.isArray(payload?.data)?payload.data:Array.isArray(payload?.items)?payload.items:[]).concat(jobrJobs,territorialJobs,cspJobs);
   const itQuery=/\b(info|informatique|informaticien|it|ordinateur|reseau|systeme|developpeur|developer|cyber|logiciel)\b/.test(normalizeJobSearch(q));
   const incoming=raw.map(mapYubhubBrowserJob).filter(Boolean).filter(j=>{
    if(jobIsBlocked(j)||state.jobs.some(x=>String(x.sourceUrl||"")===String(j.sourceUrl||"")))return false;
    if(!itQuery)return true;
    const title=normalizeJobSearch(j.title),sector=normalizeJobSearch([j.activity,j.originalActivity].join(" "));
-   const techSector=/\b(technology|information technology|it|computer|software|engineering|telecommunications|networking|informatique)\b/.test(sector);
+   const techSector=/\b(technology|information technology|it|computer|software|engineering|telecommunications|networking|informatique)\b/.test(sector)||/choisir le service public/i.test(j.sourceName||"");
    const techTitle=/\b(it|informatique|computer|software|developer|developpeur|technicien|system|network|cyber|cloud|programmer|helpdesk|help desk)\b/.test(title)||/support (engineer|specialist|technician)/.test(title);
    return techSector&&techTitle;
   });
   const prior=append?state.liveSearchJobs:[];const urls=new Set(prior.map(j=>j.sourceUrl));
   state.liveSearchJobs=[...prior,...incoming.filter(j=>!urls.has(j.sourceUrl)&&urls.add(j.sourceUrl))];
   state.liveSearchPage=page;
-  state.liveSearchHasMore=responses.some(p=>Boolean(p?.hasMore||p?.pagination?.hasMore||p?.data?.hasMore)||Number(p?.totalPages||p?.data?.totalPages||p?.pagination?.totalPages||0)>page||Number(p?.data?.count||p?.count||0)>page*30 )||jobrHasMore||territorialHasMore;
+  state.liveSearchHasMore=responses.some(p=>Boolean(p?.hasMore||p?.pagination?.hasMore||p?.data?.hasMore)||Number(p?.totalPages||p?.data?.totalPages||p?.pagination?.totalPages||0)>page||Number(p?.data?.count||p?.count||0)>page*30 )||jobrHasMore||territorialHasMore||cspHasMore;
   state.liveSearchBusy=false;updateLiveResults();return true;
  }catch(error){
   if(seq!==liveSearchSeq)return false;
