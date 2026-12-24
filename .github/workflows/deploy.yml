@@ -271,7 +271,7 @@ jobs:
                       ident='talentsoft:'+kind+':'+guid
                       if ident in seen:continue
                       seen.add(ident)
-                      contract='Alternance' if re.search(r'alternance|apprenti',scope,re.I) else ('Stage' if re.search(r'\\bstage\\b',scope,re.I) else ('CDD' if re.search(r'\\bCDD\\b',scope,re.I) else ('CDI' if re.search(r'\\bCDI\\b',scope,re.I) else 'À vérifier')))
+                      contract='Alternance' if re.search(r'alternance|apprenti',scope,re.I) else ('Stage' if re.search(r'\bstage\b',scope,re.I) else ('CDD' if re.search(r'\bCDD\b',scope,re.I) else ('CDI' if re.search(r'\bCDI\b',scope,re.I) else 'À vérifier')))
                       date=posted.isoformat() if posted else None
                       location='Hérault (34)' if kind=='herault' else 'Rhône (69)'
                       job={'id':ident,'title':title,'company':employer,'location':location,'city':location,'applyUrl':link,'source_url':link,'sourceName':employer+' · flux RSS officiel','employmentType':contract,'contractLabel':contract,'industry':'Collectivité territoriale','category':'Service public','description':description[:12000],'datePosted':date,'sourceUpdatedAt':date,'charterStatus':'unverified'}
