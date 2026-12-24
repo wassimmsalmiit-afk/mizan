@@ -82,6 +82,14 @@ async function searchYubhubLive(query,page=1,append=false){
  try{
   const groups=JOB_SEARCH_GROUPS.filter(group=>group.re.test(normalizeJobSearch(q))).flatMap(group=>group.terms);
   const terms=q.length>=2?[...new Set([q,...groups.slice(0,2)])].slice(0,3):["technicien","alternance","support"];
+  const jobrTask=(async()=>{
+   try{
+    const jr=await supabase.functions.invoke("search-jobr",{body:{query:q,page,perPage:20}});
+    if(!jr.error&&Array.isArray(jr.data?.jobs)){return {jobs:jr.data.jobs,hasMore:Boolean(jr.data.hasMore)};}
+    if(jr.error)console.info("MIZAN Jobr:",jr.error.message);
+   }catch(error){console.info("MIZAN Jobr:",error)}
+   return {jobs:[],hasMore:false};
+  })();
   const responses=await Promise.all(terms.map(async term=>{
    try{
     const url=new URL("https://api.yubhub.co/search");
@@ -91,16 +99,10 @@ async function searchYubhubLive(query,page=1,append=false){
     return await response.json();
    }catch(error){console.info("MIZAN YubHub "+term+":",error);return {}}
   }));
-  let jobrJobs=[],jobrHasMore=false;
   // Sources gratuites uniquement : pas d'appel Jobo ni France Travail.
-  const jobrTask=(async()=>{
-   try{
-    const jr=await supabase.functions.invoke("search-jobr",{body:{query:q,page,perPage:20}});
-    if(!jr.error&&Array.isArray(jr.data?.jobs)){jobrJobs=jr.data.jobs;jobrHasMore=Boolean(jr.data.hasMore);}
-    else if(jr.error)console.info("MIZAN Jobr:",jr.error.message);
-   }catch(error){console.info("MIZAN Jobr:",error)}
-  })();
-  await jobrTask;
+  const jobrResult=await jobrTask;
+  const jobrJobs=jobrResult?.jobs||[];
+  const jobrHasMore=Boolean(jobrResult?.hasMore);
   if(seq!==liveSearchSeq)return false;
   const raw=responses.flatMap(payload=>Array.isArray(payload?.jobs)?payload.jobs:Array.isArray(payload?.data?.jobs)?payload.data.jobs:Array.isArray(payload?.results)?payload.results:Array.isArray(payload?.data)?payload.data:Array.isArray(payload?.items)?payload.items:[]).concat(jobrJobs);
   const itQuery=/\b(info|informatique|informaticien|it|ordinateur|reseau|systeme|developpeur|developer|cyber|logiciel)\b/.test(normalizeJobSearch(q));
