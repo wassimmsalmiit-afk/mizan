@@ -43,7 +43,7 @@ jobs:
           python - <<'PY'
           import csv, datetime, gzip, json, os, re, unicodedata
           today=datetime.date.today()
-          blocked=re.compile(r"(paypal|\\b(bank|banking|banque|credit|crédit|finance|financial|financier|financiere|financière|loan|lending|riba)\\b|\\b(music|musique|musical|musicien|musicienne|dj|chanteur|chanteuse|singer|songwriter|record label|sound engineer|music producer|regisseur lumiere|régisseur lumière)\\b|\\b(alcohol|beer|wine|brewery|distillery|alcool|biere|bière|vin|brasserie)\\b|\\b(tobacco|cigarette|vape|nicotine|tabac)\\b|\\b(casino|gambling|betting|pari sportif|jeux d'argent)\\b|\\b(weapon|firearm|ammunition|armement|armes)\\b|\\b(pork|porc|charcuterie)\\b|\\b(porn|pornography|adult content|contenu adulte)\\b|\\b(carrefour|auchan|lidl|aldi|leclerc|intermarche|monoprix|franprix|super u|netto|cora)\\b)",re.I)
+          blocked=re.compile(r"(paypal|\b(bank|banking|banque|credit|crédit|finance|financial|financier|financiere|financière|loan|lending|riba)\b|\b(music|musique|musical|musicien|musicienne|dj|chanteur|chanteuse|singer|songwriter|record label|sound engineer|music producer|regisseur lumiere|régisseur lumière)\b|\b(alcohol|beer|wine|brewery|distillery|alcool|biere|bière|vin|brasserie)\b|\b(tobacco|cigarette|vape|nicotine|tabac)\b|\b(casino|gambling|betting|pari sportif|jeux d'argent)\b|\b(weapon|firearm|ammunition|armement|armes)\b|\b(pork|porc|charcuterie)\b|\b(porn|pornography|adult content|contenu adulte)\b|\b(carrefour|auchan|lidl|aldi|leclerc|intermarche|monoprix|franprix|super u|netto|cora)\b)",re.I)
           def norm(s):
               return ''.join(c for c in unicodedata.normalize('NFD',str(s or '')) if unicodedata.category(c)!='Mn').lower()
           def get(row,*keys):
@@ -79,7 +79,7 @@ jobs:
                       prohibited+=1;continue
                   seen.add(ref)
                   slug=unicodedata.normalize('NFD',title).encode('ascii','ignore').decode().lower()
-                  slug=re.sub(r'\\s+','-',slug)
+                  slug=re.sub(r'\s+','-',slug)
                   slug=re.sub(r'[()/]','',slug)
                   slug=re.sub(r'[^a-z0-9-]','',slug)
                   contract=get(row,'Nature de contrat','Nature de l’emploi',"Nature de l'emploi",'Nature de l\'emploi')
