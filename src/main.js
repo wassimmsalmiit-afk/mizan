@@ -91,7 +91,15 @@ async function searchYubhubLive(query,page=1,append=false){
   }));
   if(seq!==liveSearchSeq)return false;
   const raw=responses.flatMap(payload=>Array.isArray(payload?.jobs)?payload.jobs:Array.isArray(payload?.data?.jobs)?payload.data.jobs:Array.isArray(payload?.results)?payload.results:Array.isArray(payload?.data)?payload.data:Array.isArray(payload?.items)?payload.items:[]);
-  const incoming=raw.map(mapYubhubBrowserJob).filter(Boolean).filter(j=>!jobIsBlocked(j)&&!state.jobs.some(x=>String(x.sourceUrl||"")===String(j.sourceUrl||"")));
+  const itQuery=/\\b(info|informatique|informaticien|it|ordinateur|reseau|systeme|developpeur|developer|cyber|logiciel)\\b/.test(normalizeJobSearch(q));
+  const incoming=raw.map(mapYubhubBrowserJob).filter(Boolean).filter(j=>{
+   if(jobIsBlocked(j)||state.jobs.some(x=>String(x.sourceUrl||"")===String(j.sourceUrl||"")))return false;
+   if(!itQuery)return true;
+   const title=normalizeJobSearch(j.title),sector=normalizeJobSearch([j.activity,j.originalActivity].join(" "));
+   const techSector=/\\b(technology|information technology|it|computer|software|engineering|telecommunications|networking)\\b/.test(sector);
+   const techTitle=/\\b(it|informatique|computer|software|developer|developpeur|technicien|system|network|cyber|cloud|programmer|helpdesk|help desk)\\b/.test(title)||/support (engineer|specialist|technician)/.test(title);
+   return techSector&&techTitle;
+  });
   const prior=append?state.liveSearchJobs:[];const urls=new Set(prior.map(j=>j.sourceUrl));
   state.liveSearchJobs=[...prior,...incoming.filter(j=>!urls.has(j.sourceUrl)&&urls.add(j.sourceUrl))];
   state.liveSearchPage=page;state.liveSearchHasMore=responses.some(p=>Boolean(p?.hasMore||p?.pagination?.hasMore||p?.data?.hasMore)||Number(p?.totalPages||p?.data?.totalPages||p?.pagination?.totalPages||0)>page);
