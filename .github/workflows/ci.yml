@@ -75,3 +75,15 @@ jobs:
           console.log(JSON.stringify({source:'MIZAN search-jobo',status:r.status,configured:p.configured,total:p.total,received:p.jobs?.length,hasMore:p.hasMore,creditsDeducted:p.creditsDeducted,creditsBalance:p.creditsBalance,error:p.error,samples:p.jobs?.slice(0,3).map(j=>({title:j.title,company:j.company,city:j.city}))}));
           if(r.status>=500&&r.status!==503)throw new Error('search-jobo smoke test failed: '+JSON.stringify(p));
           NODE
+      - name: Measure Jobo France coverage with one result per query
+        run: |
+          node --input-type=module <<'NODE'
+          const key='sb_publishable_EYEdleCaSlLgiBxnXKKBGg_3FVRWQan';
+          const terms=['','informatique','alternance','apprentissage','nettoyage','menage','electricien','logistique','jardinier','support informatique','assistant administratif','manutentionnaire','stage'];
+          for (const q of terms) {
+            const r=await fetch('https://hdaptjzsraxanmdzxfyy.supabase.co/functions/v1/search-jobo',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({query:q,location:'France',page:1,pageSize:1}),signal:AbortSignal.timeout(30000)});
+            const p=await r.json();
+            console.log(JSON.stringify({query:q||'(toutes offres)',status:r.status,total:p.total,received:p.jobs?.length,creditsDeducted:p.creditsDeducted,creditsBalance:p.creditsBalance,error:p.error}));
+            if(!r.ok)break;
+          }
+          NODE
