@@ -575,7 +575,7 @@ function summarizePlainText(value,max=420){
  for(const sentence of sentences){const clean=sentence.trim();if(!clean||out.some(x=>normalizeJobSearch(x)===normalizeJobSearch(clean)))continue;if(used+clean.length>max){if(!out.length)out.push(clean.slice(0,max-1).replace(/\s+\S*$/,'')+'…');break}out.push(clean);used+=clean.length}
  return out.join(' ');
 }
-async function searchYubhubLive(query,page=1,append=false){
+async function searchEasyJobsLive(query,page=1,append=false){
  const q=String(query||'').trim();
  if(q.length<2){if(!append){state.liveSearchJobs=[];state.liveSearchHasMore=false;state.liveSearchPage=1}return true}
  const normalized=q.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
