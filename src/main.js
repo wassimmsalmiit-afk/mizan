@@ -48,7 +48,7 @@ function updateLiveStatus(){
 function updateLiveResults(jobs=filtered()){
  const list=document.querySelector('.job-list');
  if(list){
-  list.innerHTML=(jobs.length?jobs.map(card).join(''):'<div class="empty-state"><strong>Aucune offre examinée ne correspond pour le moment.</strong><p>Essayez un autre mot-clé ou élargissez votre recherche.</p></div>')+(state.jobSearchHasMore?'<div class="live-search-more"><button class="button button-outline" data-action="load-more-jobs" '+(state.loadingMoreJobs?'disabled':'')+'>'+(state.loadingMoreJobs?'Chargement…':'Afficher les 20 suivantes ↗')+'</button><small>Les prochaines annonces se chargent aussi au fil du défilement.</small></div>':'');
+  list.innerHTML=(jobs.length?jobs.map(card).join(''):'<div class="empty-state"><strong>Aucune offre examinée ne correspond pour le moment.</strong><p>Essayez un autre mot-clé ou élargissez votre recherche.</p></div>')+(state.jobSearchHasMore?'<div class="live-search-more"><button class="button button-outline" data-action="load-more-jobs" '+(state.loadingMoreJobs?'disabled':'')+'>'+(state.loadingMoreJobs?'Chargement…':'Page suivante · 20 offres ↗')+'</button><small>Résultats paginés : utilisez le bouton pour passer à la page suivante.</small></div>':'');
  }
  const count=document.querySelector('.result-line strong');
  if(count)count.textContent=jobs.length+' offre(s)';
@@ -721,12 +721,10 @@ async function loadRemoteJobs(searchQuery='',append=false){
   if(requestId!==jobSearchSeq)return;
   if(error){
     console.warn('MIZAN jobs: base indisponible, bascule vers la recherche externe.',error.message);
-    if(!append)state.jobs=[];
-    // La page d'accueil doit aussi rester exploitable si Supabase est indisponible.
-    // Sans mot-clé, on charge un premier lot général depuis EasyJobs ; les annonces
-    // restent externes et non vérifiées, avec la charte d'exclusion appliquée.
+    state.jobs=[];
+    // Les résultats externes restent accessibles même si la base Supabase ne répond plus.
     const externalQuery=searchText.length>=2?searchText:'';
-    const liveOk=await searchYubhubLive(externalQuery,append?state.liveSearchPage+1:1,append);
+    const liveOk=await searchYubhubLive(externalQuery,append?state.liveSearchPage+1:1,false);
     if(requestId!==jobSearchSeq)return false;
     state.jobSearchHasMore=Boolean(state.liveSearchHasMore);
     state.jobSearchOffset=append?state.jobSearchOffset:0;
@@ -762,10 +760,10 @@ async function loadRemoteJobs(searchQuery='',append=false){
  [/\\bmanager\\b/i,'Responsable']
 ];return dict[key]||partial.find(([pattern])=>pattern.test(raw))?.[1]||raw;};
   const mapped=(data||[]).map(j=>({id:j.id,employerId:j.employer_id||null,company:j.company_name||j.employer_profiles?.company_name||'Employeur',initials:(j.company_name||j.employer_profiles?.company_name||'M').slice(0,1).toUpperCase(),title:titleFR(j.title),originalTitle:j.title,city:j.city||'Lieu à préciser',distance:null,contract:j.contract_type,contractLabel:j.contract_label,salary:j.salary_text,remote:j.remote_possible,entry:j.entry_level,activity:activityFR(j.activity_sector),originalActivity:j.activity_sector,dress:j.dress_code_policy||'Non renseignée',postedAt:String(j.source_id||'').startsWith('joa:')?(j.source_updated_at||j.created_at):j.created_at,sourceUpdatedAt:j.source_updated_at||null,applicationDeadline:j.application_deadline||null,color:'mint',description:j.description,missionDetails:j.mission_details||'',companyActivity:j.company_activity||'',productsServices:j.products_services||'',tasks:[],charterStatus:j.charter_status,sourceUrl:j.source_url,sourceName:j.source_name,sourceId:j.source_id,demo:false}));
-  state.jobs=append?[...state.jobs,...mapped]:mapped;
+  state.jobs=mapped;
   state.jobSearchOffset=offset+mapped.length;
   const externalQuery=searchText||(state.contract==='Alternance'?'alternance':'');
-  await searchYubhubLive(externalQuery,append?state.liveSearchPage+1:1,append);
+  await searchYubhubLive(externalQuery,append?state.liveSearchPage+1:1,false);
   state.jobSearchHasMore=mapped.length===20||state.liveSearchHasMore;
   return true;
 }
@@ -914,7 +912,7 @@ const kitJob=document.querySelector('#premium-kit-job');if(kitJob)kitJob.addEven
 }
 async function loadMoreJobs(){if(state.loadingMoreJobs||!state.jobSearchHasMore)return;state.loadingMoreJobs=true;updateLiveResults();try{await loadRemoteJobs(state.query,true);await refreshRadarDistances()}catch(error){console.warn('MIZAN load more:',error);toast('Chargement des offres interrompu. Réessaie.')}finally{state.loadingMoreJobs=false;updateLiveResults()}}
 let infiniteJobsScrollBound=false;
-function bindInfiniteJobsScroll(){if(infiniteJobsScrollBound)return;infiniteJobsScrollBound=true;window.addEventListener('scroll',()=>{if(state.page!=='jobs'||state.loadingMoreJobs||!state.jobSearchHasMore||window.scrollY<160)return;const sentinel=document.querySelector('.live-search-more');if(sentinel&&sentinel.getBoundingClientRect().top<window.innerHeight+520)loadMoreJobs()},{passive:true})}
+function bindInfiniteJobsScroll(){infiniteJobsScrollBound=true;}
 function bindJobs(){document.querySelectorAll('[data-detail]').forEach(x=>x.addEventListener('click',()=>{state.detail=x.dataset.detail;state.modal='';render()}));document.querySelectorAll('[data-save]').forEach(x=>x.addEventListener('click',()=>toggleSavedJob(x.dataset.save)));document.querySelectorAll('[data-ai-apply]').forEach(x=>x.addEventListener('click',()=>startAiApplication(x.dataset.aiApply)));document.querySelectorAll('[data-apply]').forEach(x=>x.addEventListener('click',()=>submitApplication(x.dataset.apply)));document.querySelectorAll('[data-action="load-more-jobs"]').forEach(x=>x.addEventListener('click',loadMoreJobs));bindInfiniteJobsScroll();}
 function generateBusinessIdeas(){
  const city=(document.querySelector('#business-city')?.value||'').trim().slice(0,80);
