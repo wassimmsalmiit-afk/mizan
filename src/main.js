@@ -94,13 +94,13 @@ async function searchYubhubLive(query,page=1,append=false){
    try{
     const url=new URL("https://api.yubhub.co/search");
     url.searchParams.set("q",term);url.searchParams.set("country","FR");url.searchParams.set("perPage","30");url.searchParams.set("page",String(page));url.searchParams.set("sort","newest");
-    const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});
+    const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(9000)});
     if(!response.ok)return {};
     return await response.json();
    }catch(error){console.info("MIZAN YubHub "+term+":",error);return {}}
   }));
   // Sources gratuites uniquement : pas d'appel Jobo ni France Travail.
-  const jobrResult=await jobrTask;
+  const jobrResult=await Promise.race([jobrTask,new Promise(resolve=>setTimeout(()=>resolve({jobs:[],hasMore:false}),6500))]);
   const jobrJobs=jobrResult?.jobs||[];
   const jobrHasMore=Boolean(jobrResult?.hasMore);
   if(seq!==liveSearchSeq)return false;
@@ -737,7 +737,7 @@ async function loadRemoteJobs(searchQuery='',append=false){
   }
   const offset=append?state.jobSearchOffset:0;
   let timeoutId;
-  const timeout=new Promise(resolve=>{timeoutId=setTimeout(()=>resolve({data:null,error:{message:"Délai Supabase dépassé · bascule vers les sources partenaires"}}),7000)});
+  const timeout=new Promise(resolve=>{timeoutId=setTimeout(()=>resolve({data:null,error:{message:"Délai Supabase dépassé · bascule vers les sources partenaires"}}),1800)});
   const result=await Promise.race([request.range(offset,offset+19),timeout]);
   clearTimeout(timeoutId);
   const {data,error}=result;
