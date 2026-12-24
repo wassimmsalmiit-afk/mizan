@@ -290,7 +290,7 @@ jobs:
           # Grand Paris Seine Ouest — dataset sous Licence Ouverte, API Explore publique.
           gpso_added=0
           gpso_seen=set()
-          for gpso_path in sorted(__import__('glob').glob('/tmp/gpso-pages/page-*.json'),key=lambda p:int(re.search(r'page-(\\d+)',p).group(1))):
+          for gpso_path in sorted(__import__('glob').glob('/tmp/gpso-pages/page-*.json'),key=lambda p:int(re.search(r'page-(\d+)',p).group(1))):
               try:
                   data=json.load(open(gpso_path,encoding='utf-8'))
               except Exception:
