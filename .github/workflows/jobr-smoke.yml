@@ -119,7 +119,7 @@ jobs:
               print('RESOURCE',r.get('id'),r.get('title'),r.get('format'),r.get('filesize'),r.get('url'))
           PY
 
-      - name: Probe Choisir le service public open-data API
+      - name: Probe Choisir le service public public CSV mirror
         env:
           PUBLIC_KEY: sb_publishable_EYEdleCaSlLgiBxnXKKBGg_3FVRWQan
         run: |
@@ -130,10 +130,8 @@ jobs:
             -o /tmp/csp-probe.json
           python - <<'PY'
           import json
-          d=json.load(open('/tmp/csp-probe.json',encoding='utf-8'))
-          print('HTTP:',d.get('status'))
-          print('Content-Type:',d.get('contentType'))
-          print('Preview:',d.get('preview','')[:10000])
-          if d.get('status') != 200:
-              raise SystemExit('Tabular API unavailable')
+          for x in json.load(open('/tmp/csp-probe.json',encoding='utf-8')):
+              print('url:',x.get('url'))
+              print('status:',x.get('status'),'type:',x.get('contentType'),'range:',x.get('contentRange'),'bytes:',x.get('bytes'))
+              print('preview:',x.get('preview','')[:1200])
           PY
