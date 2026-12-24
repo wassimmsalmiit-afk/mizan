@@ -575,7 +575,7 @@ function summarizePlainText(value,max=420){
  for(const sentence of sentences){const clean=sentence.trim();if(!clean||out.some(x=>normalizeJobSearch(x)===normalizeJobSearch(clean)))continue;if(used+clean.length>max){if(!out.length)out.push(clean.slice(0,max-1).replace(/\s+\S*$/,'')+'…');break}out.push(clean);used+=clean.length}
  return out.join(' ');
 }
-async function searchEasyJobsLive(query,page=1,append=false){
+async function searchYubhubLive(query,page=1,append=false){
  const q=String(query||'').trim();
  if(q.length<2){if(!append){state.liveSearchJobs=[];state.liveSearchHasMore=false;state.liveSearchPage=1}return true}
  const normalized=q.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
@@ -658,10 +658,10 @@ async function loadRemoteJobs(searchQuery='',append=false){
     console.warn('MIZAN jobs: base indisponible, bascule vers la recherche externe.',error.message);
     if(!append)state.jobs=[];
     // La page d'accueil doit aussi rester exploitable si Supabase est indisponible.
-    // Sans mot-clé, on charge un premier lot général depuis EasyJobs ; les annonces
+    // Sans mot-clé, on charge un premier lot général depuis YubHub ; les annonces
     // restent externes et non vérifiées, avec la charte d'exclusion appliquée.
     const externalQuery=searchText.length>=2?searchText:'emploi';
-    const liveOk=await searchEasyJobsLive(externalQuery,append?state.liveSearchPage+1:1,append);
+    const liveOk=await searchYubhubLive(externalQuery,append?state.liveSearchPage+1:1,append);
     if(requestId!==jobSearchSeq)return false;
     state.jobSearchHasMore=Boolean(state.liveSearchHasMore);
     state.jobSearchOffset=append?state.jobSearchOffset:0;
@@ -700,7 +700,7 @@ async function loadRemoteJobs(searchQuery='',append=false){
   state.jobs=append?[...state.jobs,...mapped]:mapped;
   state.jobSearchOffset=offset+mapped.length;
   const externalQuery=searchText||(state.contract==='Alternance'?'alternance':'');
-  await searchEasyJobsLive(externalQuery,append?state.liveSearchPage+1:1,append);
+  await searchYubhubLive(externalQuery,append?state.liveSearchPage+1:1,append);
   state.jobSearchHasMore=mapped.length===20||state.liveSearchHasMore;
   return true;
 }
