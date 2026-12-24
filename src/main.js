@@ -43,7 +43,7 @@ function card(j){
 
 function updateLiveStatus(){
  const note=document.querySelector('#live-search-note');
- if(note)note.textContent=state.liveSearchJobs.length?'MIZAN + YubHub · annonces externes à vérifier':'Offres publiées sur MIZAN';
+ if(note)note.textContent=state.liveSearchJobs.length?'MIZAN + sources partenaires · annonces externes à vérifier':'Offres publiées sur MIZAN';
 }
 function updateLiveResults(jobs=filtered()){
  const list=document.querySelector('.job-list');
@@ -717,7 +717,11 @@ async function loadRemoteJobs(searchQuery='',append=false){
     if(webQuery)request=request.textSearch('search_vector',webQuery,{type:'websearch',config:'simple'});
   }
   const offset=append?state.jobSearchOffset:0;
-  const {data,error}=await request.range(offset,offset+19);
+  let timeoutId;
+  const timeout=new Promise(resolve=>{timeoutId=setTimeout(()=>resolve({data:null,error:{message:"Délai Supabase dépassé · bascule vers les sources partenaires"}}),7000)});
+  const result=await Promise.race([request.range(offset,offset+19),timeout]);
+  clearTimeout(timeoutId);
+  const {data,error}=result;
   if(requestId!==jobSearchSeq)return;
   if(error){
     console.warn('MIZAN jobs: base indisponible, bascule vers la recherche externe.',error.message);
