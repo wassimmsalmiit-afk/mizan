@@ -557,21 +557,40 @@ async function launchPremiumCampaign(){
  toast((data.sent||[]).length+' dossier(s) déposé(s) via MIZAN · '+(data.prepared||[]).length+' lettre(s) prête(s) pour le site employeur.');
 }
 async function initAuth(){
-  const {data,error}=await supabase.auth.getSession();
-  if(error) console.warn('MIZAN auth:',error.message);
-  state.user=data?.session?.user||null;
-  if(state.user){await loadProfile();await checkModerator();await loadSubscription();await loadMyApplications()}await loadServiceListings();
-  await loadRemoteJobs();
-  await refreshRadarDistances();
+  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  let sessionResult={data:{session:null},error:null};
+  try{
+    sessionResult=await Promise.race([
+      supabase.auth.getSession(),
+      delay(3000).then(()=>({data:{session:null},error:{message:"Authentification temporairement indisponible"}}))
+    ]);
+  }catch(error){console.warn("MIZAN auth:",error)}
+  if(sessionResult?.error)console.warn("MIZAN auth:",sessionResult.error.message);
+  state.user=sessionResult?.data?.session?.user||null;
+  const background=[];
+  if(state.user){
+    const profileTasks=Promise.all([loadProfile(),checkModerator(),loadSubscription(),loadMyApplications()]).then(async()=>{
+      state.mapLocation=state.profile.city||"Paris";
+      await refreshRadarDistances();
+      render();
+      if(state.isModerator)autoImportSources();
+    }).catch(error=>console.warn("MIZAN account bootstrap:",error));
+    background.push(profileTasks);
+  }
+  const serviceTask=loadServiceListings().then(()=>{if(state.page==="services")render()}).catch(error=>console.warn("MIZAN services:",error));
+  background.push(serviceTask);
+  const jobsTask=loadRemoteJobs().then(()=>{render();return refreshRadarDistances().then(()=>render())}).catch(error=>console.warn("MIZAN initial jobs:",error));
+  background.push(jobsTask);
+  await Promise.race([Promise.allSettled(background),delay(10000)]);
   render();
-  if(state.user && state.isModerator) autoImportSources();
   supabase.auth.onAuthStateChange((_event,session)=>{
-    if(_event==='INITIAL_SESSION'&&state.user?.id===session?.user?.id)return;
+    if(_event==="INITIAL_SESSION"&&state.user?.id===session?.user?.id)return;
     state.user=session?.user||null;
-    if(state.user){Promise.all([loadProfile(),checkModerator(),loadSubscription(),loadMyApplications()]).then(async()=>{state.mapLocation=state.profile.city||'Paris';await refreshRadarDistances();render();if(state.isModerator)autoImportSources()})}
-    else {state.isModerator=false;state.pendingJobs=[];state.profile={name:'Votre prénom',city:'Paris',email:'',headline:'À la recherche de nouvelles opportunités'};render()}
+    if(state.user){Promise.all([loadProfile(),checkModerator(),loadSubscription(),loadMyApplications()]).then(async()=>{state.mapLocation=state.profile.city||"Paris";await refreshRadarDistances();render();if(state.isModerator)autoImportSources()})}
+    else {state.isModerator=false;state.pendingJobs=[];state.profile={name:"Votre prénom",city:"Paris",email:"",headline:"À la recherche de nouvelles opportunités"};render()}
   });
 }
+
 async function loadProfile(){
   if(!state.user)return;
   const {data,error}=await supabase.from('profiles').select('full_name,city,headline,cv_path,cv_filename,cv_data').eq('id',state.user.id).maybeSingle();
