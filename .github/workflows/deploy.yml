@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '30 3 * * *'
 
 permissions:
   contents: read
@@ -30,6 +32,82 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install
+      - name: Download and filter official CSP Open Data offers
+        run: |
+          set -euo pipefail
+          mkdir -p public/data
+          curl --location --fail --silent --show-error --retry 3 \
+            -A "MIZAN-open-data/1.0" \
+            "https://static.data.gouv.fr/resources/les-offres-diffusees-sur-choisir-le-service-public/20261123-070111/offres-datagouv-20261122.csv" \
+            -o /tmp/csp-offers.csv
+          python - <<'PY'
+          import csv, datetime, gzip, json, os, re, unicodedata
+          today=datetime.date.today()
+          blocked=re.compile(r"(paypal|\\b(bank|banking|banque|credit|crédit|finance|financial|financier|financiere|financière|loan|lending|riba)\\b|\\b(music|musique|musical|musicien|musicienne|dj|chanteur|chanteuse|singer|songwriter|record label|sound engineer|music producer|regisseur lumiere|régisseur lumière)\\b|\\b(alcohol|beer|wine|brewery|distillery|alcool|biere|bière|vin|brasserie)\\b|\\b(tobacco|cigarette|vape|nicotine|tabac)\\b|\\b(casino|gambling|betting|pari sportif|jeux d'argent)\\b|\\b(weapon|firearm|ammunition|armement|armes)\\b|\\b(pork|porc|charcuterie)\\b|\\b(porn|pornography|adult content|contenu adulte)\\b|\\b(carrefour|auchan|lidl|aldi|leclerc|intermarche|monoprix|franprix|super u|netto|cora)\\b)",re.I)
+          def norm(s):
+              return ''.join(c for c in unicodedata.normalize('NFD',str(s or '')) if unicodedata.category(c)!='Mn').lower()
+          def get(row,*keys):
+              for k in keys:
+                  v=(row.get(k) or '').strip()
+                  if v:return v
+              return ''
+          def dt(s):
+              s=(s or '').strip()
+              for fmt in ('%d/%m/%Y','%Y-%m-%d'):
+                  try:return datetime.datetime.strptime(s[:10],fmt).date()
+                  except ValueError:pass
+              return None
+          jobs=[];seen=set();raw=expired=prohibited=0
+          with open('/tmp/csp-offers.csv',encoding='utf-8-sig',newline='') as f:
+              reader=csv.DictReader(f,delimiter=';')
+              for row in reader:
+                  raw+=1
+                  ref=get(row,'Référence','Reference','reference')
+                  title=get(row,'Intitulé du poste','Intitule du poste')
+                  if not ref or not title or ref in seen:continue
+                  start=dt(get(row,'Date de début de publication par défaut','Date de première publication','Date de premiere publication'))
+                  end=dt(get(row,'Date de fin de publication par défaut'))
+                  if (start and start>today+datetime.timedelta(days=1)) or (end and end<today):
+                      expired+=1;continue
+                  employer=get(row,'Employeur','Organisme de rattachement')
+                  profession=get(row,'Métier','Metier')
+                  branch=get(row,'Versant')
+                  location=get(row,'Localisation du poste','Lieu d’affectation','Lieu d'affectation','Lieu d’affectation (sans géolocalisation)') or 'France'
+                  skills=get(row,'Compétences attendues')
+                  scope=norm(' '.join([title,employer,profession,branch,skills]))
+                  if blocked.search(scope):
+                      prohibited+=1;continue
+                  seen.add(ref)
+                  slug=unicodedata.normalize('NFD',title).encode('ascii','ignore').decode().lower()
+                  slug=re.sub(r'\\s+','-',slug)
+                  slug=re.sub(r'[()/]','',slug)
+                  slug=re.sub(r'[^a-z0-9-]','',slug)
+                  contract=get(row,'Nature de contrat','Nature de l’emploi',"Nature de l'emploi",'Nature de l\'emploi')
+                  nature=get(row,'Nature de l’emploi',"Nature de l'emploi")
+                  duration=get(row,'Durée du contrat')
+                  desc=' · '.join(x for x in [profession,nature,contract,duration,skills] if x)
+                  jobs.append({
+                    'id':'csp:'+ref,'title':title,'company':employer or 'Employeur public',
+                    'location':location,'city':location,
+                    'applyUrl':f'https://choisirleservicepublic.gouv.fr/offre-emploi/{slug}-reference-{ref.upper()}/',
+                    'source_url':f'https://choisirleservicepublic.gouv.fr/offre-emploi/{slug}-reference-{ref.upper()}/',
+                    'sourceName':'Choisir le service public · Open Data',
+                    'employmentType':contract or nature or 'Contrat à vérifier',
+                    'contractLabel':contract or nature or 'Contrat à vérifier',
+                    'industry':profession or branch or 'Service public',
+                    'category':branch or 'Service public',
+                    'description':desc or 'Détails disponibles sur la fiche officielle.',
+                    'datePosted':get(row,'Date de première publication','Date de premiere publication','Date de début de publication par défaut') or None,
+                    'sourceUpdatedAt':get(row,'Date de début de publication par défaut') or None,
+                    'remote':'Télétravail possible' if re.search(r'oui|possible',get(row,'Télétravail'),re.I) else False,
+                    'charterStatus':'unverified'
+                  })
+          payload={'source':'Choisir le service public · Open Data','license':'Licence Ouverte / Open Licence 2.0','updated':'2026-11-23','rawRows':raw,'expiredExcluded':expired,'prohibitedExcluded':prohibited,'activeFiltered':len(jobs),'jobs':jobs}
+          out='public/data/csp-jobs.json.gz'
+          with gzip.open(out,'wt',encoding='utf-8',compresslevel=7) as f:json.dump(payload,f,ensure_ascii=False,separators=(',',':'))
+          print(json.dumps({k:payload[k] for k in ('rawRows','expiredExcluded','prohibitedExcluded','activeFiltered')}))
+          print('compressed bytes:',os.path.getsize(out))
+          PY
       - name: Build
         run: npm run build
       - name: Upload Pages artifact
