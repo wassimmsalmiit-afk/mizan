@@ -152,8 +152,16 @@ jobs:
           else
             echo "Ville de Tours Tabular API unavailable; skipping probe"
           fi
+          # Flux RSS "Toutes les offres" proposés par les sites carrières des collectivités.
+          curl --location --fail --silent --show-error --max-time 45 \
+            "https://recrutementcandidat.talentsoft.herault.fr/handlers/offerRss.ashx?LCID=1036" \
+            -o /tmp/herault-rss.xml || echo "Hérault RSS unavailable; skipping"
+          curl --location --fail --silent --show-error --max-time 45 \
+            "https://recrutement.rhone.fr/handlers/offerRss.ashx?LCID=1036" \
+            -o /tmp/rhone-rss.xml || echo "Rhône RSS unavailable; skipping"
           python - <<'PY'
-          import csv, datetime, gzip, html, json, os, re, unicodedata
+          import csv, datetime, gzip, html, json, os, re, unicodedata, xml.etree.ElementTree as ET
+          from email.utils import parsedate_to_datetime
           today=datetime.date.today()
           blocked=re.compile(r"(paypal|\b(bank|banking|banque|credit|crédit|finance|financial|financier|financiere|financière|loan|lending|riba)\b|\b(music|musique|musical|musicien|musicienne|dj|chanteur|chanteuse|singer|songwriter|record label|sound engineer|music producer|regisseur lumiere|régisseur lumière)\b|\b(alcohol|beer|wine|brewery|distillery|alcool|biere|bière|vin|brasserie)\b|\b(tobacco|cigarette|vape|nicotine|tabac)\b|\b(casino|gambling|betting|pari sportif|jeux d'argent)\b|\b(weapon|firearm|ammunition|armement|armes)\b|\b(pork|porc|charcuterie)\b|\b(porn|pornography|adult content|contenu adulte)\b|\b(carrefour|auchan|lidl|aldi|leclerc|intermarche|monoprix|franprix|super u|netto|cora)\b)",re.I)
           def norm(s):
@@ -226,6 +234,52 @@ jobs:
                       job['salary_range']=get(row,'salary_min')+'–'+get(row,'salary_max')+' '+get(row,'salary_currency')
                   payload['jobs'].append(job);added+=1
               counts[kind]=added
+          # Flux RSS officiels : Hérault et Rhône. Liens originaux conservés.
+          # Les offres restent non certifiées halal ; le filtre ne remplace pas une revue humaine.
+          from urllib.parse import urlparse
+          rss_sources=[
+            ('/tmp/herault-rss.xml','Département de l’Hérault','https://recrutementcandidat.talentsoft.herault.fr','herault'),
+            ('/tmp/rhone-rss.xml','Département du Rhône','https://recrutement.rhone.fr','rhone')
+          ]
+          rss_counts={}
+          for rss_path,employer,base,kind in rss_sources:
+              added=0
+              if not os.path.exists(rss_path) or os.path.getsize(rss_path)==0:
+                  rss_counts[kind]=0
+                  continue
+              try:
+                  root=ET.parse(rss_path).getroot()
+                  for item in root.findall('.//item'):
+                      def val(tag):
+                          node=item.find(tag)
+                          return ''.join(node.itertext()).strip() if node is not None else ''
+                      title=clean(val('title'))
+                      link=val('link').strip()
+                      guid=val('guid').strip() or link
+                      raw_desc=val('description') or val('{http://purl.org/rss/1.0/modules/content/}encoded')
+                      description=clean(raw_desc)
+                      if not title or not link or not guid or not link.startswith('https://'):continue
+                      if urlparse(link).hostname!=urlparse(base).hostname:continue
+                      pub=val('pubDate')
+                      posted=None
+                      if pub:
+                          try:posted=parsedate_to_datetime(pub).date()
+                          except Exception:posted=parse_date(pub)
+                      if posted and (posted<today-datetime.timedelta(days=120) or posted>today+datetime.timedelta(days=1)):continue
+                      scope=' '.join([title,employer,description])
+                      if blocked.search(scope):continue
+                      ident='talentsoft:'+kind+':'+guid
+                      if ident in seen:continue
+                      seen.add(ident)
+                      contract='Alternance' if re.search(r'alternance|apprenti',scope,re.I) else ('Stage' if re.search(r'\\bstage\\b',scope,re.I) else ('CDD' if re.search(r'\\bCDD\\b',scope,re.I) else ('CDI' if re.search(r'\\bCDI\\b',scope,re.I) else 'À vérifier')))
+                      date=posted.isoformat() if posted else None
+                      location='Hérault (34)' if kind=='herault' else 'Rhône (69)'
+                      job={'id':ident,'title':title,'company':employer,'location':location,'city':location,'applyUrl':link,'source_url':link,'sourceName':employer+' · flux RSS officiel','employmentType':contract,'contractLabel':contract,'industry':'Collectivité territoriale','category':'Service public','description':description[:12000],'datePosted':date,'sourceUpdatedAt':date,'charterStatus':'unverified'}
+                      payload['jobs'].append(job);added+=1
+              except Exception as e:
+                  print('RSS parse warning for',kind,':',str(e))
+              rss_counts[kind]=added
+          counts.update({'rss-herault':rss_counts.get('herault',0),'rss-rhone':rss_counts.get('rhone',0)})
           payload['activeFiltered']=len(payload['jobs'])
           payload['otherOpenDataSources']=counts
           with gzip.open('public/data/csp-jobs.json.gz','wt',encoding='utf-8',compresslevel=7) as f:json.dump(payload,f,ensure_ascii=False,separators=(',',':'))
