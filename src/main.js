@@ -90,6 +90,14 @@ async function searchYubhubLive(query,page=1,append=false){
    }catch(error){console.info("MIZAN Jobr:",error)}
    return {jobs:[],hasMore:false};
   })();
+  const territorialTask=(async()=>{
+   try{
+    const tr=await supabase.functions.invoke("search-emploi-territorial",{body:{query:q,page,perPage:20}});
+    if(!tr.error&&Array.isArray(tr.data?.jobs)){return {jobs:tr.data.jobs,hasMore:Boolean(tr.data.hasMore)};}
+    if(tr.error)console.info("MIZAN Emploi-Territorial:",tr.error.message);
+   }catch(error){console.info("MIZAN Emploi-Territorial:",error)}
+   return {jobs:[],hasMore:false};
+  })();
   const responses=await Promise.all(terms.map(async term=>{
    try{
     const url=new URL("https://api.yubhub.co/search");
@@ -99,12 +107,17 @@ async function searchYubhubLive(query,page=1,append=false){
     return await response.json();
    }catch(error){console.info("MIZAN YubHub "+term+":",error);return {}}
   }));
-  // Sources gratuites uniquement : pas d'appel Jobo ni France Travail.
-  const jobrResult=await Promise.race([jobrTask,new Promise(resolve=>setTimeout(()=>resolve({jobs:[],hasMore:false}),6500))]);
+  // Sources gratuites uniquement : YubHub, Jobr et Emploi-Territorial. Pas d'appel Jobo ni France Travail.
+  const [jobrResult,territorialResult]=await Promise.all([
+   Promise.race([jobrTask,new Promise(resolve=>setTimeout(()=>resolve({jobs:[],hasMore:false}),6500))]),
+   Promise.race([territorialTask,new Promise(resolve=>setTimeout(()=>resolve({jobs:[],hasMore:false}),6500))])
+  ]);
   const jobrJobs=jobrResult?.jobs||[];
   const jobrHasMore=Boolean(jobrResult?.hasMore);
+  const territorialJobs=territorialResult?.jobs||[];
+  const territorialHasMore=Boolean(territorialResult?.hasMore);
   if(seq!==liveSearchSeq)return false;
-  const raw=responses.flatMap(payload=>Array.isArray(payload?.jobs)?payload.jobs:Array.isArray(payload?.data?.jobs)?payload.data.jobs:Array.isArray(payload?.results)?payload.results:Array.isArray(payload?.data)?payload.data:Array.isArray(payload?.items)?payload.items:[]).concat(jobrJobs);
+  const raw=responses.flatMap(payload=>Array.isArray(payload?.jobs)?payload.jobs:Array.isArray(payload?.data?.jobs)?payload.data.jobs:Array.isArray(payload?.results)?payload.results:Array.isArray(payload?.data)?payload.data:Array.isArray(payload?.items)?payload.items:[]).concat(jobrJobs,territorialJobs);
   const itQuery=/\b(info|informatique|informaticien|it|ordinateur|reseau|systeme|developpeur|developer|cyber|logiciel)\b/.test(normalizeJobSearch(q));
   const incoming=raw.map(mapYubhubBrowserJob).filter(Boolean).filter(j=>{
    if(jobIsBlocked(j)||state.jobs.some(x=>String(x.sourceUrl||"")===String(j.sourceUrl||"")))return false;
@@ -117,7 +130,7 @@ async function searchYubhubLive(query,page=1,append=false){
   const prior=append?state.liveSearchJobs:[];const urls=new Set(prior.map(j=>j.sourceUrl));
   state.liveSearchJobs=[...prior,...incoming.filter(j=>!urls.has(j.sourceUrl)&&urls.add(j.sourceUrl))];
   state.liveSearchPage=page;
-  state.liveSearchHasMore=responses.some(p=>Boolean(p?.hasMore||p?.pagination?.hasMore||p?.data?.hasMore)||Number(p?.totalPages||p?.data?.totalPages||p?.pagination?.totalPages||0)>page||Number(p?.data?.count||p?.count||0)>page*30)||jobrHasMore;
+  state.liveSearchHasMore=responses.some(p=>Boolean(p?.hasMore||p?.pagination?.hasMore||p?.data?.hasMore)||Number(p?.totalPages||p?.data?.totalPages||p?.pagination?.totalPages||0)>page||Number(p?.data?.count||p?.count||0)>page*30 )||jobrHasMore||territorialHasMore;
   state.liveSearchBusy=false;updateLiveResults();return true;
  }catch(error){
   if(seq!==liveSearchSeq)return false;
