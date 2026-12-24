@@ -247,3 +247,20 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify published MIZAN job inventory
+        env:
+          PAGES_URL: \${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          BASE="$PAGES_URL"
+          [[ "$BASE" == */ ]] || BASE="$BASE/"
+          curl --fail --location --silent --show-error --retry 5 --retry-delay 3 --retry-all-errors --max-time 60 \
+            "\${BASE}data/csp-jobs.json.gz" -o /tmp/published-csp.json.gz
+          gzip -t /tmp/published-csp.json.gz
+          python - <<'PY'
+          import gzip,json,os
+          d=json.load(gzip.open('/tmp/published-csp.json.gz','rt',encoding='utf-8'))
+          print(json.dumps({'source':d.get('source'),'updated':d.get('updated'),'totalActive':d.get('activeFiltered'),'otherSources':d.get('otherOpenDataSources'),'compressedBytes':os.path.getsize('/tmp/published-csp.json.gz')}))
+          if int(d.get('activeFiltered',0)) < 10000:
+              raise SystemExit('Published job inventory unexpectedly small')
+          PY
