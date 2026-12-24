@@ -53,7 +53,7 @@ jobs:
           d=json.load(open('/tmp/csp-metadata.json',encoding='utf-8'))
           rs=[r for r in d.get('resources',[]) if str(r.get('format','')).lower()=='csv' and 'offres-datagouv' in str(r.get('title',''))]
           r=max(rs,key=lambda x:x.get('last_modified') or x.get('created_at') or '')
-          m=re.search(r'offres-datagouv-(\\d{8})',r['url'])
+          m=re.search(r'offres-datagouv-(\d{8})',r['url'])
           print(datetime.datetime.strptime(m.group(1),'%Y%m%d').date().isoformat() if m else str(r.get('last_modified') or '')[:10])
           PY
           )"
