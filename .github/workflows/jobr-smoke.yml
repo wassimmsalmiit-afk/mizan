@@ -101,13 +101,6 @@ jobs:
               print('-',job.get('title'),'|',job.get('company'),'|',job.get('location'))
           if not data.get('source')=='Emploi-Territorial':
               raise SystemExit('Wrong source response')
-          import urllib.request
-          import xml.etree.ElementTree as ET
-          for variant in ['?page=10','?search-dept=075&page=10','?search-metier=A70107&page=10']:
-              with urllib.request.urlopen('https://www.emploi-territorial.fr/rss'+variant,timeout=40) as resp:
-                  r2=ET.fromstring(resp.read())
-              rows=r2.findall('.//item')
-              print('filter',variant,'count',len(rows),'first',rows[0].findtext('guid') if rows else None)
           PY
 
       - name: Probe official open-data public jobs dataset
@@ -124,4 +117,23 @@ jobs:
           print('license:',d.get('license'))
           for r in d.get('resources',[]):
               print('RESOURCE',r.get('id'),r.get('title'),r.get('format'),r.get('filesize'),r.get('url'))
+          PY
+
+      - name: Probe Choisir le service public open-data API
+        env:
+          PUBLIC_KEY: sb_publishable_EYEdleCaSlLgiBxnXKKBGg_3FVRWQan
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error \
+            -H "apikey: $PUBLIC_KEY" \
+            "https://hdaptjzsraxanmdzxfyy.supabase.co/functions/v1/probe-csp-open-data" \
+            -o /tmp/csp-probe.json
+          python - <<'PY'
+          import json
+          d=json.load(open('/tmp/csp-probe.json',encoding='utf-8'))
+          print('HTTP:',d.get('status'))
+          print('Content-Type:',d.get('contentType'))
+          print('Preview:',d.get('preview','')[:10000])
+          if d.get('status') != 200:
+              raise SystemExit('Tabular API unavailable')
           PY
