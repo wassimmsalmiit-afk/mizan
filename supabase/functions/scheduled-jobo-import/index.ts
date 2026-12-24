@@ -170,6 +170,8 @@ Deno.serve(async(req:Request)=>{
   const token=String(payload?.token||"");
   const {data:authorized,error:authError}=await supabaseAdmin.rpc("validate_mizan_import_token",{p_token:token});
   if(authError||authorized!==true)return json({error:"Accès refusé."},401);
+  const commercialEnabled=Deno.env.get("JOBO_COMMERCIAL_ENABLED")==="true";
+  if(!commercialEnabled)return json({source:"Jobo",configured:true,paused:true,message:"Import Jobo suspendu jusqu'à confirmation du premier rechargement du portefeuille ou d'un abonnement Jobo."});
   const apiKey=Deno.env.get("JOBO_API_KEY");
   if(!apiKey)return json({source:"Jobo",configured:false,message:"En attente de la clé JOBO_API_KEY dans les secrets Supabase."});
   const runStartedAt=new Date().toISOString();
