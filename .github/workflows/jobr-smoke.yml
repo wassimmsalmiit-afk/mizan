@@ -101,4 +101,10 @@ jobs:
               print('-',job.get('title'),'|',job.get('company'),'|',job.get('location'))
           if not data.get('source')=='Emploi-Territorial':
               raise SystemExit('Wrong source response')
+          import urllib.request
+          for variant in ['?page=10','?search-dept=075&page=10','?search-metier=A70107&page=10']:
+              with urllib.request.urlopen('https://www.emploi-territorial.fr/rss'+variant,timeout=40) as resp:
+                  r2=ET.fromstring(resp.read())
+              rows=r2.findall('.//item')
+              print('filter',variant,'count',len(rows),'first',rows[0].findtext('guid') if rows else None)
           PY
