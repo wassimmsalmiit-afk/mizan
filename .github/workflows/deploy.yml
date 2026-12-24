@@ -108,6 +108,36 @@ jobs:
           print(json.dumps({k:payload[k] for k in ('rawRows','expiredExcluded','prohibitedExcluded','activeFiltered')}))
           print('compressed bytes:',os.path.getsize(out))
           PY
+      - name: Probe other French open-data job feeds
+        run: |
+          set -euo pipefail
+          if curl --location --fail --silent --show-error --max-time 45 \
+            "https://tabular-api.data.gouv.fr/api/resources/22b5e982-96a1-4de9-b55d-13eff68f7393/data/csv/" \
+            -o /tmp/region-idf.csv; then
+            echo "Région Île-de-France CSV downloaded"
+          else
+            echo "Région Île-de-France Tabular API unavailable; skipping probe"
+          fi
+          if curl --location --fail --silent --show-error --max-time 45 \
+            "https://tabular-api.data.gouv.fr/api/resources/cba1431d-4ab9-487e-a7a8-a8990205bf4b/data/csv/" \
+            -o /tmp/tours-metropole.csv; then
+            echo "Tours Métropole CSV downloaded"
+          else
+            echo "Tours Métropole Tabular API unavailable; skipping probe"
+          fi
+          python - <<'PY'
+          import csv, os
+          for path in ['/tmp/region-idf.csv','/tmp/tours-metropole.csv']:
+              if not os.path.exists(path):
+                  continue
+              with open(path,encoding='utf-8-sig',newline='') as f:
+                  sample=f.read(4096); f.seek(0)
+                  try: dialect=csv.Sniffer().sniff(sample,delimiters=';,\\t')
+                  except Exception: dialect=csv.excel
+                  reader=csv.DictReader(f,dialect=dialect)
+                  print('SOURCE',path,'delimiter',repr(dialect.delimiter),'headers',reader.fieldnames)
+                  print('SAMPLE',next(reader,None))
+          PY
       - name: Build
         run: npm run build
       - name: Upload Pages artifact
