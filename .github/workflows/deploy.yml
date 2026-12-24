@@ -152,6 +152,13 @@ jobs:
           else
             echo "Ville de Tours Tabular API unavailable; skipping probe"
           fi
+          # Grand Paris Seine Ouest : API officielle Open Data, pagination de tout le jeu.
+          mkdir -p /tmp/gpso-pages
+          for offset in $(seq 0 100 900); do
+            curl --location --fail --silent --show-error --retry 2 --max-time 30 \
+              "https://data.seineouest.fr/api/explore/v2.1/catalog/datasets/postes-ouverts-au-recrutement/records?limit=100&offset=${offset}" \
+              -o "/tmp/gpso-pages/page-${offset}.json" || echo "GPSO page ${offset} unavailable"
+          done
           # Flux RSS "Toutes les offres" proposés par les sites carrières des collectivités.
           curl --location --fail --silent --show-error --max-time 45 \
             "https://recrutementcandidat.talentsoft.herault.fr/handlers/offerRss.ashx?LCID=1036" \
@@ -280,6 +287,49 @@ jobs:
                   print('RSS parse warning for',kind,':',str(e))
               rss_counts[kind]=added
           counts.update({'rss-herault':rss_counts.get('herault',0),'rss-rhone':rss_counts.get('rhone',0)})
+          # Grand Paris Seine Ouest — dataset sous Licence Ouverte, API Explore publique.
+          gpso_added=0
+          gpso_seen=set()
+          for gpso_path in sorted(__import__('glob').glob('/tmp/gpso-pages/page-*.json'),key=lambda p:int(re.search(r'page-(\\d+)',p).group(1))):
+              try:
+                  data=json.load(open(gpso_path,encoding='utf-8'))
+              except Exception:
+                  continue
+              for raw in data.get('results',[]):
+                  row=raw.get('fields') or raw
+                  state=norm(row.get('etat_recrutement',''))
+                  opened=norm(row.get('ouvert',''))
+                  if opened not in ('oui','yes','true','1') or not any(x in state for x in ('en cours','ongoing','active')):continue
+                  ref=get(row,'ref_offre','reference','id')
+                  title=get(row,'poste','intitule','title')
+                  if not ref or not title or ref in gpso_seen:continue
+                  company='Grand Paris Seine Ouest'
+                  direction=get(row,'direction');service=get(row,'service')
+                  filiere=get(row,'filiere');category=get(row,'categorie')
+                  location=get(row,'localisation_du_poste','localisation_poste') or 'Grand Paris Seine Ouest'
+                  file=row.get('fiche_poste') or row.get('fiche_de_poste') or ''
+                  if isinstance(file,dict):file=file.get('url') or file.get('href') or file.get('download_url') or ''
+                  file=str(file).strip()
+                  if file and not file.startswith('https://'):file=''
+                  scope=norm(' '.join([title,company,direction,service,filiere,category]))
+                  if blocked.search(scope):continue
+                  gpso_seen.add(ref)
+                  ident='gpso:'+ref
+                  if ident in seen:continue
+                  description=' · '.join(x for x in [
+                    'Employeur : Grand Paris Seine Ouest',
+                    'Direction : '+direction if direction else '',
+                    'Service : '+service if service else '',
+                    'Filière : '+filiere if filiere else '',
+                    'Catégorie : '+category if category else '',
+                    'Fiche de poste : '+file if file else '',
+                    'Candidature et détails : https://data.seineouest.fr/pages/recrutement/'
+                  ] if x)
+                  seen.add(ident)
+                  jobs_location=location
+                  payload['jobs'].append({'id':ident,'title':title,'company':company,'location':jobs_location,'city':jobs_location,'applyUrl':'https://data.seineouest.fr/pages/recrutement/','source_url':'https://data.seineouest.fr/pages/recrutement/','sourceName':'Grand Paris Seine Ouest · Open Data · Licence Ouverte','employmentType':'Contrat à vérifier','contractLabel':'Contrat à vérifier','industry':category or filiere or 'Administration publique','category':filiere or 'Service public','description':description,'datePosted':get(row,'date_ouverture') or None,'sourceUpdatedAt':get(row,'date_ouverture') or None,'charterStatus':'unverified'})
+                  gpso_added+=1
+          counts['grand-paris-seine-ouest']=gpso_added
           payload['activeFiltered']=len(payload['jobs'])
           payload['otherOpenDataSources']=counts
           with gzip.open('public/data/csp-jobs.json.gz','wt',encoding='utf-8',compresslevel=7) as f:json.dump(payload,f,ensure_ascii=False,separators=(',',':'))
