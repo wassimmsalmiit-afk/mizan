@@ -56,3 +56,13 @@ jobs:
             } catch(e) { console.log(JSON.stringify({source:'JobsEveryHour',slug,error:String(e)})); }
           }
           NODE
+      - name: Smoke test MIZAN live Jobr endpoint
+        run: |
+          node --input-type=module <<'NODE'
+          const key='sb_publishable_EYEdleCaSlLgiBxnXKKBGg_3FVRWQan';
+          const url='https://hdaptjzsraxanmdzxfyy.supabase.co/functions/v1/search-jobr?q=technicien&perPage=10';
+          const r=await fetch(url,{headers:{apikey:key,Authorization:'Bearer '+key,Accept:'application/json'},signal:AbortSignal.timeout(60000)});
+          const p=await r.json();
+          console.log(JSON.stringify({source:'MIZAN search-jobr',status:r.status,total:p.total,received:p.jobs?.length,hasMore:p.hasMore,samples:p.jobs?.slice(0,3).map(j=>({title:j.title,company:j.company,city:j.city,sourceUrl:j.source_url}))}));
+          if(!r.ok||!Array.isArray(p.jobs))throw new Error('search-jobr smoke test failed: '+JSON.stringify(p));
+          NODE
