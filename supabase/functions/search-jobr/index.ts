@@ -11,7 +11,7 @@ const norm=(v:any)=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,""
 const blocked=/(paypal|\b(bank|banking|banque|credit|loan|lending|riba)\b|\b(music|musique|musical|musician|dj|singer|songwriter|record label|sound engineer|music producer)\b|\b(alcohol|beer|wine|brewery|distillery|alcool|biere|vin|brasserie)\b|\b(tobacco|cigarette|vape|nicotine|tabac)\b|\b(casino|gambling|betting|pari sportif|jeux d'argent)\b|\b(weapon|firearm|ammunition|armement|armes)\b|\b(pork|porc|charcuterie)\b|\b(porn|pornography|adult content|contenu adulte)\b|\b(carrefour|auchan|lidl|aldi|leclerc|intermarche|monoprix|franprix|super u|netto|cora)\b)/i;
 let cached:{at:number;jobs:any[]}|null=null;
 async function getFeed(){
- if(cached&&Date.now()-cached.at<5*60*1000)return cached.jobs;
+ if(cached&&Date.now()-cached.at<60*60*1000)return cached.jobs;
  const r=await fetch("https://jobr.pro/feed.xml?location=FR&limit=500",{headers:{Accept:"application/xml,text/xml;q=0.9,*/*;q=0.8","User-Agent":"MIZAN-JobBoard/1.0 (+https://jobr.pro/job-feed)"},signal:AbortSignal.timeout(45000)});
  if(!r.ok)throw new Error("Flux Jobr HTTP "+r.status);
  const xml=await r.text();
