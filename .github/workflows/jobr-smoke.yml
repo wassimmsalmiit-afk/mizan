@@ -1,0 +1,38 @@
+name: MIZAN free jobs smoke test
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/main.js"
+      - "supabase/functions/search-jobr/**"
+      - ".github/workflows/jobr-smoke.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test-jobr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test free Jobr search endpoint
+        env:
+          PUBLIC_KEY: sb_publishable_EYEdleCaSlLgiBxnXKKBGg_3FVRWQan
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error \
+            -H "apikey: $PUBLIC_KEY" \
+            "https://hdaptjzsraxanmdzxfyy.supabase.co/functions/v1/search-jobr?q=technicien&page=1&perPage=5" \
+            -o /tmp/jobr.json
+          python - <<'PY'
+          import json
+          with open('/tmp/jobr.json', encoding='utf-8') as f:
+              data=json.load(f)
+          jobs=data.get('jobs') or []
+          print('source:', data.get('source'))
+          print('total:', data.get('total'))
+          print('returned:', len(jobs))
+          print('hasMore:', data.get('hasMore'))
+          if not jobs:
+              raise SystemExit('FAIL: no free Jobr listings returned')
+          for job in jobs[:3]:
+              print('-', job.get('title'), '|', job.get('company'))
+          PY
