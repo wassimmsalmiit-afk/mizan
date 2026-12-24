@@ -166,6 +166,10 @@ jobs:
           curl --location --fail --silent --show-error --max-time 45 \
             "https://recrutement.rhone.fr/handlers/offerRss.ashx?LCID=1036" \
             -o /tmp/rhone-rss.xml || echo "Rhône RSS unavailable; skipping"
+          # ARS Hauts-de-France publie explicitement un flux RSS "Toutes les offres".
+          curl --location --fail --silent --show-error --max-time 45 \
+            "https://ars-hauts-de-france-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" \
+            -o /tmp/ars-hdf-rss.xml || echo "ARS Hauts-de-France RSS unavailable; skipping"
           python - <<'PY'
           import csv, datetime, gzip, html, json, os, re, unicodedata, xml.etree.ElementTree as ET
           from email.utils import parsedate_to_datetime
@@ -241,12 +245,13 @@ jobs:
                       job['salary_range']=get(row,'salary_min')+'–'+get(row,'salary_max')+' '+get(row,'salary_currency')
                   payload['jobs'].append(job);added+=1
               counts[kind]=added
-          # Flux RSS officiels : Hérault et Rhône. Liens originaux conservés.
+          # Flux RSS officiels publiés par les sites carrières. Liens originaux conservés.
           # Les offres restent non certifiées halal ; le filtre ne remplace pas une revue humaine.
           from urllib.parse import urlparse
           rss_sources=[
             ('/tmp/herault-rss.xml','Département de l’Hérault','https://recrutementcandidat.talentsoft.herault.fr','herault'),
-            ('/tmp/rhone-rss.xml','Département du Rhône','https://recrutement.rhone.fr','rhone')
+            ('/tmp/rhone-rss.xml','Département du Rhône','https://recrutement.rhone.fr','rhone'),
+            ('/tmp/ars-hdf-rss.xml','ARS Hauts-de-France','https://ars-hauts-de-france-recrute.talent-soft.com','ars-hdf')
           ]
           rss_counts={}
           for rss_path,employer,base,kind in rss_sources:
@@ -286,7 +291,7 @@ jobs:
               except Exception as e:
                   print('RSS parse warning for',kind,':',str(e))
               rss_counts[kind]=added
-          counts.update({'rss-herault':rss_counts.get('herault',0),'rss-rhone':rss_counts.get('rhone',0)})
+          counts.update({'rss-herault':rss_counts.get('herault',0),'rss-rhone':rss_counts.get('rhone',0),'rss-ars-hdf':rss_counts.get('ars-hdf',0)})
           # Grand Paris Seine Ouest — dataset sous Licence Ouverte, API Explore publique.
           gpso_added=0
           gpso_seen=set()
