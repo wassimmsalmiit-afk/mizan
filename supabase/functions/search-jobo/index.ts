@@ -26,6 +26,8 @@ Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return json({error:"Méthode non autorisée."},405);
  try{
+  const commercialEnabled=Deno.env.get("JOBO_COMMERCIAL_ENABLED")==="true";
+  if(!commercialEnabled)return json({configured:true,commercialEnabled:false,error:"Affichage commercial Jobo suspendu jusqu'à confirmation du premier rechargement du portefeuille ou d'un abonnement Jobo."},403);
   const apiKey=Deno.env.get("JOBO_API_KEY");
   if(!apiKey)return json({configured:false,error:"JOBO_API_KEY absent des secrets Supabase."},503);
   const body=await req.json().catch(()=>({}));
