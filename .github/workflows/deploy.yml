@@ -249,13 +249,13 @@ jobs:
         uses: actions/deploy-pages@v4
       - name: Verify published MIZAN job inventory
         env:
-          PAGES_URL: \${{ steps.deployment.outputs.page_url }}
+          PAGES_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           set -euo pipefail
           BASE="$PAGES_URL"
           [[ "$BASE" == */ ]] || BASE="$BASE/"
           curl --fail --location --silent --show-error --retry 5 --retry-delay 3 --retry-all-errors --max-time 60 \
-            "\${BASE}data/csp-jobs.json.gz" -o /tmp/published-csp.json.gz
+            "${BASE}data/csp-jobs.json.gz" -o /tmp/published-csp.json.gz
           gzip -t /tmp/published-csp.json.gz
           python - <<'PY'
           import gzip,json,os
