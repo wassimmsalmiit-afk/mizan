@@ -102,9 +102,26 @@ jobs:
           if not data.get('source')=='Emploi-Territorial':
               raise SystemExit('Wrong source response')
           import urllib.request
+          import xml.etree.ElementTree as ET
           for variant in ['?page=10','?search-dept=075&page=10','?search-metier=A70107&page=10']:
               with urllib.request.urlopen('https://www.emploi-territorial.fr/rss'+variant,timeout=40) as resp:
                   r2=ET.fromstring(resp.read())
               rows=r2.findall('.//item')
               print('filter',variant,'count',len(rows),'first',rows[0].findtext('guid') if rows else None)
+          PY
+
+      - name: Probe official open-data public jobs dataset
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error \
+            -H "Accept: application/json" \
+            "https://www.data.gouv.fr/api/1/datasets/6322e99e12175f7eb26ff465/" \
+            -o /tmp/csp-dataset.json
+          python - <<'PY'
+          import json
+          d=json.load(open('/tmp/csp-dataset.json',encoding='utf-8'))
+          print('dataset:',d.get('title'))
+          print('license:',d.get('license'))
+          for r in d.get('resources',[]):
+              print('RESOURCE',r.get('id'),r.get('title'),r.get('format'),r.get('filesize'),r.get('url'))
           PY
