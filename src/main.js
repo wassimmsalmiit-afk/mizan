@@ -81,7 +81,7 @@ async function searchYubhubLive(query,page=1,append=false){
  const seq=++liveSearchSeq;state.liveSearchBusy=true;updateLiveStatus();
  try{
   const groups=JOB_SEARCH_GROUPS.filter(group=>group.re.test(normalizeJobSearch(q))).flatMap(group=>group.terms);
-  const terms=q.length>=2?[...new Set([q,...groups.slice(0,2)])].slice(0,3):["technicien","alternance","nettoyage"];
+  const terms=q.length>=2?[...new Set([q,...groups.slice(0,2)])].slice(0,3):["technicien","alternance","support"];
   const responses=await Promise.all(terms.map(async term=>{
    try{
     const url=new URL("https://api.yubhub.co/search");
@@ -712,7 +712,7 @@ async function loadRemoteJobs(searchQuery='',append=false){
     // La page d'accueil doit aussi rester exploitable si Supabase est indisponible.
     // Sans mot-clé, on charge un premier lot général depuis EasyJobs ; les annonces
     // restent externes et non vérifiées, avec la charte d'exclusion appliquée.
-    const externalQuery=searchText.length>=2?searchText:'emploi';
+    const externalQuery=searchText.length>=2?searchText:'';
     const liveOk=await searchYubhubLive(externalQuery,append?state.liveSearchPage+1:1,append);
     if(requestId!==jobSearchSeq)return false;
     state.jobSearchHasMore=Boolean(state.liveSearchHasMore);
