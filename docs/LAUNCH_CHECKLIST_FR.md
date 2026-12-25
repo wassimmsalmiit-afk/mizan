@@ -14,7 +14,8 @@
 
 ## Comptes, base et modération
 
-- [ ] Tester inscription, e-mail de confirmation, connexion, déconnexion et réinitialisation du mot de passe.
+- [x] Implémenter les parcours d’inscription, de connexion et de réinitialisation du mot de passe dans l’interface.
+- [ ] Tester réellement inscription, e-mail de confirmation, connexion, déconnexion et réinitialisation du mot de passe sur Supabase.
 - [ ] Vérifier les URL de redirection et le domaine autorisé dans Supabase Auth.
 - [ ] Inscrire le compte administrateur initial dans `private.mizan_moderators` : aucune insertion initiale n’apparaît dans les migrations du dépôt ; l’UUID Supabase du compte doit être identifié avant toute attribution.
 - [ ] Vérifier que la file de modération est accessible uniquement aux modérateurs.
