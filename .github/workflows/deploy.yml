@@ -205,6 +205,9 @@ jobs:
           curl --location --fail --silent --show-error --max-time 45 "https://talents.cstb.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/cstb-rss.xml || echo "CSTB RSS unavailable"
           curl --location --fail --silent --show-error --max-time 45 "https://recrutement.enedis.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/enedis-rss.xml || echo "Enedis RSS unavailable"
           curl --location --fail --silent --show-error --max-time 45 "https://www.carrieres-emeis.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/emeis-rss.xml || echo "Emeis RSS unavailable"
+          # Habitat social et prévention BTP : flux employeurs officiels.
+          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/hlm-rss.xml || echo "HLM RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://oppbtp-career.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/oppbtp-rss.xml || echo "OPPBTP RSS unavailable"
           python - <<'PY'
           import csv, datetime, gzip, html, json, os, re, unicodedata, xml.etree.ElementTree as ET
           from email.utils import parsedate_to_datetime
@@ -318,7 +321,9 @@ jobs:
             ('/tmp/apave-rss.xml','Apave','https://www.apave-emplois.com','apave','France'),
             ('/tmp/cstb-rss.xml','CSTB','https://talents.cstb.fr','cstb','France'),
             ('/tmp/enedis-rss.xml','Enedis','https://recrutement.enedis.fr','enedis','France'),
-            ('/tmp/emeis-rss.xml','Emeis','https://www.carrieres-emeis.fr','emeis','France')
+            ('/tmp/emeis-rss.xml','Emeis','https://www.carrieres-emeis.fr','emeis','France'),
+            ('/tmp/hlm-rss.xml','Les HLM recrutent','https://leshlmrecrutent.talent-soft.com','hlm','France'),
+            ('/tmp/oppbtp-rss.xml','OPPBTP','https://oppbtp-career.talent-soft.com','oppbtp','France')
 
           ]
           rss_counts={}
