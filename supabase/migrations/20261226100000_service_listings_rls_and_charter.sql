@@ -62,6 +62,28 @@ create policy service_listings_delete_own on public.service_listings
 for delete to authenticated
 using (owner_id = (select auth.uid()));
 
+-- Restrictive guards ensure any older permissive policy cannot widen access.
+drop policy if exists service_listings_public_visibility_guard on public.service_listings;
+create policy service_listings_public_visibility_guard on public.service_listings
+as restrictive for select to anon using (status = 'published');
+drop policy if exists service_listings_auth_visibility_guard on public.service_listings;
+create policy service_listings_auth_visibility_guard on public.service_listings
+as restrictive for select to authenticated
+using (status = 'published' or owner_id = (select auth.uid()));
+drop policy if exists service_listings_insert_guard on public.service_listings;
+create policy service_listings_insert_guard on public.service_listings
+as restrictive for insert to authenticated
+with check (owner_id = (select auth.uid()) and status = 'published');
+drop policy if exists service_listings_update_guard on public.service_listings;
+create policy service_listings_update_guard on public.service_listings
+as restrictive for update to authenticated
+using (owner_id = (select auth.uid()))
+with check (owner_id = (select auth.uid()));
+drop policy if exists service_listings_delete_guard on public.service_listings;
+create policy service_listings_delete_guard on public.service_listings
+as restrictive for delete to authenticated
+using (owner_id = (select auth.uid()));
+
 create index if not exists service_listings_public_city_category_idx
   on public.service_listings(status, city, category, created_at desc);
 create index if not exists service_listings_owner_created_idx
