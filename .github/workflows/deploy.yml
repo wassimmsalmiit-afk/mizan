@@ -1,4 +1,4 @@
-name: Deploy MIZAN preview
+name: Deploy MIZAN · GitHub Pages
 
 on:
   push:
