@@ -26,12 +26,13 @@ jobs:
             -H "apikey: $SUPABASE_KEY" \
             "$SUPABASE_URL/auth/v1/settings")"
           echo "Supabase Auth settings HTTP: $AUTH_CODE"
-          test "$AUTH_CODE" = "200"
-
           REST_CODE="$(curl --silent --show-error --output /tmp/mizan-rest-health.json --write-out '%{http_code}' --max-time 25 \
             -H "apikey: $SUPABASE_KEY" \
             -H "Authorization: Bearer $SUPABASE_KEY" \
             "$SUPABASE_URL/rest/v1/jobs?select=id&limit=1")"
           echo "Supabase jobs REST HTTP: $REST_CODE"
-          test "$REST_CODE" = "200"
+          if [ "$AUTH_CODE" != "200" ] || [ "$REST_CODE" != "200" ]; then
+            echo "Supabase connectivity check failed; both endpoint statuses were collected."
+            exit 1
+          fi
           echo "Supabase Auth and jobs REST are reachable."
