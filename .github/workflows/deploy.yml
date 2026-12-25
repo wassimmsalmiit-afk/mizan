@@ -198,6 +198,13 @@ jobs:
           # ADEME publishes a dedicated all-jobs RSS directory; CDC Habitat also exposes official RSS feeds.
           curl --location --fail --silent --show-error --max-time 45 "https://recrutement.ademe.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/ademe-rss.xml || echo "ADEME RSS unavailable"
           curl --location --fail --silent --show-error --max-time 45 "https://emploi.cdc-habitat.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/cdc-habitat-rss.xml || echo "CDC Habitat RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://efsrecrute.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/efs2-rss.xml || echo "EFS alternate RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://thuasne-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/thuasne-rss.xml || echo "Thuasne RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://emploi.ifpen.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/ifpen-rss.xml || echo "IFPEN RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://www.apave-emplois.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/apave-rss.xml || echo "Apave RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://talents.cstb.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/cstb-rss.xml || echo "CSTB RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.enedis.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/enedis-rss.xml || echo "Enedis RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://www.carrieres-emeis.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/emeis-rss.xml || echo "Emeis RSS unavailable"
           python - <<'PY'
           import csv, datetime, gzip, html, json, os, re, unicodedata, xml.etree.ElementTree as ET
           from email.utils import parsedate_to_datetime
@@ -304,7 +311,15 @@ jobs:
             ('/tmp/homeserve-rss.xml','HomeServe','https://homeserve-recrute.talent-soft.com','homeserve','France'),
             ('/tmp/cis-rss.xml','CIS Integrated Services','https://cis-career.talent-soft.com','cis','France'),
             ('/tmp/ademe-rss.xml','ADEME','https://recrutement.ademe.fr','ademe','France'),
-            ('/tmp/cdc-habitat-rss.xml','CDC Habitat','https://emploi.cdc-habitat.com','cdc-habitat','France')
+            ('/tmp/cdc-habitat-rss.xml','CDC Habitat','https://emploi.cdc-habitat.com','cdc-habitat','France'),
+            ('/tmp/efs2-rss.xml','Établissement français du sang','https://efsrecrute.fr','efs2','France'),
+            ('/tmp/thuasne-rss.xml','Thuasne','https://thuasne-recrute.talent-soft.com','thuasne','France'),
+            ('/tmp/ifpen-rss.xml','IFP Énergies nouvelles','https://emploi.ifpen.fr','ifpen','France'),
+            ('/tmp/apave-rss.xml','Apave','https://www.apave-emplois.com','apave','France'),
+            ('/tmp/cstb-rss.xml','CSTB','https://talents.cstb.fr','cstb','France'),
+            ('/tmp/enedis-rss.xml','Enedis','https://recrutement.enedis.fr','enedis','France'),
+            ('/tmp/emeis-rss.xml','Emeis','https://www.carrieres-emeis.fr','emeis','France')
+
           ]
           rss_counts={}
           for rss_path,employer,base,kind,location_label in rss_sources:
@@ -317,7 +332,7 @@ jobs:
                   raw_xml=open(rss_path,encoding='utf-8-sig').read().lstrip()
                   # Some career portals prepend an HTML notice before their XML declaration.
                   # Start at the first actual RSS/Atom document root to avoid rejecting the feed.
-                  match=re.search(r'<(?:\\?xml\\b|rss\\b|feed\\b)',raw_xml,re.I)
+                  match=re.search(r'<(?:\?xml\b|rss\b|feed\b)',raw_xml,re.I)
                   if match:raw_xml=raw_xml[match.start():]
                   raw_xml=re.sub(r'^\\s*(?:<\\?xml[^?]*\\?>\\s*)+','',raw_xml,flags=re.I)
                   root=ET.fromstring(raw_xml)
