@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://wassimmsalmiit-afk.github.io/mizan/sitemap.xml
