@@ -9,6 +9,9 @@ Deno.serve(async (req: Request) => {
   if(req.method!=="POST") return json({error:"Méthode non autorisée."},405);
   const stripeKey=Deno.env.get("STRIPE_SECRET_KEY"), priceId=Deno.env.get("STRIPE_PRICE_ID");
   if(!stripeKey||!priceId) return json({error:"Le paiement Premium n'est pas encore configuré. Stripe doit être relié et le prix mensuel créé."},503);
+  const requestBody=await req.json().catch(()=>({}));
+  const requestKey=typeof requestBody.requestKey==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestBody.requestKey)
+    ?requestBody.requestKey:crypto.randomUUID();
   const auth=req.headers.get("Authorization")||"", token=auth.replace(/^Bearer\s+/i,"");
   if(!token) return json({error:"Connectez-vous avant de souscrire."},401);
   const supabase=createClient(Deno.env.get("SUPABASE_URL")!,getPublishableKey(),{global:{headers:{Authorization:auth}},auth:{persistSession:false,autoRefreshToken:false}});
@@ -31,7 +34,8 @@ Deno.serve(async (req: Request) => {
   form.set("success_url",appUrl+"/?premium=success");
   form.set("cancel_url",appUrl+"/?premium=cancel");
   form.set("allow_promotion_codes","true");
-  const response=await fetch("https://api.stripe.com/v1/checkout/sessions",{method:"POST",headers:{Authorization:"Bearer "+stripeKey,"Content-Type":"application/x-www-form-urlencoded"},body:form});
+  form.set("integration_identifier","mizan-hosted-"+requestKey.replace(/-/g,"").slice(0,8));
+  const response=await fetch("https://api.stripe.com/v1/checkout/sessions",{method:"POST",headers:{Authorization:"Bearer "+stripeKey,"Content-Type":"application/x-www-form-urlencoded","Idempotency-Key":"mizan-checkout-"+user.id+"-"+requestKey},body:form});
   const data=await response.json();
   if(!response.ok||!data.url) return json({error:"Impossible de créer la session de paiement. Vérifiez la configuration Stripe."},502);
   return json({url:data.url});
