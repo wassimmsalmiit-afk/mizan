@@ -208,6 +208,14 @@ jobs:
           # Habitat social et prévention BTP : flux employeurs officiels.
           curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/hlm-rss.xml || echo "HLM RSS unavailable"
           curl --location --fail --silent --show-error --max-time 45 "https://oppbtp-career.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/oppbtp-rss.xml || echo "OPPBTP RSS unavailable"
+          # Flux RSS HLM ciblés par grandes familles : le flux global est limité en volume.
+          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2072" -o /tmp/hlm-maintenance-rss.xml || echo "HLM maintenance RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2074" -o /tmp/hlm-proximity-rss.xml || echo "HLM proximity RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2077" -o /tmp/hlm-support-rss.xml || echo "HLM support RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2078" -o /tmp/hlm-assistanat-rss.xml || echo "HLM assistant RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2071" -o /tmp/hlm-projects-rss.xml || echo "HLM projects RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2075" -o /tmp/hlm-social-rss.xml || echo "HLM social RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2079" -o /tmp/hlm-welcome-rss.xml || echo "HLM welcome RSS unavailable"
           python - <<'PY'
           import csv, datetime, gzip, html, json, os, re, unicodedata, xml.etree.ElementTree as ET
           from email.utils import parsedate_to_datetime
@@ -323,7 +331,14 @@ jobs:
             ('/tmp/enedis-rss.xml','Enedis','https://recrutement.enedis.fr','enedis','France'),
             ('/tmp/emeis-rss.xml','Emeis','https://www.carrieres-emeis.fr','emeis','France'),
             ('/tmp/hlm-rss.xml','Les HLM recrutent','https://leshlmrecrutent.talent-soft.com','hlm','France'),
-            ('/tmp/oppbtp-rss.xml','OPPBTP','https://oppbtp-career.talent-soft.com','oppbtp','France')
+            ('/tmp/oppbtp-rss.xml','OPPBTP','https://oppbtp-career.talent-soft.com','oppbtp','France'),
+            ('/tmp/hlm-maintenance-rss.xml','Les HLM recrutent · Maintenance','https://leshlmrecrutent.talent-soft.com','hlm-maintenance','France'),
+            ('/tmp/hlm-proximity-rss.xml','Les HLM recrutent · Gestion de proximité','https://leshlmrecrutent.talent-soft.com','hlm-proximity','France'),
+            ('/tmp/hlm-support-rss.xml','Les HLM recrutent · Fonctions support','https://leshlmrecrutent.talent-soft.com','hlm-support','France'),
+            ('/tmp/hlm-assistanat-rss.xml','Les HLM recrutent · Assistanat','https://leshlmrecrutent.talent-soft.com','hlm-assistanat','France'),
+            ('/tmp/hlm-projects-rss.xml','Les HLM recrutent · Maîtrise d’ouvrage','https://leshlmrecrutent.talent-soft.com','hlm-projects','France'),
+            ('/tmp/hlm-social-rss.xml','Les HLM recrutent · Social','https://leshlmrecrutent.talent-soft.com','hlm-social','France'),
+            ('/tmp/hlm-welcome-rss.xml','Les HLM recrutent · Accueil','https://leshlmrecrutent.talent-soft.com','hlm-welcome','France')
 
           ]
           rss_counts={}
