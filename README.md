@@ -1,60 +1,73 @@
-# MIZAN — Emploi, projets et opportunités
+# MIZAN — Emploi halal
 
 **Inspiré par des valeurs musulmanes. Ouvert à toutes et tous.**
 
-MIZAN rassemble Job Radar, CV Studio, Business Radar et un espace recruteur. Le produit est pensé autour de l'intégrité, du respect, de la transparence et de l'entraide, sans demander la religion des candidats ni discriminer les personnes qui postulent.
+MIZAN aide à rechercher des emplois, stages, alternances et missions avec une provenance lisible, des critères transparents et une charte de vigilance. La plateforme ne demande pas la religion des candidats et ne certifie pas religieusement les employeurs.
 
-## Démarrer en local
+## Site public
+
+https://wassimmsalmiit-afk.github.io/mizan/
+
+Le site est publié sur GitHub Pages. Le workflow **Deploy MIZAN · GitHub Pages** reconstruit et publie le site à chaque mise à jour de `main`, avec une actualisation planifiée des données.
+
+## État des données (25 décembre 2026)
+
+Le dernier déploiement a construit un catalogue de **24 423 annonces candidates** provenant de Choisir le service public et de sources ouvertes complémentaires. Le flux principal disponible porte une date de snapshot du **22 novembre 2026** ; les annonces doivent donc être revérifiées sur leur fiche d’origine avant toute candidature.
+
+Les flux HLM par familles de métiers ont ajouté des annonces issues des catégories maintenance, proximité, fonctions support, assistanat, maîtrise d’ouvrage, social et accueil. Les offres importées depuis des sources externes restent marquées **non vérifiées** tant qu’elles n’ont pas fait l’objet d’une revue appropriée. Le volume du catalogue n’est pas un nombre d’offres certifiées halal ni une garantie de disponibilité en temps réel.
+
+Les annonces publiques importées sont filtrées automatiquement contre plusieurs secteurs explicitement exclus par la charte MIZAN. Ce filtrage est une aide au tri : il ne remplace pas l’examen de l’activité réelle de l’employeur, des produits et services, des missions et des conditions du poste.
+
+## Fonctionnalités
+
+- **Radar emploi** : recherche, filtres, pagination et panneau de détail ; offres MIZAN approuvées séparées des annonces partenaires à vérifier.
+- **Sources et attribution** : conservation du lien vers l’annonce d’origine et indication de la provenance.
+- **Favoris et profil** : sauvegarde locale pour les visiteurs et synchronisation pour les comptes connectés.
+- **CV Studio** : création, amélioration, versions adaptées et export PDF ; les fonctions IA nécessitent une configuration serveur valide.
+- **Espace recruteur** : dépôt d’annonces en attente de validation.
+- **Modération** : accès réservé aux comptes autorisés dans la table privée des modérateurs.
+- **Services & indépendants** : espace prévu pour les annonces de services locaux.
+
+## Développement local
 
 Prérequis : Node.js 20 ou supérieur.
 
 ```bash
 npm install
 npm run dev
+npm run build
+npm run preview
 ```
 
-Scripts : `npm run dev`, `npm run build`, `npm run preview`.
+Le projet utilise Vite et Supabase JS. Le fichier `.env.example` décrit les variables de configuration ; ne jamais placer de clé secrète ou service-role dans le navigateur ou dans Git.
 
-## Fonctionnalités actuelles du prototype
+## Supabase et sécurité
 
-- **Job Radar** : recherche et filtres sur les annonces actives de Supabase ; seules les offres approuvées par la charte MIZAN sont affichées. Le radar reste vide tant qu'aucune annonce n'a été validée.
-- **Repères d'activité** : secteur déclaré de l'entreprise pour aider chacun à examiner le type d'activité.
-- **Transparence vestimentaire** : informations publiées par l'employeur sur la tenue et les équipements, notamment utiles aux personnes portant le hijab.
-- **MIZAN Fit** : approche explicable fondée sur des critères factuels, pas un score religieux ni un classement des personnes.
-- **CV Studio** : édition avec aperçu, export PDF et import privé d'un CV PDF (10 Mo maximum) pour les comptes connectés.
-- **Business Radar** : pistes exploratoires et plan de test à petite échelle.
-- **Espace recruteur** : dépôt d'annonces dans la file privée de modération ; les offres ne sont jamais visibles avant validation de la charte.
-- **Modération MIZAN** : tableau de bord privé pour les comptes explicitement autorisés, avec validation/refus et note de revue.
-- **Notre approche** : présentation des valeurs musulmanes, ouverture à tous et FAQ sur l'inclusion.
+Le projet Supabase MIZAN est actif. Les migrations sont dans `supabase/migrations/`. Les règles de base prévoient :
+- RLS sur les données personnelles et les candidatures ;
+- accès public limité aux annonces actives et approuvées ;
+- dépôt recruteur en attente de validation ;
+- barrière SQL empêchant l'activation d'une annonce sans décision de modération ;
+- CV stockés dans un espace privé.
 
-## Prévisualisation
+Les tests complets d'inscription, de confirmation e-mail, de connexion, de réinitialisation, de dépôt recruteur, de modération et d'accès aux CV doivent être effectués avant une ouverture commerciale. L'accès SQL de contrôle était indisponible par timeout lors de la dernière vérification du 25 décembre 2026 : ne pas considérer l'audit base de données comme validé.
 
-URL GitHub Pages prévue : https://wassimmsalmiit-afk.github.io/mizan/
+## Conditions avant lancement commercial
 
-Le dépôt comprend un workflow de build et un workflow de publication Pages. Pour activer la publication, ouvrir **Settings → Pages** sur GitHub et choisir **GitHub Actions** comme source. Le connecteur GitHub ne peut pas activer ce paramètre d'administration à ta place. Les exécutions et leurs résultats sont visibles dans l'onglet Actions.
+Le déploiement technique ne vaut pas validation juridique ni recette fonctionnelle. Avant d'ouvrir les inscriptions et les services payants :
+- tester les parcours réels sur ordinateur et mobile avec plusieurs comptes ;
+- vérifier les URLs de redirection e-mail Supabase ;
+- confirmer les droits et conditions de réutilisation de chaque source ;
+- rédiger et publier les mentions légales, CGU et politique de confidentialité ;
+- définir les durées de conservation, la suppression des comptes et des CV, les sous-traitants et les procédures RGPD ;
+- faire relire les règles de modération, les mentions « halal » et les champs vestimentaires par un professionnel compétent ;
+- vérifier la configuration Stripe en mode test puis réel avant tout encaissement.
 
-## Base de données — préparation Supabase
+## Positionnement et transparence
 
-Les migrations se trouvent dans `supabase/migrations/`. La migration `202612210004_halal_charter_and_source_provenance.sql` ajoute la provenance des annonces et une barrière en base : une offre ne peut pas devenir active sans validation MIZAN. Il définit :
-- profils candidats ;
-- profils employeurs avec validation de l'employeur ;
-- offres et statut de modération ;
-- candidatures ;
-- favoris ;
-- signalements ;
-- politiques Row Level Security pour limiter l'accès aux données.
+MIZAN ne délivre pas de certification halal. Une annonce préfiltrée automatiquement n'est pas une garantie religieuse. Les annonces externes dont les informations n'ont pas été vérifiées doivent rester explicitement présentées comme telles. Les candidats doivent pouvoir examiner les missions et les conditions auprès de l'employeur.
 
-Le schéma ne contient aucun champ religion / croyance. Les offres publiées ne sont visibles publiquement que lorsqu'elles sont activées par la modération. Les employeurs doivent être approuvés avant de publier.
-
-Pour préparer la configuration locale, copier `.env.example` vers `.env.local` puis renseigner l'URL et la clé publique anon d'un projet Supabase. Ne jamais placer une clé service-role dans le navigateur. Le client Supabase est relié au projet MIZAN. L'interface comprend l'inscription/connexion e-mail, la lecture du profil, les favoris synchronisés, la lecture des offres actives et l'envoi de candidatures pour les offres MIZAN. La configuration des URL de redirection e-mail et les tests de bout en bout restent à finaliser avant ouverture publique.
-
-## Important : limites et honnêteté produit
-
-Aucune annonce réelle n'est encore intégrée. Le radar ne doit afficher que des annonces réelles passées par la revue MIZAN. Le contenu éditorial du CV Studio est encore local ; le fichier PDF est stocké dans un bucket privé Supabase. Le dépôt d'annonces écrit en base avec le statut `pending` ; le tableau de bord de modération et la validation employeur restent à construire.
-
-MIZAN ne délivre pas de certification halal. La plateforme expose des informations factuelles sur les secteurs, missions et conditions afin que chaque personne puisse faire ses propres vérifications. Les indications de tenue ne garantissent pas qu'un poste accepte le hijab : elles doivent être renseignées par l'employeur et confirmées directement.
-
-Les annonces doivent être ouvertes aux candidats sans distinction de religion. Les critères de sélection doivent porter sur les compétences et les exigences objectives du poste. Les règles vestimentaires doivent être revues juridiquement avant lancement commercial.
+La plateforme doit rester ouverte à tous les candidats, sans collecte ni inférence de religion. Les décisions de recrutement doivent reposer sur les compétences et exigences objectives du poste.
 
 ## Principes produit
 
