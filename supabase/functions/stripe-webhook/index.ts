@@ -95,6 +95,17 @@ Deno.serve(async (req: Request) => {
       subscriptionId = idOf(object.id);
     } else if (event.type === "invoice.paid" || event.type === "invoice.payment_failed") {
       subscriptionId = idOf(object.subscription) || idOf(object.parent?.subscription_details?.subscription);
+    } else if (event.type === "charge.dispute.created" || event.type === "charge.refunded"
+      || event.type === "radar.early_fraud_warning.created") {
+      console.warn("MIZAN billing risk signal — manual review required", {
+        eventId: event.id,
+        type: event.type,
+        objectId: object.id,
+        paymentIntent: idOf(object.payment_intent),
+        amount: Number(object.amount || 0),
+        currency: object.currency || "",
+      });
+      return Response.json({ received: true, reviewRequired: true });
     } else {
       return Response.json({ received: true, ignored: true });
     }
