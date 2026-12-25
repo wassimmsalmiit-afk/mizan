@@ -181,6 +181,11 @@ jobs:
           curl --location --fail --silent --show-error --max-time 45 "https://edfrecrute.edf.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/edf-rss.xml || echo "EDF RSS unavailable"
           curl --location --fail --silent --show-error --max-time 45 "https://www.join.spie-job.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/spie-rss.xml || echo "SPIE RSS unavailable"
           curl --location --fail --silent --show-error --max-time 45 "https://postuler.aftral.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/aftral-rss.xml || echo "AFTRAL RSS unavailable"
+          # Additional public career feeds discovered from their own RSS directories.
+          curl --location --fail --silent --show-error --max-time 45 "https://ars-centre-val-de-loire-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/ars-cvl-rss.xml || echo "ARS Centre-Val de Loire RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://ars-grand-est-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/ars-grand-est-rss.xml || echo "ARS Grand Est RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://emploi-recrutement.ird.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/ird-rss.xml || echo "IRD RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://tdf-recrute.tdf.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/tdf-rss.xml || echo "TDF RSS unavailable"
           python - <<'PY'
           import csv, datetime, gzip, html, json, os, re, unicodedata, xml.etree.ElementTree as ET
           from email.utils import parsedate_to_datetime
@@ -272,7 +277,11 @@ jobs:
             ('/tmp/cnrs-rss.xml','CNRS','https://emploi.cnrs.fr','cnrs','France'),
             ('/tmp/edf-rss.xml','EDF','https://edfrecrute.edf.fr','edf','France'),
             ('/tmp/spie-rss.xml','SPIE','https://www.join.spie-job.com','spie','France'),
-            ('/tmp/aftral-rss.xml','AFTRAL','https://postuler.aftral.com','aftral','France')
+            ('/tmp/aftral-rss.xml','AFTRAL','https://postuler.aftral.com','aftral','France'),
+            ('/tmp/ars-cvl-rss.xml','ARS Centre-Val de Loire','https://ars-centre-val-de-loire-recrute.talent-soft.com','ars-cvl','Centre-Val de Loire'),
+            ('/tmp/ars-grand-est-rss.xml','ARS Grand Est','https://ars-grand-est-recrute.talent-soft.com','ars-grand-est','Grand Est'),
+            ('/tmp/ird-rss.xml','Institut de recherche pour le développement (IRD)','https://emploi-recrutement.ird.fr','ird','France'),
+            ('/tmp/tdf-rss.xml','TDF','https://tdf-recrute.tdf.fr','tdf','France')
           ]
           rss_counts={}
           for rss_path,employer,base,kind,location_label in rss_sources:
@@ -281,19 +290,31 @@ jobs:
                   rss_counts[kind]=0
                   continue
               try:
-                  root=ET.parse(rss_path).getroot()
-                  for item in root.findall('.//item'):
+                  # Handle RSS and Atom; tolerate feeds with leading XML declarations/whitespace.
+                  raw_xml=open(rss_path,encoding='utf-8-sig').read().lstrip()
+                  raw_xml=re.sub(r'^(?:<\\?xml[^?]*\\?>\\s*)+','',raw_xml,flags=re.I)
+                  root=ET.fromstring(raw_xml)
+                  items=root.findall('.//item')
+                  if not items:
+                      items=root.findall('.//{*}entry')
+                  for item in items:
                       def val(tag):
                           node=item.find(tag)
+                          if node is None:
+                              node=item.find('{*}'+tag)
                           return ''.join(node.itertext()).strip() if node is not None else ''
                       title=clean(val('title'))
                       link=val('link').strip()
-                      guid=val('guid').strip() or link
-                      raw_desc=val('description') or val('{http://purl.org/rss/1.0/modules/content/}encoded')
+                      if not link:
+                          link_node=item.find('{*}link')
+                          if link_node is not None:
+                              link=link_node.attrib.get('href','').strip()
+                      guid=val('guid').strip() or val('id').strip() or link
+                      raw_desc=val('description') or val('summary') or val('content') or val('{http://purl.org/rss/1.0/modules/content/}encoded')
                       description=clean(raw_desc)
                       if not title or not link or not guid or not link.startswith('https://'):continue
                       if urlparse(link).hostname!=urlparse(base).hostname:continue
-                      pub=val('pubDate')
+                      pub=val('pubDate') or val('published') or val('updated') or val('{http://purl.org/dc/terms/}date')
                       posted=None
                       if pub:
                           try:posted=parsedate_to_datetime(pub).date()
