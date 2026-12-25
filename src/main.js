@@ -575,7 +575,13 @@ async function refreshSubscription(){
 }
 async function subscribePremium(){
  if(!state.user){state.modal='auth';render();toast('Connectez-vous pour souscrire.');return}
- const {data,error}=await supabase.functions.invoke('create-checkout-session',{body:{}});
+ const storageKey='mizan-premium-checkout-request';
+ let saved=null;try{saved=JSON.parse(localStorage.getItem(storageKey)||'null')}catch{}
+ if(!saved?.id||!saved?.createdAt||Date.now()-saved.createdAt>6*60*60*1000){
+  saved={id:crypto.randomUUID(),createdAt:Date.now()};
+  localStorage.setItem(storageKey,JSON.stringify(saved));
+ }
+ const {data,error}=await supabase.functions.invoke('create-checkout-session',{body:{requestKey:saved.id}});
  if(error||data?.error){
   let message=data?.error||'';
   if(error?.context?.json){try{const body=await error.context.json();message=body?.error||message}catch{}}
@@ -608,6 +614,12 @@ async function launchPremiumCampaign(){
  toast((data.sent||[]).length+' dossier(s) déposé(s) via MIZAN · '+(data.prepared||[]).length+' lettre(s) prête(s) pour le site employeur.');
 }
 async function initAuth(){
+  const premiumReturn=new URLSearchParams(window.location.search).get('premium');
+  if(premiumReturn){
+    localStorage.removeItem('mizan-premium-checkout-request');
+    const cleanUrl=new URL(window.location.href);cleanUrl.searchParams.delete('premium');
+    window.history.replaceState({},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+  }
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   let sessionResult={data:{session:null},error:null};
   try{
@@ -634,6 +646,8 @@ async function initAuth(){
   background.push(jobsTask);
   await Promise.race([Promise.allSettled(background),delay(10000)]);
   render();
+  if(premiumReturn==='success'){toast('Paiement transmis à Stripe. L’accès Premium sera activé après confirmation.');setTimeout(()=>refreshSubscription(),1800)}
+  if(premiumReturn==='cancel')toast('Souscription annulée. Aucun abonnement n’a été activé.');
   supabase.auth.onAuthStateChange((_event,session)=>{
     if(_event==="INITIAL_SESSION"&&state.user?.id===session?.user?.id)return;
     state.user=session?.user||null;
