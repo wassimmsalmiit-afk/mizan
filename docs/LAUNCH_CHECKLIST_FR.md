@@ -1,51 +1,50 @@
 # MIZAN — checklist avant ouverture publique
 
-## Produit et données
-- [ ] Premier modérateur : dans Supabase SQL Editor, exécuter `insert into private.mizan_moderators (user_id) select id from auth.users where email = 'TON_EMAIL_MIZAN' on conflict do nothing;` après création du compte MIZAN. Cette méthode évite de rechercher l'UUID manuellement.
-- [ ] Configurer l'URL de redirection e-mail Supabase : `https://wassimmsalmiit-afk.github.io/mizan/` et tester confirmation, connexion et réinitialisation du mot de passe.
-- [ ] Obtenir une autorisation API France Travail au nom d'une structure éligible avant toute synchronisation d'offres.
-- [x] Déployer un import manuel Jobicy (offres à distance accessibles en France), limité à la file privée de modération et avec attribution de la source.
-- [ ] Ajouter les identifiants France Travail uniquement dans des secrets côté serveur, jamais dans le navigateur.
-- [x] Construire une file de modération accessible uniquement aux modérateurs MIZAN, avec date et motif de chaque décision.
-- [ ] Construire le parcours de vérification des employeurs et le tableau de bord de suivi des annonces déposées.
-- [ ] Remplacer toutes les annonces de démonstration par des offres réelles publiées avec autorisation.
-- [ ] Distinguer visuellement les informations déclarées par l'employeur, vérifiées par MIZAN et non renseignées.
-- [ ] Définir une procédure de validation des employeurs et de modération des annonces.
-- [ ] Tester recherche, filtres, favoris, candidatures, documents et notifications sur plusieurs comptes.
-- [ ] Définir une politique de conservation et suppression des CV et candidatures.
+## Déploiement et données
 
-## Inclusion et conformité
-- [ ] Faire relire les formulaires, filtres et règles de modération par un juriste en droit du travail français.
-- [ ] Ne demander aucune information sur la religion ou les convictions.
-- [ ] Ne permettre aucun filtrage ou recrutement sur la base de la religion.
-- [ ] Faire vérifier les champs et textes relatifs aux politiques vestimentaires et au hijab.
-- [ ] Prévoir un canal de signalement et une procédure de réponse humaine.
-- [ ] Rédiger les CGU, mentions légales et politique de confidentialité.
-- [ ] Documenter les bases légales, durées de conservation, droits des personnes et sous-traitants RGPD.
+- [x] Site publié sur GitHub Pages : https://wassimmsalmiit-afk.github.io/mizan/
+- [x] Build et déploiement Pages réussis sur le dernier commit vérifié.
+- [x] Catalogue public construit à partir de Choisir le service public et de sources ouvertes complémentaires.
+- [x] Flux RSS HLM élargis par familles de métiers : maintenance, proximité, support, assistanat, maîtrise d’ouvrage, social et accueil.
+- [x] Les annonces externes non revues restent marquées « à vérifier » et ne sont pas présentées comme certifiées halal.
+- [ ] Rafraîchir le snapshot principal CSP : le dernier fichier disponible au déploiement porte la date du 22 novembre 2026.
+- [ ] Vérifier manuellement la disponibilité d’un échantillon d’annonces et leurs liens de candidature.
+- [ ] Vérifier les filtres de contrat, ville, rayon, mots-clés et la pagination sur ordinateur et mobile.
+- [ ] Tester le site en navigation privée et sur plusieurs navigateurs.
+
+## Comptes, base et modération
+
+- [ ] Tester inscription, e-mail de confirmation, connexion, déconnexion et réinitialisation du mot de passe.
+- [ ] Vérifier les URL de redirection et le domaine autorisé dans Supabase Auth.
+- [ ] Confirmer que le premier compte modérateur est inscrit dans `private.mizan_moderators`.
+- [ ] Vérifier que la file de modération est accessible uniquement aux modérateurs.
+- [ ] Tester qu’un recruteur non approuvé ne peut ni publier ni modifier le statut d’une annonce.
+- [ ] Tester les politiques RLS et les accès croisés entre deux comptes candidats et deux recruteurs.
+- [ ] Tester l’accès privé, le téléchargement et la suppression des CV.
+- [ ] Contrôler les sauvegardes, journaux, limitation de débit et procédure d’incident.
+
+> La vérification SQL du 25 décembre 2026 a expiré par timeout. Les points de sécurité de la base ne sont donc pas marqués comme validés.
+
+## Conformité, transparence et données personnelles
+
+- [ ] Rédiger les mentions légales avec l’identité juridique et les coordonnées de l’éditeur.
+- [ ] Rédiger et publier les CGU et la politique de confidentialité.
+- [ ] Définir les bases légales, durées de conservation, droits des personnes, sous-traitants et procédure de suppression.
 - [ ] Vérifier les cookies, traceurs, analytics et consentements requis.
+- [ ] Vérifier les droits de diffusion et les conditions de réutilisation de chaque source.
+- [ ] Faire relire les règles de modération et les formulations « halal » par un juriste compétent.
+- [ ] Ne demander aucune information sur la religion ou les convictions.
+- [ ] Ne permettre aucun filtrage de candidats selon la religion.
+- [ ] Faire relire les champs relatifs aux politiques vestimentaires et au hijab.
+- [ ] Prévoir un canal de signalement et une procédure de réponse humaine.
 
-## Mise en place du premier modérateur MIZAN
+## Paiements et fonctionnalités payantes
 
-Après avoir créé ton compte MIZAN, ouvre Supabase → Authentication → Users, copie l'UUID de ton compte, puis exécute une seule fois dans SQL Editor :
+- [ ] Tester Stripe en mode test, les webhooks, l’annulation et les remboursements.
+- [ ] Confirmer le prix, les fonctionnalités incluses et les conditions d’abonnement avant d’activer les paiements.
+- [ ] Garder la candidature classique gratuite.
+- [ ] Ne jamais présenter les idées Business Radar comme des opportunités rentables garanties.
 
-```sql
-insert into private.mizan_moderators (user_id)
-values ('UUID_DU_COMPTE_MIZAN')
-on conflict do nothing;
-```
+## Décision de lancement
 
-La navigation affichera alors « Modération ». Seuls les comptes présents dans cette table peuvent lire les annonces en attente et les valider/refuser. Ne jamais donner ce droit à un recruteur.
-
-## Sécurité
-- [ ] Activer et tester toutes les politiques Row Level Security.
-- [ ] Vérifier les accès aux CV privés avec comptes candidat et recruteur distincts.
-- [ ] Ne jamais exposer de clé service-role dans le front-end.
-- [ ] Configurer sauvegardes, journalisation, limitation de débit et procédure de réponse aux incidents.
-- [ ] Tester les cas de tentative d'accès à une candidature ou un CV d'un autre utilisateur.
-
-## Business
-- [ ] Vérifier les droits de diffusion des offres et les contrats avec les sources.
-- [ ] Valider les prix et le modèle économique par entretiens utilisateurs et tests réels.
-- [ ] Garder l'accès aux candidatures classiques gratuit au lancement.
-- [ ] Ne pas présenter les idées Business Radar comme des opportunités rentables vérifiées.
-- [ ] Faire valider les éventuels labels et promesses « halal » par une méthode indépendante et transparente avant toute utilisation.
+Le site peut être consulté publiquement en version bêta technique. Ne pas ouvrir les paiements ni annoncer une certification halal tant que les contrôles ci-dessus ne sont pas terminés.
