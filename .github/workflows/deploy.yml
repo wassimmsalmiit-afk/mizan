@@ -186,6 +186,10 @@ jobs:
           curl --location --fail --silent --show-error --max-time 45 "https://ars-grand-est-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/ars-grand-est-rss.xml || echo "ARS Grand Est RSS unavailable"
           curl --location --fail --silent --show-error --max-time 45 "https://emploi-recrutement.ird.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/ird-rss.xml || echo "IRD RSS unavailable"
           curl --location --fail --silent --show-error --max-time 45 "https://tdf-recrute.tdf.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/tdf-rss.xml || echo "TDF RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://efs-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/efs-rss.xml || echo "EFS RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://jobs.sorbonne-universite.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/sorbonne-rss.xml || echo "Sorbonne RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.unistra.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/unistra-rss.xml || echo "Université de Strasbourg RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://centres-unicancer-recrutement.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/unicancer-rss.xml || echo "Unicancer RSS unavailable"
           python - <<'PY'
           import csv, datetime, gzip, html, json, os, re, unicodedata, xml.etree.ElementTree as ET
           from email.utils import parsedate_to_datetime
@@ -281,7 +285,11 @@ jobs:
             ('/tmp/ars-cvl-rss.xml','ARS Centre-Val de Loire','https://ars-centre-val-de-loire-recrute.talent-soft.com','ars-cvl','Centre-Val de Loire'),
             ('/tmp/ars-grand-est-rss.xml','ARS Grand Est','https://ars-grand-est-recrute.talent-soft.com','ars-grand-est','Grand Est'),
             ('/tmp/ird-rss.xml','Institut de recherche pour le développement (IRD)','https://emploi-recrutement.ird.fr','ird','France'),
-            ('/tmp/tdf-rss.xml','TDF','https://tdf-recrute.tdf.fr','tdf','France')
+            ('/tmp/tdf-rss.xml','TDF','https://tdf-recrute.tdf.fr','tdf','France'),
+            ('/tmp/efs-rss.xml','Établissement français du sang','https://efs-recrute.talent-soft.com','efs','France'),
+            ('/tmp/sorbonne-rss.xml','Sorbonne Université','https://jobs.sorbonne-universite.fr','sorbonne','Île-de-France'),
+            ('/tmp/unistra-rss.xml','Université de Strasbourg','https://recrutement.unistra.fr','unistra','Grand Est'),
+            ('/tmp/unicancer-rss.xml','Unicancer','https://centres-unicancer-recrutement.talent-soft.com','unicancer','France')
           ]
           rss_counts={}
           for rss_path,employer,base,kind,location_label in rss_sources:
