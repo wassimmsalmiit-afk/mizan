@@ -764,14 +764,8 @@ function formatJobText(value){
 }
 async function loadRemoteJobs(searchQuery='',append=false){
   const requestId=++jobSearchSeq;
+  state.databaseUnavailable=false;
   const searchText=String(searchQuery||'').trim();
-  if(state.databaseUnavailable){
-    state.jobs=[];
-    const liveOk=await searchYubhubLive(searchText.length>=2?searchText:'',append?state.liveSearchPage+1:1,false);
-    if(requestId!==jobSearchSeq)return false;
-    state.jobSearchHasMore=Boolean(state.liveSearchHasMore);
-    return liveOk;
-  }
   let request=supabase.from('jobs').select('id,title,description,mission_details,company_activity,products_services,city,contract_type,contract_label,salary_text,activity_sector,company_name,remote_possible,entry_level,dress_code_policy,source_url,charter_status,employer_id,employer_profiles(company_name,sector),source_name,source_id,created_at').eq('status','active').eq('charter_status','approved').order('created_at',{ascending:false}).order('id',{ascending:true});
   if(state.contract&&state.contract!=='Tous les contrats')request=request.eq('contract_type',state.contract);
   if(state.entry)request=request.eq('entry_level',true);
@@ -784,13 +778,13 @@ async function loadRemoteJobs(searchQuery='',append=false){
   }
   const offset=append?state.jobSearchOffset:0;
   let timeoutId;
-  const timeout=new Promise(resolve=>{timeoutId=setTimeout(()=>resolve({data:null,error:{message:"Délai Supabase dépassé · bascule vers les sources partenaires"}}),1800)});
+  const timeout=new Promise(resolve=>{timeoutId=setTimeout(()=>resolve({data:null,error:{message:"Délai Supabase dépassé · bascule vers les sources partenaires"}}),4500)});
   const result=await Promise.race([request.range(offset,offset+19),timeout]);
   clearTimeout(timeoutId);
   const {data,error}=result;
   if(requestId!==jobSearchSeq)return;
   if(error){
-    state.databaseUnavailable=true;
+    state.databaseUnavailable=false;
     console.warn('MIZAN jobs: base indisponible, bascule vers la recherche externe.',error.message);
     state.jobs=[];
     // Les résultats externes restent accessibles même si la base Supabase ne répond plus.
