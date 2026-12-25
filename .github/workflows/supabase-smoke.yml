@@ -1,0 +1,37 @@
+name: MIZAN Supabase connectivity smoke test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  connectivity:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Check Supabase Auth and PostgREST
+        shell: bash
+        run: |
+          set -euo pipefail
+          SUPABASE_URL="https://hdaptjzsraxanmdzxfyy.supabase.co"
+          SUPABASE_KEY="$(grep -o 'sb_publishable_[A-Za-z0-9_]*' src/lib/supabase.js | head -n 1)"
+          test -n "$SUPABASE_KEY"
+
+          AUTH_CODE="$(curl --silent --show-error --output /tmp/mizan-auth-health.json --write-out '%{http_code}' --max-time 25 \
+            -H "apikey: $SUPABASE_KEY" \
+            "$SUPABASE_URL/auth/v1/settings")"
+          echo "Supabase Auth settings HTTP: $AUTH_CODE"
+          test "$AUTH_CODE" = "200"
+
+          REST_CODE="$(curl --silent --show-error --output /tmp/mizan-rest-health.json --write-out '%{http_code}' --max-time 25 \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY" \
+            "$SUPABASE_URL/rest/v1/jobs?select=id&limit=1")"
+          echo "Supabase jobs REST HTTP: $REST_CODE"
+          test "$REST_CODE" = "200"
+          echo "Supabase Auth and jobs REST are reachable."
