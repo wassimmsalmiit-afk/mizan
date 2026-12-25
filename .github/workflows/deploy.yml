@@ -191,6 +191,10 @@ jobs:
           curl --location --fail --silent --show-error --max-time 45 "https://recrutement.unistra.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/unistra-rss.xml || echo "Université de Strasbourg RSS unavailable"
           curl --location --fail --silent --show-error --max-time 45 "https://centres-unicancer-recrutement.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/unicancer-rss.xml || echo "Unicancer RSS unavailable"
           curl --location --fail --silent --show-error --max-time 45 "https://onet.profils.org/handlers/offerRss.ashx?LCID=1036" -o /tmp/onet-rss.xml || echo "ONET RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://gsf-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/gsf-rss.xml || echo "GSF RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.eqiom.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/eqiom-rss.xml || echo "EQIOM RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://homeserve-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/homeserve-rss.xml || echo "HomeServe RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://cis-career.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/cis-rss.xml || echo "CIS RSS unavailable"
           python - <<'PY'
           import csv, datetime, gzip, html, json, os, re, unicodedata, xml.etree.ElementTree as ET
           from email.utils import parsedate_to_datetime
@@ -291,7 +295,11 @@ jobs:
             ('/tmp/sorbonne-rss.xml','Sorbonne Université','https://jobs.sorbonne-universite.fr','sorbonne','Île-de-France'),
             ('/tmp/unistra-rss.xml','Université de Strasbourg','https://recrutement.unistra.fr','unistra','Grand Est'),
             ('/tmp/unicancer-rss.xml','Unicancer','https://centres-unicancer-recrutement.talent-soft.com','unicancer','France'),
-            ('/tmp/onet-rss.xml','ONET','https://onet.profils.org','onet','France')
+            ('/tmp/onet-rss.xml','ONET','https://onet.profils.org','onet','France'),
+            ('/tmp/gsf-rss.xml','GSF','https://gsf-recrute.talent-soft.com','gsf','France'),
+            ('/tmp/eqiom-rss.xml','EQIOM','https://recrutement.eqiom.com','eqiom','France'),
+            ('/tmp/homeserve-rss.xml','HomeServe','https://homeserve-recrute.talent-soft.com','homeserve','France'),
+            ('/tmp/cis-rss.xml','CIS Integrated Services','https://cis-career.talent-soft.com','cis','France')
           ]
           rss_counts={}
           for rss_path,employer,base,kind,location_label in rss_sources:
