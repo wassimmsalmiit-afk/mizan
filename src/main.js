@@ -69,12 +69,14 @@ function mapYubhubBrowserJob(job){
  const industry=pick(job.industry,job.category,job.occupationalCategory,"Secteur à vérifier");
  const salary=pick(job.salary_range,job.salaryRange,job["x-salary-range"],job.baseSalary?.value?.value,"Salaire non communiqué");
  const sourceName=pick(job.sourceName,"YubHub");
- const remote=job.jobLocationType==="TELECOMMUTE"||/remote|hybrid|télétravail/i.test(String(job.work_arrangement||job["x-work-arrangement"]||""));
+ const remote=job.remote===true||job.jobLocationType==="TELECOMMUTE"||/remote|hybrid|télétravail/i.test(String(job.work_arrangement||job["x-work-arrangement"]||""));
+ const normalizedContract=normalizeJobSearch(contract);
+ const contractType=/apprenticeship|apprentissage|alternance/.test(normalizedContract)?"Alternance":/stage|intern/.test(normalizedContract)?"Stage":/\b(cdi|permanent|full time|full-time)\b/.test(normalizedContract)?"CDI":/\b(cdd|fixed term|temporary)\b/.test(normalizedContract)?"CDD":/interim|temporary agency/.test(normalizedContract)?"Intérim":/part.?time|temps partiel/.test(normalizedContract)?"Temps partiel":/freelance|self.?employed/.test(normalizedContract)?"Freelance":"Autre";
  return {id:"external:"+normalizeJobSearch(sourceName).replace(/\s+/g,"-")+":"+String(id).slice(0,150),company,initials:String(company).slice(0,1).toUpperCase(),title,city:String(city).slice(0,150),distance:null,
-  contract:/apprenticeship|apprentissage|alternance/i.test(contract)?"Alternance":/stage|intern/i.test(contract)?"Stage":/cdd|fixed.?term|temporary/i.test(contract)?"CDD":/part.?time/i.test(contract)?"Temps partiel":"Autre",
-  contractLabel:String(contract),salary:String(salary),remote,entry:/entry|junior|graduate|intern/i.test(String(job.experience_level||job["x-experience-level"]||"")),
+  contract:contractType,
+  contractLabel:String(contract),salary:String(salary),remote,entry:job.entry===true||/entry|junior|graduate|intern|débutant|sans expérience/i.test(String(job.experience_level||job["x-experience-level"]||"")),
   activity:String(industry),dress:"Non renseignée",description:String(pick(job.description,job.summary,job.snippet,"Description non fournie par la source.")+"\n\nAnnonce externe non certifiée halal par MIZAN : vérifiez les missions et l’activité de l’employeur avant de candidater."),
-  tasks:[],charterStatus:"unverified",sourceUrl:String(url),sourceName,sourceUpdatedAt:job.sourceUpdatedAt||job.datePosted||job.date_published||null,liveSearch:true,externalOnly:true};
+  tasks:[],charterStatus:"unverified",sourceUrl:String(url),sourceName,sourceUpdatedAt:job.sourceUpdatedAt||job.datePosted||job.date_published||null,postedAt:job.postedAt||job.datePosted||job.sourceUpdatedAt||job.date_published||null,liveSearch:true,externalOnly:true};
 }
 let cspStaticPromise=null;
 async function loadCspStaticJobs(){
