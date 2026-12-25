@@ -1,0 +1,59 @@
+name: MIZAN public website smoke test
+
+on:
+  workflow_run:
+    workflows: ["Deploy MIZAN · GitHub Pages"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --prefix /tmp/mizan-playwright playwright
+      - name: Install Chromium
+        run: /tmp/mizan-playwright/node_modules/.bin/playwright install --with-deps chromium
+      - name: Open the deployed MIZAN website
+        env:
+          NODE_PATH: /tmp/mizan-playwright/node_modules
+        run: |
+          node <<'NODE'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            try {
+              const page = await browser.newPage();
+              const pageErrors = [];
+              page.on('pageerror', error => pageErrors.push(error.message));
+              const response = await page.goto('https://wassimmsalmiit-afk.github.io/mizan/', {
+                waitUntil: 'domcontentloaded',
+                timeout: 60000
+              });
+              if (!response || !response.ok()) throw new Error('Public site returned HTTP ' + (response?.status() ?? 'no response'));
+              await page.waitForSelector('#app', { timeout: 30000 });
+              await page.waitForFunction(() => {
+                const root = document.querySelector('#app');
+                return root && root.innerText.trim().length > 80;
+              }, { timeout: 30000 });
+              const title = await page.title();
+              const content = await page.locator('#app').innerText();
+              if (!/MIZAN/i.test(title + ' ' + content)) throw new Error('MIZAN content was not rendered');
+              if (pageErrors.length) throw new Error('Browser JavaScript errors: ' + pageErrors.join(' | '));
+              console.log('Public MIZAN website rendered successfully:', title);
+              console.log('Visible content sample:', content.slice(0, 240).replace(/\\s+/g, ' '));
+            } finally {
+              await browser.close();
+            }
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
