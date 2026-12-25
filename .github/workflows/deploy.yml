@@ -310,7 +310,7 @@ jobs:
               try:
                   # Handle RSS and Atom; tolerate feeds with leading XML declarations/whitespace.
                   raw_xml=open(rss_path,encoding='utf-8-sig').read().lstrip()
-                  raw_xml=re.sub(r'^(?:<\\?xml[^?]*\\?>\\s*)+','',raw_xml,flags=re.I)
+                  raw_xml=re.sub(r'^\\s*(?:<\\?xml[^?]*\\?>\\s*)+','',raw_xml,flags=re.I)
                   root=ET.fromstring(raw_xml)
                   items=root.findall('.//item')
                   if not items:
