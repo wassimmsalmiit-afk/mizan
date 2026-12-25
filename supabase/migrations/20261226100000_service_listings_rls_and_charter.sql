@@ -17,6 +17,7 @@ create table if not exists public.service_listings (
 );
 
 alter table public.service_listings
+  add column if not exists id uuid default gen_random_uuid(),
   add column if not exists owner_id uuid references auth.users(id) on delete cascade,
   add column if not exists title text not null default '',
   add column if not exists category text not null default 'Autre',
