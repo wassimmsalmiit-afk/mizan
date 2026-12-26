@@ -4,6 +4,9 @@ on:
   workflow_run:
     workflows: ["Deploy MIZAN · GitHub Pages"]
     types: [completed]
+  push:
+    paths:
+      - ".github/workflows/website-smoke.yml"
   workflow_dispatch:
 
 permissions:
@@ -11,7 +14,7 @@ permissions:
 
 jobs:
   browser-smoke:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -24,7 +27,7 @@ jobs:
         run: npm install --prefix /tmp/mizan-playwright playwright
       - name: Install Chromium
         run: /tmp/mizan-playwright/node_modules/.bin/playwright install --with-deps chromium
-      - name: Open the deployed MIZAN website
+      - name: Verify the deployed MIZAN website and job search
         env:
           NODE_PATH: /tmp/mizan-playwright/node_modules
         run: |
@@ -51,7 +54,21 @@ jobs:
               if (!/MIZAN/i.test(title + ' ' + content)) throw new Error('MIZAN content was not rendered');
               if (pageErrors.length) throw new Error('Browser JavaScript errors: ' + pageErrors.join(' | '));
               console.log('Public MIZAN website rendered successfully:', title);
-              console.log('Visible content sample:', content.slice(0, 240).replace(/\\s+/g, ' '));
+
+              const search = page.locator('#job-search');
+              await search.fill('informatique');
+              await page.locator('[data-action="apply-search"]').click();
+              await page.waitForFunction(() => {
+                const list = document.querySelector('.job-list');
+                return list && (list.querySelector('.job-card') || list.querySelector('.empty-state'));
+              }, { timeout: 30000 });
+              const cards = await page.locator('.job-list .job-card').count();
+              const empty = await page.locator('.job-list .empty-state').count();
+              if (!cards && empty) throw new Error('Search returned no job cards for "informatique"');
+              if (!cards) throw new Error('Search did not finish rendering results');
+              const sample = (await page.locator('.job-list').innerText()).slice(0, 500).replace(/\\s+/g, ' ');
+              console.log('Job search rendered', cards, 'cards for "informatique". Sample:', sample);
+              if (pageErrors.length) throw new Error('Browser JavaScript errors after search: ' + pageErrors.join(' | '));
             } finally {
               await browser.close();
             }
