@@ -432,7 +432,7 @@ function servicesPage(){
  '<section class="services-publish-panel" id="service-publish-panel"><div><span class="eyebrow">POUR LES INDÉPENDANTS</span><h2>Fais connaître tes services.</h2><p>Une annonce claire avec ton métier, ta ville, tes tarifs et tes coordonnées.</p><ul><li>Annonce visible dans la rubrique Services</li><li>Contact direct avec les personnes intéressées</li><li>Modification ou suppression depuis ton compte</li></ul></div><div class="services-subscription-card"><span class="eyebrow">MIZAN PREMIUM</span><strong>9,99 € <small>/ mois</small></strong><p>Publie tes annonces de services avec ton abonnement Premium : déménagement, ménage, bricolage, jardinage, livraison, informatique et plus encore.</p>'+(active?'<button class="button button-green" data-action="service-publish">Créer mon annonce</button>':'<button class="button button-green" data-page="premium">Découvrir Premium</button>')+'</div></section>';
 }
 async function submitServiceListing(form){
- if(!state.user){state.modal='auth';render();toast('Connectez-vous pour publier une annonce.');return}
+ if(!state.user){state.authMode='signin';state.modal='auth';render();toast('Connectez-vous pour publier une annonce.');return}
  if(!premiumIsActive()){state.page='premium';render();toast('La publication de services est réservée à MIZAN Premium.');return}
  const f=new FormData(form),title=String(f.get('title')||'').trim(),category=String(f.get('category')||''),description=String(f.get('description')||'').trim(),city=String(f.get('city')||'').trim(),phone=String(f.get('phone')||'').trim(),email=String(f.get('email')||'').trim();
  if(isBlockedActivity([title,category,description].join(' '))){toast('Cette annonce semble contraire à la charte MIZAN.');return}
@@ -515,12 +515,12 @@ function startAiApplication(jobId){
  state.aiTargetJobId=String(job.id);state.aiTargetJobTitle=job.title;state.aiJobDescription=job.description||'';state.cvMode='tailor';
  const savedVersion=state.cvVersions[String(job.id)];state.cvCurrentVersionId=savedVersion?String(job.id):'';state.cv=savedVersion?{...savedVersion.cvData}:{...state.cvBase};state.aiCoverLetter=savedVersion?.coverLetter||'';
  state.page='cv';
- if(!state.user){state.modal='auth';render();toast('Connectez-vous pour accéder au CV IA.');return}
+ if(!state.user){state.authMode='signin';state.modal='auth';render();toast('Connectez-vous pour accéder au CV IA.');return}
  if(!premiumIsActive()){state.modal='premium-gate';render();return}
  state.modal='';render();window.scrollTo({top:0,behavior:'smooth'});
 }
 async function generateCvWithAI(){
- if(!state.user){state.modal='auth';render();toast('Connectez-vous pour utiliser le créateur IA.');return}
+ if(!state.user){state.authMode='signin';state.modal='auth';render();toast('Connectez-vous pour utiliser le créateur IA.');return}
  if(!premiumIsActive()){state.modal='premium-gate';render();return}
  const mode=state.cvMode||'create';
  const target=(document.querySelector('#ai-target-job')?.value||state.aiTargetJobTitle||state.cv.role||'').trim();
@@ -574,7 +574,7 @@ async function refreshSubscription(){
  toast(active?"Votre abonnement Premium est actif.":"Le statut n’est pas encore actualisé. Réessayez dans quelques instants.");
 }
 async function subscribePremium(){
- if(!state.user){state.modal='auth';render();toast('Connectez-vous pour souscrire.');return}
+ if(!state.user){state.authMode='signin';state.modal='auth';render();toast('Connectez-vous pour souscrire.');return}
  const storageKey='mizan-premium-checkout-request';
  let saved=null;try{saved=JSON.parse(localStorage.getItem(storageKey)||'null')}catch{}
  if(!saved?.id||!saved?.createdAt||Date.now()-saved.createdAt>6*60*60*1000){
@@ -591,7 +591,7 @@ async function subscribePremium(){
  if(data?.url)window.location.assign(data.url);else toast('Lien de paiement indisponible.');
 }
 async function managePremium(){
- if(!state.user){state.modal='auth';render();toast('Connectez-vous pour gérer votre abonnement.');return}
+ if(!state.user){state.authMode='signin';state.modal='auth';render();toast('Connectez-vous pour gérer votre abonnement.');return}
  const {data,error}=await supabase.functions.invoke('customer-portal-session',{body:{}});
  if(error||data?.error){
   let message=data?.error||'';
@@ -602,7 +602,7 @@ async function managePremium(){
  if(data?.url)window.location.assign(data.url);else toast('Lien de gestion indisponible.');
 }
 async function launchPremiumCampaign(){
- if(!state.user){state.modal='auth';render();return}
+ if(!state.user){state.authMode='signin';state.modal='auth';render();return}
  if(!premiumIsActive()){toast('Un abonnement Premium actif est nécessaire.');return}
  if(!state.campaignConsent){toast('Confirmez l’envoi de vos candidatures avant de continuer.');return}
  const ids=[...state.campaignSelected].filter(id=>state.jobs.some(j=>String(j.id)===String(id)&&(j.employerId||employerApplicationUrl(j)))).slice(0,8);if(!ids.length){toast('Sélectionnez au moins une offre avec un formulaire employeur direct.');return}
@@ -938,7 +938,7 @@ async function submitApplication(jobId){
   const job=state.jobs.find(j=>String(j.id)===String(jobId))||state.liveSearchJobs.find(j=>String(j.id)===String(jobId));
   if(!job)return;
   if(job.employerId){
-    if(!state.user){state.modal='auth';render();toast('Connecte-toi pour envoyer ta candidature via MIZAN.');return}
+    if(!state.user){state.authMode='signin';state.modal='auth';render();toast('Connecte-toi pour envoyer ta candidature via MIZAN.');return}
     const {error}=await supabase.from('applications').insert({job_id:job.id,candidate_id:state.user.id,cv_path:state.profile.cv_path||null,cover_letter:state.aiCoverLetter||''});
     if(error){toast(error.code==='23505'?'Tu as déjà envoyé ta candidature.':error.message);return}
     state.applied.add(job.id);await loadMyApplications();save();state.modal='';render();toast('Candidature envoyée à cet employeur via MIZAN.');return;
@@ -971,7 +971,7 @@ async function extractPdfText(file){
 }
 async function uploadCV(e){
   const file=e.target.files?.[0];if(!file)return;
-  if(!state.user){state.modal='auth';render();toast('Connectez-vous pour importer votre CV.');return}
+  if(!state.user){state.authMode='signin';state.modal='auth';render();toast('Connectez-vous pour importer votre CV.');return}
   if(file.type!=='application/pdf'||file.size>10*1024*1024){toast('Choisissez un PDF de 10 Mo maximum.');e.target.value='';return}
   const status=document.querySelector('#cv-upload-status');if(status)status.textContent='Lecture du CV…';
   try{state.cvPdfText=await extractPdfText(file);if(state.cvPdfText.length<40)throw new Error('Ce PDF ne contient pas de texte sélectionnable. Essayez un PDF non scanné ou remplissez les champs manuellement.')}
@@ -1077,7 +1077,7 @@ function calculateBusinessThreshold(){
 }
 function generatePremiumKit(){
  const active=state.subscription&&["active","trialing"].includes(state.subscription.status);
- if(!state.user){state.modal='auth';render();return}
+ if(!state.user){state.authMode='signin';state.modal='auth';render();return}
  if(!active){toast('Un abonnement Premium actif est nécessaire.');return}
  const id=document.querySelector('#premium-kit-job')?.value||state.premiumKitJobId;
  const job=state.jobs.find(j=>String(j.id)===String(id));
@@ -1095,10 +1095,10 @@ function generatePremiumKit(){
  ],followup:'Objet : Suite à notre échange – '+job.title+'\n\nBonjour,\n\nJe vous remercie pour le temps accordé lors de notre échange au sujet du poste de '+job.title+' chez '+job.company+'. Notre discussion a renforcé mon intérêt pour cette opportunité. Je reste à votre disposition pour toute information complémentaire concernant mon parcours et ma candidature.\n\nBien cordialement,\n'+(state.cv.name&&state.cv.name!=='Votre prénom NOM'?state.cv.name:'[Votre prénom et nom]')};
  render();toast('Votre kit d’entretien est prêt. Personnalisez-le avant de l’utiliser.');
 }
-function act(a){if(a==='auth'){state.authMode='signin';state.modal='auth';render()}if(a==='forgot-password'){sendPasswordReset()}if(a==='service-publish'){state.serviceEditingId='';if(!state.user){state.modal='auth';render();return}const active=premiumIsActive();if(!active){state.page='premium';render();toast('La publication est incluse dans Premium.');return}state.modal='service-publish';render()}if(a==='service-filter'){state.searchLocation=document.querySelector('#service-city-filter')?.value.trim()||'';state.serviceCategory=document.querySelector('#service-category-filter')?.value||'Tous les services';render()}if(a==='generate-ai-cv'){generateCvWithAI()}if(a==='copy-ai-letter'){if(state.aiCoverLetter)navigator.clipboard?.writeText(state.aiCoverLetter).then(()=>toast('Lettre copiée.')).catch(()=>toast('Copie impossible sur ce navigateur.'))}if(a==='subscribe-premium'){subscribePremium()}if(a==='manage-premium'){managePremium()}if(a==='refresh-premium'){refreshSubscription()}if(a==='launch-premium-campaign'){launchPremiumCampaign()}if(a==='generate-premium-kit'){generatePremiumKit()}if(a==='refresh-applications'){loadMyApplications().then(()=>{render();toast('Votre suivi est actualisé.')})}if(a==='copy-premium-pitch'){if(state.premiumKit?.pitch)navigator.clipboard?.writeText(state.premiumKit.pitch).then(()=>toast('Présentation copiée.')).catch(()=>toast('Copie impossible.'))}if(a==='copy-premium-followup'){if(state.premiumKit?.followup)navigator.clipboard?.writeText(state.premiumKit.followup).then(()=>toast('Message copié.')).catch(()=>toast('Copie impossible.'))}if(a==='signout'){signOut()}if(a==='apply-search'){state.paidSearchActive=true;state.query=(document.querySelector('#job-search')?.value??state.query).trim();state.searchLocation=(document.querySelector('#job-location')?.value||state.profile.city||'Paris').trim();state.radius=Number(document.querySelector('#search-radius')?.value||state.radius);state.selectedRadarCity='';state.jobSearchOffset=0;render();scrollToSection('#opportunities');loadRemoteJobs(state.query).then(()=>refreshRadarDistances()).then(()=>{render();scrollToSection('#opportunities')}).catch(error=>{console.warn('MIZAN search:',error);render();scrollToSection('#opportunities')})}if(a==='explore'){scrollToSection('#opportunities','#job-search')}if(a==='load-more-jobs'){const moreButton=document.querySelector('[data-action="load-more-jobs"]');if(moreButton){moreButton.disabled=true;moreButton.textContent='Chargement…'}loadRemoteJobs(state.query,true).then(()=>refreshRadarDistances()).then(()=>{render();scrollToSection('.live-search-more')})}if(a==='close'){state.modal='';render()}if(a==='map'){state.map=!state.map;render()}if(a==='reset'){state.excludedActivities=[];state.selectedRadarCity='';state.remote=state.entry=state.dress=false;state.contract='Tous les contrats';state.sector='Tous les secteurs';state.radius=20;state.query='';render()}if(a==='filters'){state.modal='filters';render()}if(a==='fit'){state.modal='fit';render()}if(a==='idea'){state.modal='idea';render()}if(a==='generate-business'){generateBusinessIdeas()}if(a==='calculate-business'){calculateBusinessThreshold()}if(a==='business-reset-checks'&&state.businessSelected){Object.keys(state.businessChecks).filter(k=>k.startsWith(state.businessSelected+':')).forEach(k=>delete state.businessChecks[k]);localStorage.setItem('mizan-business-checks',JSON.stringify(state.businessChecks));render()}if(a==='notifications')toast('Aucune notification pour le moment.');if(a==='import-jobicy')importJobicy();if(a==='import-yubhub-france')importYubHubFrance();if(a==='import-yubhub-search')importYubHubSearch();if(a==='import-csp')importCsp();if(a==='apply-filters'){state.excludedActivities=[...document.querySelectorAll('[data-activity-exclude]:checked')].map(x=>x.dataset.activityExclude);state.contract=document.querySelector('#modal-contract').value;state.radius=Number(document.querySelector('#modal-radius').value);state.sector=document.querySelector('#modal-sector').value;state.modal='';render()}if(a==='save-profile'){document.querySelectorAll('[data-profile]').forEach(x=>state.profile[x.dataset.profile]=x.value);state.mapLocation=state.profile.city||'Paris';save();persistProfile().then(async()=>{await refreshRadarDistances();render()});toast('Profil enregistré. Le radar sera centré sur '+state.mapLocation+'.')}if(a==='print-cv')window.print();if(a==='reset-cv'){state.cv={name:'Votre prénom NOM',role:'Assistant administratif',city:'Île-de-France',email:'',phone:'',summary:'Personne organisée et motivée, je souhaite mettre mes compétences au service d’une équipe dynamique.',experience:'Présentez ici vos expériences, missions et réalisations.',education:'Votre formation et vos diplômes',skills:'Organisation · Relation client · Bureautique'};save();render()}}
+function act(a){if(a==='auth'){state.authMode='signin';state.modal='auth';render()}if(a==='forgot-password'){sendPasswordReset()}if(a==='service-publish'){state.serviceEditingId='';if(!state.user){state.authMode='signin';state.modal='auth';render();return}const active=premiumIsActive();if(!active){state.page='premium';render();toast('La publication est incluse dans Premium.');return}state.modal='service-publish';render()}if(a==='service-filter'){state.searchLocation=document.querySelector('#service-city-filter')?.value.trim()||'';state.serviceCategory=document.querySelector('#service-category-filter')?.value||'Tous les services';render()}if(a==='generate-ai-cv'){generateCvWithAI()}if(a==='copy-ai-letter'){if(state.aiCoverLetter)navigator.clipboard?.writeText(state.aiCoverLetter).then(()=>toast('Lettre copiée.')).catch(()=>toast('Copie impossible sur ce navigateur.'))}if(a==='subscribe-premium'){subscribePremium()}if(a==='manage-premium'){managePremium()}if(a==='refresh-premium'){refreshSubscription()}if(a==='launch-premium-campaign'){launchPremiumCampaign()}if(a==='generate-premium-kit'){generatePremiumKit()}if(a==='refresh-applications'){loadMyApplications().then(()=>{render();toast('Votre suivi est actualisé.')})}if(a==='copy-premium-pitch'){if(state.premiumKit?.pitch)navigator.clipboard?.writeText(state.premiumKit.pitch).then(()=>toast('Présentation copiée.')).catch(()=>toast('Copie impossible.'))}if(a==='copy-premium-followup'){if(state.premiumKit?.followup)navigator.clipboard?.writeText(state.premiumKit.followup).then(()=>toast('Message copié.')).catch(()=>toast('Copie impossible.'))}if(a==='signout'){signOut()}if(a==='apply-search'){state.paidSearchActive=true;state.query=(document.querySelector('#job-search')?.value??state.query).trim();state.searchLocation=(document.querySelector('#job-location')?.value||state.profile.city||'Paris').trim();state.radius=Number(document.querySelector('#search-radius')?.value||state.radius);state.selectedRadarCity='';state.jobSearchOffset=0;render();scrollToSection('#opportunities');loadRemoteJobs(state.query).then(()=>refreshRadarDistances()).then(()=>{render();scrollToSection('#opportunities')}).catch(error=>{console.warn('MIZAN search:',error);render();scrollToSection('#opportunities')})}if(a==='explore'){scrollToSection('#opportunities','#job-search')}if(a==='load-more-jobs'){const moreButton=document.querySelector('[data-action="load-more-jobs"]');if(moreButton){moreButton.disabled=true;moreButton.textContent='Chargement…'}loadRemoteJobs(state.query,true).then(()=>refreshRadarDistances()).then(()=>{render();scrollToSection('.live-search-more')})}if(a==='close'){state.modal='';render()}if(a==='map'){state.map=!state.map;render()}if(a==='reset'){state.excludedActivities=[];state.selectedRadarCity='';state.remote=state.entry=state.dress=false;state.contract='Tous les contrats';state.sector='Tous les secteurs';state.radius=20;state.query='';render()}if(a==='filters'){state.modal='filters';render()}if(a==='fit'){state.modal='fit';render()}if(a==='idea'){state.modal='idea';render()}if(a==='generate-business'){generateBusinessIdeas()}if(a==='calculate-business'){calculateBusinessThreshold()}if(a==='business-reset-checks'&&state.businessSelected){Object.keys(state.businessChecks).filter(k=>k.startsWith(state.businessSelected+':')).forEach(k=>delete state.businessChecks[k]);localStorage.setItem('mizan-business-checks',JSON.stringify(state.businessChecks));render()}if(a==='notifications')toast('Aucune notification pour le moment.');if(a==='import-jobicy')importJobicy();if(a==='import-yubhub-france')importYubHubFrance();if(a==='import-yubhub-search')importYubHubSearch();if(a==='import-csp')importCsp();if(a==='apply-filters'){state.excludedActivities=[...document.querySelectorAll('[data-activity-exclude]:checked')].map(x=>x.dataset.activityExclude);state.contract=document.querySelector('#modal-contract').value;state.radius=Number(document.querySelector('#modal-radius').value);state.sector=document.querySelector('#modal-sector').value;state.modal='';render()}if(a==='save-profile'){document.querySelectorAll('[data-profile]').forEach(x=>state.profile[x.dataset.profile]=x.value);state.mapLocation=state.profile.city||'Paris';save();persistProfile().then(async()=>{await refreshRadarDistances();render()});toast('Profil enregistré. Le radar sera centré sur '+state.mapLocation+'.')}if(a==='print-cv')window.print();if(a==='reset-cv'){state.cv={name:'Votre prénom NOM',role:'Assistant administratif',city:'Île-de-France',email:'',phone:'',summary:'Personne organisée et motivée, je souhaite mettre mes compétences au service d’une équipe dynamique.',experience:'Présentez ici vos expériences, missions et réalisations.',education:'Votre formation et vos diplômes',skills:'Organisation · Relation client · Bureautique'};save();render()}}
 async function submitJob(e){
   e.preventDefault();
-  if(!state.user){state.modal='auth';render();toast('Connecte-toi pour déposer une annonce.');return}
+  if(!state.user){state.authMode='signin';state.modal='auth';render();toast('Connecte-toi pour déposer une annonce.');return}
   const form=e.currentTarget,f=new FormData(form);
   const company=String(f.get('company')||'').trim(),title=String(f.get('title')||'').trim(),city=String(f.get('city')||'').trim();
   const activity=String(f.get('activity')||'Autre / à préciser');
