@@ -894,7 +894,8 @@ async function handleAuth(e){
   const password=form.querySelector('#auth-password')?.value||'';
   const name=(form.querySelector('#auth-name')?.value||'').trim();
   const submitter=form.querySelector('button[type="submit"]');
-  if(!email){toast('Saisissez votre adresse e-mail.');form.querySelector('#auth-email')?.focus();return}\n  const emailInput=form.querySelector('#auth-email');if(emailInput&&!emailInput.checkValidity()){toast('Vérifiez le format de votre adresse e-mail.');emailInput.focus();return}
+  if(!email){toast('Saisissez votre adresse e-mail.');form.querySelector('#auth-email')?.focus();return}
+  const emailInput=form.querySelector('#auth-email');if(emailInput&&!emailInput.checkValidity()){toast('Vérifiez le format de votre adresse e-mail.');emailInput.focus();return}
   if(password.length<8){toast('Le mot de passe doit contenir au moins 8 caractères.');form.querySelector('#auth-password')?.focus();return}
   if(mode==='signup'&&!name){toast('Saisissez votre nom et prénom pour créer le compte.');form.querySelector('#auth-name')?.focus();return}
   if(submitter){submitter.disabled=true;submitter.textContent=mode==='signup'?'Création…':'Connexion…'}
