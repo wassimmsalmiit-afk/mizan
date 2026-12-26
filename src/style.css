@@ -72,6 +72,9 @@
 .auth-modal{max-width:460px}
 .auth-modal h2{margin:8px 0}
 .auth-modal form{display:grid;gap:12px;margin-top:18px}
+.auth-mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 4px}
+.auth-mode-switch .button{min-height:42px}
+.auth-submit{width:100%;min-height:46px;margin-top:4px}
 .auth-actions{display:flex;gap:10px;margin-top:6px}
 .auth-actions>*{flex:1}
 .auth-footnote{margin:14px 0 0;color:#6b756e;font-size:10px;line-height:1.5}
