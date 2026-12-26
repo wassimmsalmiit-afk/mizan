@@ -875,6 +875,18 @@ async function handlePasswordReset(e){
  if(error){toast(error.message||'Impossible de modifier le mot de passe.');if(button)button.disabled=false;return}
  state.modal='';render();toast('Mot de passe modifié. Vous pouvez vous reconnecter.');
 }
+function authErrorMessage(error){
+  const raw=String(error?.message||'').trim();
+  const key=raw.toLowerCase();
+  if(/invalid login credentials|invalid email or password/.test(key))return 'Adresse e-mail ou mot de passe incorrect.';
+  if(/email not confirmed/.test(key))return 'Confirmez votre adresse e-mail depuis le message reçu avant de vous connecter.';
+  if(/user already registered|already registered/.test(key))return 'Cette adresse e-mail possède déjà un compte. Choisissez « Se connecter ».';
+  if(/password should be at least|password.*characters/.test(key))return 'Le mot de passe doit contenir au moins 8 caractères.';
+  if(/email.*invalid|invalid.*email/.test(key))return 'Cette adresse e-mail semble invalide.';
+  if(/too many requests|rate limit/.test(key))return 'Trop de tentatives. Patientez quelques minutes avant de réessayer.';
+  if(/failed to fetch|network|timeout|522|503/.test(key))return 'Le service de connexion est momentanément inaccessible. Réessayez dans quelques instants.';
+  return raw||'Une erreur est survenue pendant la connexion.';
+}
 async function handleAuth(e){
   e.preventDefault();
   const form=e.currentTarget,mode=state.authMode==='signup'?'signup':'signin';
@@ -882,7 +894,7 @@ async function handleAuth(e){
   const password=form.querySelector('#auth-password')?.value||'';
   const name=(form.querySelector('#auth-name')?.value||'').trim();
   const submitter=form.querySelector('button[type="submit"]');
-  if(!email){toast('Saisissez votre adresse e-mail.');form.querySelector('#auth-email')?.focus();return}
+  if(!email){toast('Saisissez votre adresse e-mail.');form.querySelector('#auth-email')?.focus();return}\n  const emailInput=form.querySelector('#auth-email');if(emailInput&&!emailInput.checkValidity()){toast('Vérifiez le format de votre adresse e-mail.');emailInput.focus();return}
   if(password.length<8){toast('Le mot de passe doit contenir au moins 8 caractères.');form.querySelector('#auth-password')?.focus();return}
   if(mode==='signup'&&!name){toast('Saisissez votre nom et prénom pour créer le compte.');form.querySelector('#auth-name')?.focus();return}
   if(submitter){submitter.disabled=true;submitter.textContent=mode==='signup'?'Création…':'Connexion…'}
@@ -898,7 +910,7 @@ async function handleAuth(e){
       if(error)throw error;
       state.user=data.user;await Promise.all([loadProfile(),checkModerator(),loadSubscription(),loadMyApplications()]);state.modal='';render();toast('Connexion réussie. Bienvenue !');
     }
-  }catch(err){toast(err.message||'Connexion impossible. Vérifiez vos identifiants et réessayez.');if(submitter){submitter.disabled=false;submitter.textContent=mode==='signup'?'Créer mon compte':'Se connecter'}}
+  }catch(err){toast(authErrorMessage(err));if(submitter){submitter.disabled=false;submitter.textContent=mode==='signup'?'Créer mon compte':'Se connecter'}}
 }
 async function persistProfile(){
   if(!state.user)return;
