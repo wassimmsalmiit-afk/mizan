@@ -55,6 +55,16 @@ jobs:
               if (pageErrors.length) throw new Error('Browser JavaScript errors: ' + pageErrors.join(' | '));
               console.log('Public MIZAN website rendered successfully:', title);
 
+              await page.locator('[data-action="auth"]').click();
+              if (await page.locator('#auth-name').count() !== 0) throw new Error('Name field must not appear on the sign-in screen');
+              if (await page.locator('#auth-email').count() !== 1 || await page.locator('#auth-password').count() !== 1) throw new Error('Sign-in must request only email and password');
+              await page.locator('[data-auth-mode="signup"]').click();
+              if (await page.locator('#auth-name').count() !== 1) throw new Error('Registration must request the name');
+              if (!(await page.locator('#auth-name').getAttribute('required'))) throw new Error('Name must be required during registration');
+              await page.locator('[data-auth-mode="signin"]').click();
+              if (await page.locator('#auth-name').count() !== 0) throw new Error('Name field must disappear again on sign-in');
+              console.log('Authentication UI verified: sign-in asks email/password only; registration asks for name too.');
+
               const search = page.locator('#job-search');
               await search.fill('informatique');
               await page.locator('[data-action="apply-search"]').click();
@@ -69,15 +79,6 @@ jobs:
               const sample = (await page.locator('.job-list').innerText()).slice(0, 500).replace(/\\s+/g, ' ');
               console.log('Job search rendered', cards, 'cards for "informatique". Sample:', sample);
 
-              await page.locator('[data-action="auth"]').click();
-              if (await page.locator('#auth-name').count() !== 0) throw new Error('Name field must not appear on the sign-in screen');
-              if (await page.locator('#auth-email').count() !== 1 || await page.locator('#auth-password').count() !== 1) throw new Error('Sign-in must request only email and password');
-              await page.locator('[data-auth-mode="signup"]').click();
-              if (await page.locator('#auth-name').count() !== 1) throw new Error('Registration must request the name');
-              if (!(await page.locator('#auth-name').getAttribute('required'))) throw new Error('Name must be required during registration');
-              await page.locator('[data-auth-mode="signin"]').click();
-              if (await page.locator('#auth-name').count() !== 0) throw new Error('Name field must disappear again on sign-in');
-              console.log('Authentication UI verified: sign-in asks email/password only; registration asks for name too.');
               if (pageErrors.length) throw new Error('Browser JavaScript errors after search/auth checks: ' + pageErrors.join(' | '));
             } finally {
               await browser.close();
