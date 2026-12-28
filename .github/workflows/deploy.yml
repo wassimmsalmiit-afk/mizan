@@ -159,15 +159,16 @@ jobs:
               "https://data.seineouest.fr/api/explore/v2.1/catalog/datasets/postes-ouverts-au-recrutement/records?limit=100&offset=${offset}" \
               -o "/tmp/gpso-pages/page-${offset}.json" || echo "GPSO page ${offset} unavailable"
           done
+          wait
           # Flux RSS "Toutes les offres" proposés par les sites carrières des collectivités.
-          curl --location --fail --silent --show-error --max-time 45 \
+          curl --location --fail --silent --show-error --max-time 45 \ &
             "https://recrutementcandidat.talentsoft.herault.fr/handlers/offerRss.ashx?LCID=1036" \
             -o /tmp/herault-rss.xml || echo "Hérault RSS unavailable; skipping"
-          curl --location --fail --silent --show-error --max-time 45 \
+          curl --location --fail --silent --show-error --max-time 45 \ &
             "https://recrutement.rhone.fr/handlers/offerRss.ashx?LCID=1036" \
             -o /tmp/rhone-rss.xml || echo "Rhône RSS unavailable; skipping"
           # ARS Hauts-de-France publie explicitement un flux RSS "Toutes les offres".
-          curl --location --fail --silent --show-error --max-time 45 \
+          curl --location --fail --silent --show-error --max-time 45 \ &
             "https://ars-hauts-de-france-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" \
             -o /tmp/ars-hdf-rss.xml || echo "ARS Hauts-de-France RSS unavailable; skipping"
           # Autres flux de recrutement publics directs (collectivités, recherche, énergie, industrie).
@@ -216,6 +217,7 @@ jobs:
           curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2071" -o /tmp/hlm-projects-rss.xml || echo "HLM projects RSS unavailable"
           curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2075" -o /tmp/hlm-social-rss.xml || echo "HLM social RSS unavailable"
           curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2079" -o /tmp/hlm-welcome-rss.xml || echo "HLM welcome RSS unavailable"
+          wait
           python - <<'PY'
           import csv, datetime, gzip, html, json, os, re, unicodedata, xml.etree.ElementTree as ET
           from email.utils import parsedate_to_datetime
