@@ -86,6 +86,17 @@ jobs:
               }, firstTitle, { timeout: 5000 });
               console.log('Full job card verified: clicking a non-title area opens the right-side detail panel.');
 
+              await page.locator('.job-detail-panel [data-apply]').click();
+              await page.locator('.apply-choice-modal').waitFor({ state: 'visible', timeout: 5000 });
+              const applyChoiceText = await page.locator('.apply-choice-modal').innerText();
+              if (!/CV IA/i.test(applyChoiceText) || await page.locator('.apply-choice-modal [data-ai-apply]').count() !== 1) {
+                throw new Error('Application flow must offer the Premium CV IA preparation option.');
+              }
+              if (await page.locator('.apply-choice-modal [data-continue-apply]').count() !== 1) {
+                throw new Error('Application flow must keep the free external application option.');
+              }
+              console.log('Application flow verified: Premium CV IA is proposed, while external application stays free.');
+
               if (pageErrors.length) throw new Error('Browser JavaScript errors after search/auth checks: ' + pageErrors.join(' | '));
             } finally {
               await browser.close();
