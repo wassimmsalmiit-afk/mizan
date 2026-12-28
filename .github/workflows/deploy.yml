@@ -157,66 +157,66 @@ jobs:
           for offset in $(seq 0 100 900); do
             curl --location --fail --silent --show-error --retry 2 --max-time 30 \
               "https://data.seineouest.fr/api/explore/v2.1/catalog/datasets/postes-ouverts-au-recrutement/records?limit=100&offset=${offset}" \
-              -o "/tmp/gpso-pages/page-${offset}.json" || echo "GPSO page ${offset} unavailable"
+              -o "/tmp/gpso-pages/page-${offset}.json" || echo "GPSO page ${offset} unavailable" &
           done
           wait
           # Flux RSS "Toutes les offres" proposés par les sites carrières des collectivités.
-          curl --location --fail --silent --show-error --max-time 45 \ &
+          curl --location --fail --silent --show-error --max-time 45 \
             "https://recrutementcandidat.talentsoft.herault.fr/handlers/offerRss.ashx?LCID=1036" \
             -o /tmp/herault-rss.xml || echo "Hérault RSS unavailable; skipping"
-          curl --location --fail --silent --show-error --max-time 45 \ &
+          curl --location --fail --silent --show-error --max-time 45 \
             "https://recrutement.rhone.fr/handlers/offerRss.ashx?LCID=1036" \
             -o /tmp/rhone-rss.xml || echo "Rhône RSS unavailable; skipping"
           # ARS Hauts-de-France publie explicitement un flux RSS "Toutes les offres".
-          curl --location --fail --silent --show-error --max-time 45 \ &
+          curl --location --fail --silent --show-error --max-time 45 \
             "https://ars-hauts-de-france-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" \
             -o /tmp/ars-hdf-rss.xml || echo "ARS Hauts-de-France RSS unavailable; skipping"
           # Autres flux de recrutement publics directs (collectivités, recherche, énergie, industrie).
-          curl --location --fail --silent --show-error --max-time 45 "https://openrh-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/ars-idf-rss.xml || echo "ARS IDF RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://cramif-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/cramif-rss.xml || echo "CRAMIF RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://postuler.yvelines.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/yvelines-rss.xml || echo "Yvelines RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.lorient-agglo.bzh/handlers/offerRss.ashx?LCID=1036" -o /tmp/lorient-rss.xml || echo "Lorient RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.bordeaux.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/bordeaux-rss.xml || echo "Bordeaux RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.marseille.fr/rss.xml" -o /tmp/marseille-rss.xml || echo "Marseille RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://emploi.cnrs.fr/Rss/Offres.ashx" -o /tmp/cnrs-rss.xml || echo "CNRS RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://edfrecrute.edf.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/edf-rss.xml || echo "EDF RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://www.join.spie-job.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/spie-rss.xml || echo "SPIE RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://postuler.aftral.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/aftral-rss.xml || echo "AFTRAL RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://openrh-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/ars-idf-rss.xml || echo "ARS IDF RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://cramif-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/cramif-rss.xml || echo "CRAMIF RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://postuler.yvelines.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/yvelines-rss.xml || echo "Yvelines RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.lorient-agglo.bzh/handlers/offerRss.ashx?LCID=1036" -o /tmp/lorient-rss.xml || echo "Lorient RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.bordeaux.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/bordeaux-rss.xml || echo "Bordeaux RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.marseille.fr/rss.xml" -o /tmp/marseille-rss.xml || echo "Marseille RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://emploi.cnrs.fr/Rss/Offres.ashx" -o /tmp/cnrs-rss.xml || echo "CNRS RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://edfrecrute.edf.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/edf-rss.xml || echo "EDF RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://www.join.spie-job.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/spie-rss.xml || echo "SPIE RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://postuler.aftral.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/aftral-rss.xml || echo "AFTRAL RSS unavailable" &
           # Additional public career feeds discovered from their own RSS directories.
-          curl --location --fail --silent --show-error --max-time 45 "https://ars-centre-val-de-loire-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/ars-cvl-rss.xml || echo "ARS Centre-Val de Loire RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://ars-grand-est-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/ars-grand-est-rss.xml || echo "ARS Grand Est RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://emploi-recrutement.ird.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/ird-rss.xml || echo "IRD RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://tdf-recrute.tdf.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/tdf-rss.xml || echo "TDF RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://efs-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/efs-rss.xml || echo "EFS RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://jobs.sorbonne-universite.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/sorbonne-rss.xml || echo "Sorbonne RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.unistra.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/unistra-rss.xml || echo "Université de Strasbourg RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://centres-unicancer-recrutement.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/unicancer-rss.xml || echo "Unicancer RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://onet.profils.org/handlers/offerRss.ashx?LCID=1036" -o /tmp/onet-rss.xml || echo "ONET RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://gsf-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/gsf-rss.xml || echo "GSF RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.eqiom.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/eqiom-rss.xml || echo "EQIOM RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://homeserve-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/homeserve-rss.xml || echo "HomeServe RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://cis-career.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/cis-rss.xml || echo "CIS RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://ars-centre-val-de-loire-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/ars-cvl-rss.xml || echo "ARS Centre-Val de Loire RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://ars-grand-est-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/ars-grand-est-rss.xml || echo "ARS Grand Est RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://emploi-recrutement.ird.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/ird-rss.xml || echo "IRD RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://tdf-recrute.tdf.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/tdf-rss.xml || echo "TDF RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://efs-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/efs-rss.xml || echo "EFS RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://jobs.sorbonne-universite.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/sorbonne-rss.xml || echo "Sorbonne RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.unistra.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/unistra-rss.xml || echo "Université de Strasbourg RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://centres-unicancer-recrutement.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/unicancer-rss.xml || echo "Unicancer RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://onet.profils.org/handlers/offerRss.ashx?LCID=1036" -o /tmp/onet-rss.xml || echo "ONET RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://gsf-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/gsf-rss.xml || echo "GSF RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.eqiom.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/eqiom-rss.xml || echo "EQIOM RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://homeserve-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/homeserve-rss.xml || echo "HomeServe RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://cis-career.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/cis-rss.xml || echo "CIS RSS unavailable" &
           # ADEME publishes a dedicated all-jobs RSS directory; CDC Habitat also exposes official RSS feeds.
-          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.ademe.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/ademe-rss.xml || echo "ADEME RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://emploi.cdc-habitat.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/cdc-habitat-rss.xml || echo "CDC Habitat RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://efsrecrute.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/efs2-rss.xml || echo "EFS alternate RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://thuasne-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/thuasne-rss.xml || echo "Thuasne RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://emploi.ifpen.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/ifpen-rss.xml || echo "IFPEN RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://www.apave-emplois.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/apave-rss.xml || echo "Apave RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://talents.cstb.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/cstb-rss.xml || echo "CSTB RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.enedis.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/enedis-rss.xml || echo "Enedis RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://www.carrieres-emeis.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/emeis-rss.xml || echo "Emeis RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.ademe.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/ademe-rss.xml || echo "ADEME RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://emploi.cdc-habitat.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/cdc-habitat-rss.xml || echo "CDC Habitat RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://efsrecrute.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/efs2-rss.xml || echo "EFS alternate RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://thuasne-recrute.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/thuasne-rss.xml || echo "Thuasne RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://emploi.ifpen.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/ifpen-rss.xml || echo "IFPEN RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://www.apave-emplois.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/apave-rss.xml || echo "Apave RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://talents.cstb.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/cstb-rss.xml || echo "CSTB RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://recrutement.enedis.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/enedis-rss.xml || echo "Enedis RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://www.carrieres-emeis.fr/handlers/offerRss.ashx?LCID=1036" -o /tmp/emeis-rss.xml || echo "Emeis RSS unavailable" &
           # Habitat social et prévention BTP : flux employeurs officiels.
-          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/hlm-rss.xml || echo "HLM RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://oppbtp-career.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/oppbtp-rss.xml || echo "OPPBTP RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/hlm-rss.xml || echo "HLM RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://oppbtp-career.talent-soft.com/handlers/offerRss.ashx?LCID=1036" -o /tmp/oppbtp-rss.xml || echo "OPPBTP RSS unavailable" &
           # Flux RSS HLM ciblés par grandes familles : le flux global est limité en volume.
-          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2072" -o /tmp/hlm-maintenance-rss.xml || echo "HLM maintenance RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2074" -o /tmp/hlm-proximity-rss.xml || echo "HLM proximity RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2077" -o /tmp/hlm-support-rss.xml || echo "HLM support RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2078" -o /tmp/hlm-assistanat-rss.xml || echo "HLM assistant RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2071" -o /tmp/hlm-projects-rss.xml || echo "HLM projects RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2075" -o /tmp/hlm-social-rss.xml || echo "HLM social RSS unavailable"
-          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2079" -o /tmp/hlm-welcome-rss.xml || echo "HLM welcome RSS unavailable"
+          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2072" -o /tmp/hlm-maintenance-rss.xml || echo "HLM maintenance RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2074" -o /tmp/hlm-proximity-rss.xml || echo "HLM proximity RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2077" -o /tmp/hlm-support-rss.xml || echo "HLM support RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2078" -o /tmp/hlm-assistanat-rss.xml || echo "HLM assistant RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2071" -o /tmp/hlm-projects-rss.xml || echo "HLM projects RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2075" -o /tmp/hlm-social-rss.xml || echo "HLM social RSS unavailable" &
+          curl --location --fail --silent --show-error --max-time 45 "https://leshlmrecrutent.talent-soft.com/handlers/offerRss.ashx?LCID=1036&Rss_JobFamily=2079" -o /tmp/hlm-welcome-rss.xml || echo "HLM welcome RSS unavailable" &
           wait
           python - <<'PY'
           import csv, datetime, gzip, html, json, os, re, unicodedata, xml.etree.ElementTree as ET
