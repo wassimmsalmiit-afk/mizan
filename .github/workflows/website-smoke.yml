@@ -77,6 +77,14 @@ jobs:
               if (!cards) throw new Error('Search did not render job cards for "informatique"');
               const sample = (await page.locator('.job-list').innerText()).slice(0, 500).replace(/\\s+/g, ' ');
               console.log('Job search rendered', cards, 'cards for "informatique". Sample:', sample);
+              const firstCard = page.locator('.job-list .job-card').first();
+              const firstTitle = (await firstCard.locator('.job-title-link').innerText()).trim();
+              await firstCard.locator('.job-facts').click();
+              await page.waitForFunction(title => {
+                const panel = document.querySelector('.job-detail-panel');
+                return panel && panel.querySelector('h2')?.textContent?.trim() === title;
+              }, firstTitle, { timeout: 5000 });
+              console.log('Full job card verified: clicking a non-title area opens the right-side detail panel.');
 
               if (pageErrors.length) throw new Error('Browser JavaScript errors after search/auth checks: ' + pageErrors.join(' | '));
             } finally {
