@@ -60,8 +60,10 @@
 - [x] Ajouter l’idempotence aux tentatives de création de Checkout et le bouton de gestion de l’abonnement.
 - [x] Déployer `customer-portal-session` avec authentification obligatoire.
 - [x] Ajouter l'accès au portail de facturation même pour les abonnements échus ou résiliés.
-- [ ] Vérifier les secrets Supabase `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` et `STRIPE_WEBHOOK_SECRET` : leur présence et leur valeur ne sont pas accessibles via les outils disponibles.
-- [ ] Tester un vrai parcours Checkout de test, la synchronisation du webhook, le portail client, une échéance impayée, un remboursement et un litige.
+- [x] Vérifier le fonctionnement des secrets Stripe sans en exposer les valeurs : Checkout de test créé et payé, abonnement synchronisé en base et événements webhook livrés sans échec observé.
+- [x] Parcours Checkout de test payé, synchronisation webhook confirmée, endpoint webhook activé et aucun événement en échec dans le compte test.
+- [x] Configuration par défaut du portail client active : historique des factures, mise à jour du moyen de paiement et résiliation en fin de période.
+- [ ] Tester la création d’une session de portail depuis une vraie session utilisateur, une échéance impayée, un remboursement et un litige.
 - [x] Appliquer et vérifier en base les migrations du schéma/RLS des annonces de services, la déduplication des politiques et le filtre serveur finance/PayPal/musique.
 - [ ] Confirmer le prix, les fonctionnalités incluses et les conditions d’abonnement avant d’activer les paiements.
 - [ ] Vérifier la présence de `OPENAI_API_KEY` et tester une génération CV IA réelle avec un compte Premium authentifié. Le secret n’est pas lisible par les outils d’audit ; le code utilise le modèle `gpt-6.2-sol` et ne stocke pas la réponse chez OpenAI (`store: false`).
@@ -72,4 +74,4 @@
 
 ## Décision de lancement
 
-Le site peut être consulté publiquement en version bêta technique. Le compte Stripe actuellement accessible est uniquement un compte de test (`livemode=false`) : aucun paiement réel n’est prêt. Ne pas ouvrir les paiements ni annoncer une certification halal tant que les contrôles ci-dessus ne sont pas terminés.
+Le site peut être consulté publiquement en version bêta technique. Dernier déploiement vérifié : commit `35e748d966d113f9444910ce83a23731928f5930` ; build et publication GitHub Pages réussis. Le snapshot public CSP/flux ouverts reconstruit au déploiement contient 23 814 offres filtrées. Le compte Stripe actuellement accessible est uniquement un compte de test (`livemode=false`) : aucun paiement réel n’est prêt. Ne pas ouvrir les paiements ni annoncer une certification halal tant que les contrôles ci-dessus ne sont pas terminés.
