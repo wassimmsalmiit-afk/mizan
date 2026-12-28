@@ -97,6 +97,17 @@ jobs:
               }
               console.log('Application flow verified: Premium CV IA is proposed, while external application stays free.');
 
+              await page.locator('.apply-choice-modal [data-ai-apply]').click();
+              await page.locator('.auth-modal').waitFor({ state: 'visible', timeout: 5000 });
+              if (await page.locator('#auth-name').count() !== 0) {
+                throw new Error('Starting the Premium CV IA path must request sign-in without asking for the first name.');
+              }
+              console.log('CV IA path verified: unauthenticated candidates are asked to sign in, not to enter a first name.');
+              await page.locator('.auth-modal [data-action="close"]').click();
+              await page.locator('.modal-backdrop').waitFor({ state: 'hidden', timeout: 5000 });
+              await page.locator('.job-detail-panel [data-apply]').click();
+              await page.locator('.apply-choice-modal').waitFor({ state: 'visible', timeout: 5000 });
+
               const [applicationTab] = await Promise.all([
                 page.waitForEvent('popup', { timeout: 10000 }),
                 page.locator('.apply-choice-modal [data-continue-apply]').click()
