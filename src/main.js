@@ -289,7 +289,7 @@ function jobMatchesSearch(job,query){
   return fields.some(field=>matchesPhrase(alias,field)||(alias.split(' ').length>1&&alias.split(' ').every(token=>field.split(' ').includes(token))));
  }));
 }
-function filtered(){return [...state.jobs,...state.liveSearchJobs].filter(j=>!jobIsBlocked(j)&&jobMatchesSearch(j,state.query)&&(!state.remote||j.remote)&&(!state.entry||j.entry)&&(!state.dress||j.dress!=='Non renseignée')&&(state.sector==='Tous les secteurs'||(j.activity||'À renseigner')===state.sector)&&(state.contract==='Tous les contrats'||j.contract===state.contract)&&!ACTIVITY_OPTIONS.includes(j.activity)&&!state.excludedActivities.includes(j.activity)&&(j.liveSearch||!state.homeCoords||j.remote||(j.distance!=null&&j.distance<=state.radius)))}
+function filtered(){return [...state.jobs,...state.liveSearchJobs].filter(j=>!jobIsBlocked(j)&&jobMatchesSearch(j,state.query)&&(!state.remote||j.remote)&&(!state.entry||j.entry)&&(!state.dress||j.dress!=='Non renseignée')&&(state.sector==='Tous les secteurs'||(j.activity||'À renseigner')===state.sector)&&(state.contract==='Tous les contrats'||j.contract===state.contract)&&!ACTIVITY_OPTIONS.includes(j.activity)&&!state.excludedActivities.includes(j.activity)&&(j.liveSearch||!state.homeCoords||j.remote||j.distance==null||j.distance<=state.radius))}
 function sourceAttributionHtml(j){
  if(!j?.sourceName)return '';
  const name=String(j.sourceName);
