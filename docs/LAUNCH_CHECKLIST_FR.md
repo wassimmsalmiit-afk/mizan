@@ -4,7 +4,9 @@
 
 - [x] Site publié sur GitHub Pages : https://wassimmsalmiit-afk.github.io/mizan/
 - [x] Build et déploiement Pages réussis sur le dernier commit vérifié.
-- [x] Smoke test navigateur : connexion/inscription, recherche « informatique » (26 cartes), ouverture d’une carte entière, proposition CV IA dans le parcours de candidature et redirection gratuite vers une URL HTTPS externe.
+- [x] Smoke test navigateur : connexion/inscription, recherche « informatique », ouverture d’une carte entière, proposition CV IA dans le parcours de candidature et redirection gratuite vers une URL HTTPS externe.
+- [x] Vérifier le chemin « Préparer avec le CV IA » : un candidat non connecté est renvoyé vers la connexion, sans demander son prénom.
+- [x] Test serveur de la publication de services : insertion temporaire acceptée pour un compte Premium actif et refusée pour un compte sans abonnement ; aucune donnée de test conservée.
 - [x] Réparer le cron `mizan-expire-source-jobs` qui échouait sur la protection de modération ; deux annonces réellement expirées ont été fermées et l’exécution suivante a réussi.
 - [x] Désactiver l’expiration arbitraire à 60 jours des offres importées : seules les dates de fin fournies par la source déclenchent maintenant la fermeture automatique.
 - [x] Catalogue public construit à partir de Choisir le service public et de sources ouvertes complémentaires.
@@ -28,11 +30,11 @@
 - [ ] Tester l’accès privé, le téléchargement et la suppression des CV.
 - [ ] Contrôler les sauvegardes, journaux, limitation de débit et procédure d’incident.
 
-> Audit technique du 28 décembre 2026 : Supabase répond de nouveau et le smoke test de connectivité passe. Les migrations `20261228164008_service_listings_rls_and_charter`, `20261228164437_deduplicate_service_listing_policies` et `20261228164535_mizan_finance_music_exclusion_guard` sont appliquées et suivies dans GitHub. Les règles RLS des annonces de services ont été durcies et les politiques permissives en doublon retirées. Un contrôle serveur rejette désormais les offres relevant de la banque/finance, de PayPal et de la musique ; aucune offre active approuvée ne correspond encore à ces termes dans les champs de contrôle, et aucune annonce dont la date de fin source est dépassée ne reste active. L’unique entrée de modération existe, mais son association au compte administrateur attendu reste à confirmer par une vraie connexion.
+> Audit technique du 28 décembre 2026 : Supabase répond de nouveau et le smoke test de connectivité passe. Les migrations `20261228164008_service_listings_rls_and_charter`, `20261228164437_deduplicate_service_listing_policies` et `20261228164535_mizan_finance_music_exclusion_guard` sont appliquées et suivies dans GitHub. Les règles RLS des annonces de services ont été durcies et les politiques permissives en doublon retirées. Un contrôle serveur rejette désormais les offres relevant de la banque/finance, de PayPal et de la musique ; aucune offre active approuvée ne correspond encore à ces termes dans les champs de contrôle, et aucune annonce dont la date de fin source est dépassée ne reste active. L’unique entrée de modération est bien associée au compte utilisé pour le test d’abonnement Stripe ; ce compte est confirmé par e-mail et son rôle modérateur est présent en base. La connexion interactive réelle avec le navigateur de l’utilisateur reste à tester.
 
-> État du catalogue à l’instant du contrôle : 38 860 annonces actives/approuvées, toutes avec un lien source HTTPS ; 9 871 n’ont toutefois pas encore de statut de disponibilité vérifié par la source ; 13 512 ont une dernière mise à jour source de plus de 30 jours. Aucune n’est fermée sur ce seul critère. Les offres ne sont pas supprimées sur la seule base de leur ancienneté : la fermeture doit dépendre d’un signal de source, pas d’une expiration arbitraire de 30 jours.
+> État du catalogue à l’instant du contrôle : 39 015 annonces actives/approuvées, toutes avec un lien source HTTPS ; 9 971 n’ont toutefois pas encore de statut de disponibilité vérifié par la source. Aucune annonce active dont la date de fin source est dépassée n’a été trouvée. Aucune n’est fermée sur ce seul critère. Les offres ne sont pas supprimées sur la seule base de leur ancienneté : la fermeture doit dépendre d’un signal de source, pas d’une expiration arbitraire de 30 jours.
 
-> Le cron `mizan-expire-source-jobs` utilise désormais une fonction privée autorisée à faire évoluer le statut sans contourner l’interface de modération ; son exécution planifiée a été confirmée après correction. Le traitement séparé qui fermait les offres importées après 60 jours, même sans expiration confirmée par la source, a été désactivé. Les annonces de services payantes restent gérées par l’état de l’abonnement. Les alertes Supabase restantes sont : protection contre les mots de passe compromis désactivée et extension `pg_net` dans le schéma `public`. Ne pas déplacer `pg_net` sans adapter d’abord les tâches d’import qui l’utilisent.
+> Le cron `mizan-expire-source-jobs` utilise désormais une fonction privée autorisée à faire évoluer le statut sans contourner l’interface de modération ; son exécution planifiée a été confirmée après correction. Le déclencheur `enforce_mizan_service_listing_charter` a aussi été testé : il autorise un compte Premium actif et refuse un compte sans abonnement, sans conserver les lignes de test. Le traitement séparé qui fermait les offres importées après 60 jours, même sans expiration confirmée par la source, a été désactivé. Les annonces de services payantes restent gérées par l’état de l’abonnement. Le compte Stripe accessible est uniquement en mode test : le produit et le prix sont actifs à 9,99 €/mois, une session de test a abouti et la synchronisation Supabase est active. Aucune activation de paiements réels n’a été effectuée. Les alertes Supabase restantes sont : protection contre les mots de passe compromis désactivée et extension `pg_net` dans le schéma `public`. Ne pas déplacer `pg_net` sans adapter d’abord les tâches d’import qui l’utilisent.
 
 ## Conformité, transparence et données personnelles
 
@@ -50,6 +52,9 @@
 ## Paiements et fonctionnalités payantes
 
 - [x] Vérifier dans le compte Stripe de test MIZAN le produit Premium et le prix récurrent actif : 9,99 € / mois.
+- [x] Vérifier une session Checkout de test payée et la synchronisation de l’abonnement actif entre Stripe et Supabase.
+- [x] Vérifier la configuration active par défaut du portail client : historique des factures, mise à jour du moyen de paiement et résiliation en fin de période.
+- [x] Ajouter `checkout.session.async_payment_succeeded` au webhook de test et déployer le traitement correspondant (version 14).
 - [x] Déployer le webhook mis à jour et activer les événements Checkout, cycle d’abonnement, factures et alertes de risque en mode test.
 - [x] Créer la configuration du portail client de test : historique des factures, mise à jour du moyen de paiement et annulation à la fin de la période.
 - [x] Ajouter l’idempotence aux tentatives de création de Checkout et le bouton de gestion de l’abonnement.
@@ -59,7 +64,9 @@
 - [ ] Tester un vrai parcours Checkout de test, la synchronisation du webhook, le portail client, une échéance impayée, un remboursement et un litige.
 - [x] Appliquer et vérifier en base les migrations du schéma/RLS des annonces de services, la déduplication des politiques et le filtre serveur finance/PayPal/musique.
 - [ ] Confirmer le prix, les fonctionnalités incluses et les conditions d’abonnement avant d’activer les paiements.
-- [ ] Tester la génération CV IA avec une clé `OPENAI_API_KEY` valide et vérifier les limites de coût.
+- [ ] Vérifier la présence de `OPENAI_API_KEY` et tester une génération CV IA réelle avec un compte Premium authentifié. Le secret n’est pas lisible par les outils d’audit ; le code utilise le modèle `gpt-6.2-sol` et ne stocke pas la réponse chez OpenAI (`store: false`).
+- [ ] Définir et appliquer des limites d’usage IA par compte pour protéger le coût de l’abonnement Premium.
+- [ ] Tester les limites de coût.
 - [ ] Garder la candidature classique gratuite.
 - [ ] Ne jamais présenter les idées Business Radar comme des opportunités rentables garanties.
 
