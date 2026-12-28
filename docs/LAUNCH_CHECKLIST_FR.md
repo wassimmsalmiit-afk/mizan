@@ -6,6 +6,7 @@
 - [x] Build et déploiement Pages réussis sur le dernier commit vérifié.
 - [x] Smoke test navigateur : connexion/inscription, recherche « informatique » (26 cartes), ouverture d’une carte entière, proposition CV IA dans le parcours de candidature et redirection gratuite vers une URL HTTPS externe.
 - [x] Réparer le cron `mizan-expire-source-jobs` qui échouait sur la protection de modération ; deux annonces réellement expirées ont été fermées et l’exécution suivante a réussi.
+- [x] Désactiver l’expiration arbitraire à 60 jours des offres importées : seules les dates de fin fournies par la source déclenchent maintenant la fermeture automatique.
 - [x] Catalogue public construit à partir de Choisir le service public et de sources ouvertes complémentaires.
 - [x] Flux RSS HLM élargis par familles de métiers : maintenance, proximité, support, assistanat, maîtrise d’ouvrage, social et accueil.
 - [x] Les annonces externes non revues restent marquées « à vérifier » et ne sont pas présentées comme certifiées halal.
@@ -31,7 +32,7 @@
 
 > État du catalogue à l’instant du contrôle : 38 860 annonces actives/approuvées, toutes avec un lien source HTTPS ; 9 871 n’ont toutefois pas encore de statut de disponibilité vérifié par la source ; 13 512 ont une dernière mise à jour source de plus de 30 jours. Aucune n’est fermée sur ce seul critère. Les offres ne sont pas supprimées sur la seule base de leur ancienneté : la fermeture doit dépendre d’un signal de source, pas d’une expiration arbitraire de 30 jours.
 
-> Le cron `mizan-expire-source-jobs` utilise désormais une fonction privée autorisée à faire évoluer le statut sans contourner l’interface de modération ; son exécution planifiée a été confirmée après correction. Les alertes Supabase restantes sont : protection contre les mots de passe compromis désactivée et extension `pg_net` dans le schéma `public`. Ne pas déplacer `pg_net` sans adapter d’abord les tâches d’import qui l’utilisent.
+> Le cron `mizan-expire-source-jobs` utilise désormais une fonction privée autorisée à faire évoluer le statut sans contourner l’interface de modération ; son exécution planifiée a été confirmée après correction. Le traitement séparé qui fermait les offres importées après 60 jours, même sans expiration confirmée par la source, a été désactivé. Les annonces de services payantes restent gérées par l’état de l’abonnement. Les alertes Supabase restantes sont : protection contre les mots de passe compromis désactivée et extension `pg_net` dans le schéma `public`. Ne pas déplacer `pg_net` sans adapter d’abord les tâches d’import qui l’utilisent.
 
 ## Conformité, transparence et données personnelles
 
