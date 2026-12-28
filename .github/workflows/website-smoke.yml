@@ -97,6 +97,17 @@ jobs:
               }
               console.log('Application flow verified: Premium CV IA is proposed, while external application stays free.');
 
+              const [applicationTab] = await Promise.all([
+                page.waitForEvent('popup', { timeout: 10000 }),
+                page.locator('.apply-choice-modal [data-continue-apply]').click()
+              ]);
+              await applicationTab.waitForLoadState('domcontentloaded', { timeout: 10000 }).catch(() => {});
+              if (!applicationTab.url().startsWith('https://')) {
+                throw new Error('Free application must open a secure external HTTPS destination.');
+              }
+              console.log('Free application redirect verified: ' + new URL(applicationTab.url()).hostname);
+              await applicationTab.close();
+
               if (pageErrors.length) throw new Error('Browser JavaScript errors after search/auth checks: ' + pageErrors.join(' | '));
             } finally {
               await browser.close();
