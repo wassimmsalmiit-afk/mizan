@@ -18,14 +18,18 @@
 - [ ] Tester réellement inscription, e-mail de confirmation, connexion, déconnexion et réinitialisation du mot de passe sur Supabase.
 - [x] Déployer le formulaire de récupération et de mise à jour du mot de passe.
 - [ ] Vérifier les URL de redirection et le domaine autorisé dans Supabase Auth.
-- [ ] Inscrire le compte administrateur initial dans `private.mizan_moderators` : aucune insertion initiale n’apparaît dans les migrations du dépôt ; l’UUID Supabase du compte doit être identifié avant toute attribution.
+- [ ] Confirmer que l’unique entrée actuellement présente dans `private.mizan_moderators` correspond bien au compte administrateur attendu ; l’identité du compte connecté n’a pas pu être vérifiée par un test de session réel.
 - [ ] Vérifier que la file de modération est accessible uniquement aux modérateurs.
 - [ ] Tester qu’un recruteur non approuvé ne peut ni publier ni modifier le statut d’une annonce.
 - [ ] Tester les politiques RLS et les accès croisés entre deux comptes candidats et deux recruteurs.
 - [ ] Tester l’accès privé, le téléchargement et la suppression des CV.
 - [ ] Contrôler les sauvegardes, journaux, limitation de débit et procédure d’incident.
 
-> La base Supabase est déclarée ACTIVE_HEALTHY, mais les appels SQL et l’application de migration ont expiré par timeout le 26 décembre. Les journaux montrent aussi une erreur HTTP 522 sur le renouvellement de session Auth le 25 décembre. La migration `20261226100000_service_listings_rls_and_charter.sql` est versionnée dans GitHub, mais son application en production reste à confirmer. Les droits RLS et l’inscription du modérateur ne sont pas audités.
+> Audit technique du 28 décembre 2026 : Supabase répond de nouveau et le smoke test de connectivité passe. Les migrations `20261228164008_service_listings_rls_and_charter`, `20261228164437_deduplicate_service_listing_policies` et `20261228164535_mizan_finance_music_exclusion_guard` sont appliquées et suivies dans GitHub. Les règles RLS des annonces de services ont été durcies et les politiques permissives en doublon retirées. Un contrôle serveur rejette désormais les offres relevant de la banque/finance, de PayPal et de la musique ; aucune offre active approuvée ne correspond encore à ces termes dans les champs de contrôle. L’unique entrée de modération existe, mais son association au compte administrateur attendu reste à confirmer par une vraie connexion.
+
+> État du catalogue à l’instant du contrôle : 38 862 annonces actives/approuvées, toutes avec un lien source HTTPS ; 9 871 n’ont toutefois pas encore de statut de disponibilité vérifié par la source. Les offres ne sont pas supprimées sur la seule base de leur ancienneté : la fermeture doit dépendre d’un signal de source, pas d’une expiration arbitraire de 30 jours.
+
+> Les alertes Supabase restantes sont : protection contre les mots de passe compromis désactivée et extension `pg_net` dans le schéma `public`. Ne pas déplacer `pg_net` sans adapter d’abord les tâches d’import qui l’utilisent.
 
 ## Conformité, transparence et données personnelles
 
@@ -50,7 +54,7 @@
 - [x] Ajouter l'accès au portail de facturation même pour les abonnements échus ou résiliés.
 - [ ] Vérifier les secrets Supabase `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` et `STRIPE_WEBHOOK_SECRET` : leur présence et leur valeur ne sont pas accessibles via les outils disponibles.
 - [ ] Tester un vrai parcours Checkout de test, la synchronisation du webhook, le portail client, une échéance impayée, un remboursement et un litige.
-- [ ] Appliquer et vérifier en base la migration du schéma/RLS des annonces de services.
+- [x] Appliquer et vérifier en base les migrations du schéma/RLS des annonces de services, la déduplication des politiques et le filtre serveur finance/PayPal/musique.
 - [ ] Confirmer le prix, les fonctionnalités incluses et les conditions d’abonnement avant d’activer les paiements.
 - [ ] Tester la génération CV IA avec une clé `OPENAI_API_KEY` valide et vérifier les limites de coût.
 - [ ] Garder la candidature classique gratuite.
