@@ -89,7 +89,7 @@ Deno.serve(async (req: Request) => {
     let subscriptionId: string | null = null;
     let userHint: string | null = object.metadata?.supabase_user_id || object.client_reference_id || null;
 
-    if (event.type === "checkout.session.completed") {
+    if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
       subscriptionId = idOf(object.subscription);
     } else if (event.type?.startsWith("customer.subscription.")) {
       subscriptionId = idOf(object.id);
