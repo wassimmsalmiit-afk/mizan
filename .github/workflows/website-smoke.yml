@@ -64,8 +64,8 @@ jobs:
               await page.locator('[data-auth-mode="signin"]').click();
               if (await page.locator('#auth-name').count() !== 0) throw new Error('Name field must disappear again on sign-in');
               console.log('Authentication UI verified: sign-in asks email/password only; registration asks for name too.');
-              await page.locator('[data-close]').click({ force: true });
-              await page.locator('[data-action="auth"]').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+              await page.locator('.auth-modal [data-action="close"]').click();
+              await page.locator('.modal-backdrop').waitFor({ state: 'hidden', timeout: 5000 });
 
               const search = page.locator('#job-search');
               await search.fill('informatique');
