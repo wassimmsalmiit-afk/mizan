@@ -66,7 +66,8 @@
 - [ ] Tester la création d’une session de portail depuis une vraie session utilisateur, une échéance impayée, un remboursement et un litige.
 - [x] Appliquer et vérifier en base les migrations du schéma/RLS des annonces de services, la déduplication des politiques et le filtre serveur finance/PayPal/musique.
 - [ ] Confirmer le prix, les fonctionnalités incluses et les conditions d’abonnement avant d’activer les paiements.
-- [ ] Vérifier la présence de `OPENAI_API_KEY` et tester une génération CV IA réelle avec un compte Premium authentifié. Le secret n’est pas lisible par les outils d’audit ; le code utilise le modèle `gpt-6.2-sol` et ne stocke pas la réponse chez OpenAI (`store: false`).
+- [ ] Vérifier la présence de `OPENAI_API_KEY` et tester une génération CV IA réelle avec un compte Premium authentifié. Le secret n’est pas lisible par les outils d’audit ; aucune invocation de `generate-cv` n’apparaît dans les journaux Edge consultés, donc la clé et la génération ne sont pas encore validées. Le code utilise `gpt-6.2-sol` et `store: false`.
+- [x] Resynchroniser le fichier source GitHub `supabase/functions/generate-cv/index.ts` avec la fonction Supabase déployée (version 15) ; comparaison exacte des contenus effectuée après commit `fe8da501862419d51c446a14c78b13928e26de4b`.
 - [ ] Définir et appliquer des limites d’usage IA par compte pour protéger le coût de l’abonnement Premium.
 - [ ] Tester les limites de coût.
 - [ ] Garder la candidature classique gratuite.
