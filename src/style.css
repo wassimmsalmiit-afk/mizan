@@ -764,3 +764,39 @@
  .cv-resume-footer{padding:4mm 10mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
  .cv-resume-accent{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+
+
+/* MIZAN CV — document unique, sans panneau latéral ni séparateurs */
+.cv-input-fields{margin:18px 0 20px;padding:18px;border:1px solid #e3eae2;border-radius:14px;background:#f8faf7}
+.cv-input-fields .field{display:grid;gap:7px}
+.cv-result-area{width:min(100%,980px);margin:24px auto 40px}
+.cv-result-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.cv-result-toolbar>div:first-child{display:grid;gap:5px}
+.cv-result-toolbar strong{font:750 13px Manrope,sans-serif;color:#314638}
+.cv-result-actions{display:flex;gap:8px;flex-wrap:wrap}
+.cv-paper-modern{width:min(100%,850px);min-height:0;margin:0 auto;border:1px solid #e5eae4;border-radius:13px;background:#fff;box-shadow:0 20px 55px #183a2510;overflow:hidden}
+.cv-resume-header{padding:34px 46px 25px;background:linear-gradient(130deg,#f8faf6,#fff 70%)}
+.cv-resume-brand{font-size:10px;letter-spacing:2px}
+.cv-brand-mark{width:32px;height:32px;border-radius:10px;font-size:17px}
+.cv-resume-identity{padding:34px 0 8px;align-items:flex-end}
+.cv-resume-identity h1{font-size:32px;line-height:1.12;letter-spacing:-1.2px;color:#1d3226}
+.cv-resume-identity h2{font-size:13px;color:#52785a}
+.cv-resume-contact{font-size:10px;gap:7px}
+.cv-resume-accent{display:none}
+.cv-resume-body{display:block;min-height:0}
+.cv-resume-sidebar{display:none}
+.cv-resume-main{padding:28px 46px 36px}
+.cv-resume-main .cv-section{margin:0 0 25px;padding:0}
+.cv-resume-main .cv-section h3{display:block;margin:0 0 9px;color:#477453;font-size:10px;letter-spacing:1.5px}
+.cv-resume-main .cv-section h3:after{display:none}
+.cv-resume-main .cv-section-content{font-size:11px;line-height:1.8;color:#35463a;white-space:pre-wrap}
+.cv-resume-footer{padding:14px 46px;background:#f8faf7;border-top:0;color:#8a978c;font-size:8px}
+.cv-resume-footer .cv-footer-logo{font-size:11px;letter-spacing:2px}
+.cv-result-area [contenteditable="true"]{outline:0;border-radius:4px;cursor:text}
+.cv-result-area [contenteditable="true"]:hover{background:#f5f8f3;box-shadow:0 0 0 4px #f5f8f3}
+.cv-result-area [contenteditable="true"]:focus{background:#f7faf5;box-shadow:0 0 0 2px #8eae91}
+.cv-result-area [contenteditable="true"]:empty:before{content:"Cliquez pour écrire";color:#a0aaa1}
+.cv-result-area .cv-resume-contact span{display:block;min-width:80px}
+.preview-help{margin:12px auto 0;max-width:850px;color:#78857b;font-size:11px;line-height:1.6}
+@media(max-width:700px){.cv-result-toolbar{align-items:flex-start;flex-direction:column}.cv-resume-header{padding:24px 22px 18px}.cv-resume-identity{padding:25px 0 8px;gap:14px}.cv-resume-identity h1{font-size:25px}.cv-resume-main{padding:24px 22px 28px}.cv-resume-footer{padding:13px 22px}.cv-resume-main .cv-section-content{font-size:10px}}
+@media print{.cv-result-toolbar,.preview-help,.cv-start-panel,.cv-versions-panel,.cv-ai-panel{display:none!important}.cv-result-area{width:100%;margin:0}.cv-paper-modern{width:100%;border:0;border-radius:0;box-shadow:none}.cv-resume-header{padding:14mm 15mm 8mm}.cv-resume-main{padding:8mm 15mm}.cv-resume-main .cv-section{margin-bottom:8mm}.cv-resume-main .cv-section-content{font-size:10pt}.cv-resume-footer{padding:4mm 15mm}}
