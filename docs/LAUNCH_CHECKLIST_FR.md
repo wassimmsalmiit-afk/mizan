@@ -38,6 +38,9 @@
 
 > Le cron `mizan-expire-source-jobs` utilise désormais une fonction privée autorisée à faire évoluer le statut sans contourner l’interface de modération ; son exécution planifiée a été confirmée après correction. Le déclencheur `enforce_mizan_service_listing_charter` a aussi été testé : il autorise un compte Premium actif et refuse un compte sans abonnement, sans conserver les lignes de test. Le traitement séparé qui fermait les offres importées après 60 jours, même sans expiration confirmée par la source, a été désactivé. Les annonces de services payantes restent gérées par l’état de l’abonnement. Le compte Stripe accessible est uniquement en mode test : le produit et le prix sont actifs à 9,99 €/mois, une session de test a abouti et la synchronisation Supabase est active. Aucune activation de paiements réels n’a été effectuée. Les alertes Supabase restantes sont : protection contre les mots de passe compromis désactivée et extension `pg_net` dans le schéma `public`. Ne pas déplacer `pg_net` sans adapter d’abord les tâches d’import qui l’utilisent.
 
+
+> Contrainte de coût vérifiée le 30 décembre 2026 : Supabase documente la protection contre les mots de passe compromis comme disponible uniquement sur le plan Pro. Comme la règle est de ne pas augmenter les frais, cette option reste désactivée sur le projet actuel ; ne pas passer à Pro pour ce seul réglage. Le formulaire MIZAN impose déjà un minimum de 8 caractères, mais cela ne remplace pas la vérification des mots de passe compromis.
+
 ## Conformité, transparence et données personnelles
 
 - [ ] Rédiger les mentions légales avec l’identité juridique et les coordonnées de l’éditeur.
