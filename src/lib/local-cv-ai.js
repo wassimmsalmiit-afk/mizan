@@ -1,0 +1,78 @@
+import { CreateMLCEngine } from "@mlc-ai/web-llm";
+
+const MODEL_ID = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
+let enginePromise = null;
+
+export async function generateCvLocally({ mode, cv, targetJob, jobDescription, sourceText, onProgress }) {
+  if (!("gpu" in navigator)) {
+    throw new Error("Ce navigateur ne prend pas en charge WebGPU. Essayez la dernière version de Chrome ou Edge sur un ordinateur compatible.");
+  }
+  if (!enginePromise) {
+    enginePromise = CreateMLCEngine(MODEL_ID, {
+      initProgressCallback: (progress) => {
+        const text = progress?.text || "Chargement du modèle IA sur votre appareil…";
+        onProgress?.(text);
+      },
+    }).catch((error) => {
+      enginePromise = null;
+      throw error;
+    });
+  }
+  onProgress?.("Préparation du modèle IA local…");
+  const engine = await enginePromise;
+  onProgress?.("Analyse de votre parcours et rédaction…");
+
+  const safeCv = Object.fromEntries(
+    ["name","role","city","email","phone","summary","experience","education","skills"]
+      .map((key) => [key, String(cv?.[key] || "").slice(0, 5000)])
+  );
+  const task = mode === "import"
+    ? "Améliore et structure le CV importé. Corrige la langue et clarifie les formulations sans ajouter de faits."
+    : mode === "tailor"
+      ? "Adapte le CV au poste ciblé. Réorganise et reformule les faits existants pour faire ressortir les compétences pertinentes."
+      : "Crée un CV professionnel et clair à partir des informations fournies. Si des informations manquent, laisse le champ vide ou indique une formulation neutre, sans rien inventer.";
+
+  const prompt = [
+    "Tu es un conseiller professionnel spécialisé dans les CV français.",
+    task,
+    "RÈGLES ABSOLUES : n'invente jamais d'employeur, de diplôme, de date, de durée, de compétence, de résultat, de certification ou de niveau de langue. N'ajoute une compétence que si elle est explicitement présente dans les données. Ne transforme pas une supposition en fait. Garde les coordonnées exactes. Écris en français professionnel, naturel, précis et sans clichés.",
+    "Réponds uniquement avec un objet JSON valide contenant exactement les clés : name, role, city, email, phone, summary, experience, education, skills, coverLetter. Toutes les valeurs doivent être des chaînes.",
+    "La lettre de motivation doit être courte, personnalisée et honnête. Si aucune offre n'est fournie, renvoie une chaîne vide pour coverLetter.",
+    "Mode : " + mode,
+    "Poste visé : " + String(targetJob || safeCv.role || "Non précisé").slice(0, 300),
+    "Description de l'offre : " + String(jobDescription || "").slice(0, 7000),
+    "Informations du candidat (source de vérité) : " + JSON.stringify(safeCv),
+    "Texte extrait du CV importé : " + String(sourceText || "").slice(0, 10000),
+  ].join("\n\n");
+
+  const result = await engine.chat.completions.create({
+    messages: [
+      { role: "system", content: "Tu produis des documents de candidature exacts, sobres et conformes aux faits. N'ajoute aucune information absente de la source." },
+      { role: "user", content: prompt },
+    ],
+    temperature: 0.25,
+    max_tokens: 1800,
+    response_format: { type: "json_object" },
+  });
+  const raw = result?.choices?.[0]?.message?.content || "";
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    const start = raw.indexOf("{");
+    const end = raw.lastIndexOf("}");
+    if (start < 0 || end <= start) throw new Error("L'IA locale n'a pas renvoyé un CV exploitable. Relancez la génération.");
+    parsed = JSON.parse(raw.slice(start, end + 1));
+  }
+  const output = {};
+  for (const key of ["name","role","city","email","phone","summary","experience","education","skills","coverLetter"]) {
+    output[key] = typeof parsed[key] === "string" ? parsed[key].trim() : (key === "coverLetter" ? "" : safeCv[key] || "");
+  }
+  // Contact details must remain exactly those supplied by the candidate.
+  output.name = safeCv.name;
+  output.email = safeCv.email;
+  output.phone = safeCv.phone;
+  output.city = safeCv.city;
+  if (mode !== "tailor" && !targetJob) output.coverLetter = "";
+  return output;
+}
