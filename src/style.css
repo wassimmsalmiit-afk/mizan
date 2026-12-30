@@ -672,3 +672,46 @@
 .live-search-more .button{min-width:min(100%,260px);justify-content:center}
 .live-search-more .button:disabled{opacity:.65;cursor:wait}
 .live-search-more small{color:#7b877e;font-size:11px;text-align:center}
+
+
+/* MIZAN CV IA — parcours guidé et poste libre */
+.cv-start-panel{padding:24px;margin:18px 0 16px;border:1px solid #e3eae1;border-radius:18px;background:linear-gradient(135deg,#fff 0%,#f5f8f2 100%);box-shadow:0 12px 35px #183a2508}
+.cv-start-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.cv-start-heading h2{margin:7px 0 5px;font:800 21px/1.2 Manrope,sans-serif;color:#243b2c}
+.cv-start-heading p{margin:0;color:#778378;font-size:11px;line-height:1.6}
+.cv-start-spark{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#e8f0e5;color:#426b4c;font-size:20px;flex:none}
+.cv-mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:20px 0 12px}
+.cv-mode-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:132px;padding:15px;border:1px solid #e4e9e2;border-radius:13px;background:#fff;text-align:left;color:#334438;transition:border-color .15s,background .15s,transform .15s}
+.cv-mode-card:hover{transform:translateY(-2px);border-color:#b7cbb6}
+.cv-mode-card.active{border-color:#64866a;background:#f2f7ef;box-shadow:inset 0 0 0 1px #64866a}
+.cv-mode-icon{display:grid;place-items:center;width:31px;height:31px;border-radius:9px;background:#edf3e9;color:#3d6847;font-size:16px}
+.cv-mode-card strong{font:750 12px Manrope,sans-serif}
+.cv-mode-card small{color:#7d897f;font-size:10px;line-height:1.5}
+.cv-mode-explain{margin:0;padding:11px 13px;border-radius:9px;background:#f1f5ee;color:#637266;font-size:10px;line-height:1.55}
+.cv-ai-panel{padding:23px;margin:16px 0 20px;border:1px solid #dfe8dc;border-radius:18px;background:#fff;box-shadow:0 14px 40px #173c2608}
+.cv-ai-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:16px}
+.cv-ai-head h2{margin:6px 0 6px;font:800 21px/1.2 Manrope,sans-serif;color:#263c2e}
+.cv-ai-head p{max-width:680px;margin:0;color:#748076;font-size:11px;line-height:1.65}
+.cv-ai-spark{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#eff4e9;color:#527454;font-size:20px;flex:none}
+.cv-ai-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.cv-ai-fields .field{display:grid;gap:7px;color:#506054;font-size:10px;font-weight:700}
+.cv-ai-fields .field input,.cv-ai-fields .field select,.cv-ai-fields .field textarea{width:100%;min-height:42px;padding:11px 12px;border:1px solid #dfe6dd;border-radius:9px;background:#fbfcfa;color:#26382d;font:500 12px 'DM Sans',sans-serif}
+.cv-ai-fields .field textarea{resize:vertical;min-height:94px;line-height:1.55}
+.cv-ai-fields .field small{color:#89958a;font-size:9px;font-weight:400;line-height:1.5}
+.cv-ai-fields .full-field{grid-column:1/-1}
+.cv-ai-actions{display:flex;align-items:center;gap:13px;flex-wrap:wrap;padding-top:5px}
+.cv-ai-actions .button{min-height:42px;padding:12px 17px;font-size:11px}
+.cv-ai-actions small{max-width:420px;color:#849087;font-size:9px;line-height:1.55}
+.cv-ai-progress{margin-top:13px;padding:11px 13px;border-radius:9px;background:#f0f5ed;color:#47654c;font-size:10px;line-height:1.5}
+.cv-upload-large{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px;border:1px dashed #bdcdbb;border-radius:12px;background:#f8faf6}
+.cv-upload-large strong{font:750 12px Manrope;color:#334b38}
+.cv-upload-large p{margin:5px 0;color:#7a877d;font-size:10px}
+.cv-privacy-note{flex-basis:100%;color:#89958b;font-size:9px;line-height:1.5}
+.cv-versions-panel{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:18px 20px;margin:16px 0;border:1px solid #e5eae3;border-radius:14px;background:#fff}
+.cv-versions-panel>div:first-child{max-width:430px}
+.cv-versions-panel strong{display:block;margin:5px 0;font:750 12px Manrope;color:#344a39}
+.cv-versions-panel p{margin:0;color:#849087;font-size:10px;line-height:1.5}
+.cv-version-list{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:55%}
+.cv-version-chip{padding:7px 10px;border:1px solid #e3e9e1;border-radius:20px;background:#fff;color:#6b786d;font-size:9px}
+.cv-version-chip.active{border-color:#68896c;background:#eef5eb;color:#345a3b}
+@media(max-width:760px){.cv-mode-grid{grid-template-columns:1fr}.cv-mode-card{min-height:unset}.cv-ai-fields{grid-template-columns:1fr}.cv-ai-fields .full-field{grid-column:auto}.cv-versions-panel{flex-direction:column}.cv-version-list{max-width:100%;justify-content:flex-start}.cv-ai-panel,.cv-start-panel{padding:17px}.cv-ai-head h2,.cv-start-heading h2{font-size:18px}}
