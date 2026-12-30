@@ -377,15 +377,15 @@ function cvPage(){
  const c=state.cv;const target=state.aiTargetJobTitle||'';
  const mode=state.cvMode||'create';
  const modeButton=(key,title,desc,icon)=>'<button type="button" class="cv-mode-card '+(mode===key?'active':'')+'" data-cv-mode="'+key+'"><span class="cv-mode-icon">'+icon+'</span><strong>'+title+'</strong><small>'+desc+'</small></button>';
- const modeIntro=mode==='import'?'Importez votre CV PDF : MIZAN en extrait le texte puis l’IA le remet en forme.':mode==='tailor'?'Choisissez une offre et MIZAN mettra en avant les éléments de votre parcours les plus utiles.':'Complétez les informations essentielles. L’IA vous aide à rédiger un CV clair, même si vous débutez.';
+ const modeIntro=mode==='import'?'Importez votre CV PDF : MIZAN en extrait le texte puis l’IA le remet en forme.':mode==='tailor'?'Choisissez une offre et MIZAN mettra en avant les éléments de votre parcours les plus utiles.':'Complétez les informations essentielles. L’assistant gratuit vous aide à structurer un CV clair, même si vous débutez.';
  const aiLabel=mode==='import'?'Analyser et améliorer mon CV':mode==='tailor'?'Adapter mon CV à cette offre':'Créer mon CV avec l’IA';
  return intro('ATELIER CV · VOTRE HISTOIRE','Un CV clair, prêt à évoluer.','Créez votre CV une seule fois, puis adaptez-le à chaque candidature sans jamais déformer votre parcours.')
  +'<section class="cv-start-panel"><div class="cv-start-heading"><div><span class="eyebrow">PAR OÙ COMMENCER ?</span><h2>Choisissez votre point de départ</h2><p>Vous pouvez changer de méthode à tout moment. Votre CV de base reste sauvegardé.</p></div><span class="cv-start-spark">✦</span></div><div class="cv-mode-grid">'+modeButton('import','J’ai déjà un CV','Importer un PDF et l’améliorer','↥')+modeButton('create','Créer mon CV','Partir de mes informations','✎')+modeButton('tailor','Cibler une offre','Créer une version adaptée à un emploi','◎')+'</div><p class="cv-mode-explain">'+modeIntro+'</p></section>'
  +cvVersionsPanel()
- +'<section class="cv-ai-panel"><div class="cv-ai-head"><div><span class="eyebrow">MIZAN · ASSISTANT IA</span><h2>'+aiLabel+'</h2><p>L’IA corrige, structure et reformule. Elle n’invente jamais d’employeur, de diplôme, de date ou de compétence.</p></div><span class="cv-ai-spark">✧</span></div>'
- +(mode==='import'?'<div class="cv-upload-box cv-upload-large"><div><strong>Importer mon CV (PDF)</strong><p>'+(state.profile.cv_filename?'Fichier : '+esc(state.profile.cv_filename)+(state.cvPdfText?' · texte extrait prêt':''):'PDF avec texte sélectionnable · 10 Mo maximum')+'</p></div><input id="cv-upload" type="file" accept="application/pdf,.pdf" /><small class="cv-privacy-note">Le texte est extrait dans votre navigateur. Il n’est envoyé à l’IA que lorsque vous cliquez sur « Analyser et améliorer ».</small></div>': '')
+ +'<section class="cv-ai-panel"><div class="cv-ai-head"><div><span class="eyebrow">MIZAN · ASSISTANT CV GRATUIT</span><h2>'+aiLabel+'</h2><p>Assistant gratuit dans votre navigateur : il structure et réorganise vos informations sans envoyer votre CV à un service externe.</p></div><span class="cv-ai-spark">✧</span></div>'
+ +(mode==='import'?'<div class="cv-upload-box cv-upload-large"><div><strong>Importer mon CV (PDF)</strong><p>'+(state.profile.cv_filename?'Fichier : '+esc(state.profile.cv_filename)+(state.cvPdfText?' · texte extrait prêt':''):'PDF avec texte sélectionnable · 10 Mo maximum')+'</p></div><input id="cv-upload" type="file" accept="application/pdf,.pdf" /><small class="cv-privacy-note">Le texte est extrait et traité localement dans votre navigateur. Il n’est envoyé à aucun service externe.</small></div>': '')
  +'<div class="cv-ai-fields"><label class="field">Poste recherché<input id="ai-target-job" value="'+esc(target||c.role||'')+'" placeholder="Ex. Technicien support informatique"/></label><label class="field full-field">'+(mode==='tailor'?'Description de l’offre':'Informations complémentaires (facultatif)')+'<textarea id="ai-job-description" rows="3" placeholder="'+(mode==='tailor'?'Collez ici les missions de l’annonce pour une adaptation plus précise.':'Ajoutez le type de poste souhaité ou les points que vous voulez mettre en avant.')+'">'+esc(state.aiJobDescription)+'</textarea></label></div>'
- +'<div class="cv-ai-actions"><button class="button button-green" data-action="generate-ai-cv" '+(state.aiBusy?'disabled':'')+'>'+(state.aiBusy?'Votre CV est en préparation…':'✧ '+aiLabel)+'</button><small>La génération utilise les informations de votre CV. Vérifiez toujours les dates, coordonnées et formulations avant d’envoyer une candidature.</small></div>'
+ +'<div class="cv-ai-actions"><button class="button button-green" data-action="generate-ai-cv" '+(state.aiBusy?'disabled':'')+'>'+(state.aiBusy?'Votre CV est en préparation…':'✧ '+aiLabel)+'</button><small>Traitement local, sans clé API ni frais d’utilisation. Vérifiez toujours les dates, coordonnées et formulations avant d’envoyer une candidature.</small></div>'
  +(state.aiCoverLetter?'<div class="cv-ai-letter"><div><strong>Lettre de motivation</strong><button class="button button-outline button-small" data-action="copy-ai-letter">Copier la lettre</button></div><p>'+esc(state.aiCoverLetter)+'</p></div>':'')+'</section>'
  +'<div class="cv-layout"><section class="panel editor-panel"><div class="panel-heading"><div><h2>Mes informations</h2><p>Modifiez librement le résultat. Votre CV de base est conservé séparément des versions ciblées.</p></div><span class="saved-state">● Enregistré</span></div>'
  +'<div class="form-grid">'+field('Nom et prénom','name',c.name)+field('Intitulé recherché','role',c.role)+field('Ville','city',c.city)+field('E-mail','email',c.email,'email')+field('Téléphone','phone',c.phone)+area('Présentation','summary',c.summary)+area('Expérience professionnelle','experience',c.experience)+area('Formation et diplômes','education',c.education)+area('Compétences','skills',c.skills)+'</div><div class="editor-actions"><button class="button button-light" data-action="reset-cv">Réinitialiser</button><button class="button button-dark" data-action="print-cv">Exporter en PDF ↗</button></div></section>'
@@ -517,12 +517,31 @@ function startAiApplication(jobId){
  if(!state.user){state.pendingAiApplicationJobId=String(job.id);state.authMode='signin';state.modal='auth';render();toast('Connectez-vous pour accéder au CV IA.');return}
  state.pendingAiApplicationJobId='';
  state.page='cv';
- if(!premiumIsActive()){state.modal='premium-gate';render();return}
  state.modal='';render();window.scrollTo({top:0,behavior:'smooth'});
 }
+function buildFreeCvLocally(base,source,target,description,mode){
+ const cv={...base};
+ const norm=v=>String(v||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
+ if(mode==='import'&&source){
+  const lines=source.split(/\\n+/).map(v=>v.trim()).filter(Boolean);
+  cv.email=cv.email||((source.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i)||[])[0]||'');
+  cv.phone=cv.phone||((source.match(/(?:\\+33|0)[1-9](?:[ .-]?\\d{2}){4}/)||[])[0]||'');
+  cv.experience=cv.experience||lines.filter(v=>/20\\d{2}|19\\d{2}|stage|alternance|emploi|experience|technicien|assistant/i.test(norm(v))).slice(0,16).join('\\n');
+  cv.education=cv.education||lines.filter(v=>/diplome|bac|bts|licence|master|formation|certificat|cap|bep/i.test(norm(v))).slice(0,8).join('\\n');
+  cv.skills=cv.skills||lines.filter(v=>/competence|informatique|logiciel|anglais|excel|word|permis/i.test(norm(v))).slice(0,10).join(' · ');
+  cv.summary=cv.summary||lines.slice(0,4).join(' ');
+ }
+ const keys=[...new Set(norm((target||cv.role)+' '+description).split(/[^a-z0-9+#]+/).filter(v=>v.length>3))];
+ if(mode==='tailor'){
+  const rank=v=>String(v||'').split(/\\n+/).map((line,i)=>({line,i,score:keys.reduce((n,k)=>n+(norm(line).includes(k)?1:0),0)})).sort((x,y)=>y.score-x.score||x.i-y.i).map(x=>x.line).join('\\n');
+  cv.experience=rank(cv.experience);
+  cv.skills=rank(String(cv.skills||'').split(/[,;·|]+/).join('\\n')).replace(/\\n/g,' · ');
+ }
+ const coverLetter='Madame, Monsieur,\\n\\nJe souhaite vous proposer ma candidature au poste de '+(target||cv.role||'à préciser')+'. Vous trouverez dans mon CV le détail de mon parcours, de mes expériences et de mes compétences. Je serais heureux d’échanger avec vous sur ma candidature et les besoins de votre équipe.\\n\\nCordialement,\\n'+(cv.name||'');
+ return {cv,coverLetter:mode==='tailor'?coverLetter:''};
+}
 async function generateCvWithAI(){
- if(!state.user){state.authMode='signin';state.modal='auth';render();toast('Connectez-vous pour utiliser le créateur IA.');return}
- if(!premiumIsActive()){state.modal='premium-gate';render();return}
+ if(!state.user){state.authMode='signin';state.modal='auth';render();toast('Connectez-vous pour enregistrer votre CV.');return}
  const mode=state.cvMode||'create';
  const target=(document.querySelector('#ai-target-job')?.value||state.aiTargetJobTitle||state.cv.role||'').trim();
  const description=(document.querySelector('#ai-job-description')?.value||state.aiJobDescription||'').trim();
@@ -531,28 +550,17 @@ async function generateCvWithAI(){
  if(mode==='import'&&source.length<40){toast('Importez d’abord un PDF lisible.');return}
  const base=mode==='tailor'?{...state.cvBase}:{...state.cv};
  if(mode==='import'||mode==='create'){for(const key of ['name','role','city','email','phone','summary','experience','education','skills'])if(/Votre prénom|Présentez ici|Votre formation/i.test(String(base[key]||'')))base[key]='';if(base.summary==='Personne organisée et motivée, je souhaite mettre mes compétences au service d’une équipe dynamique.')base.summary='';if(base.experience==='Présentez ici vos expériences, missions et réalisations.')base.experience='';if(base.education==='Votre formation et vos diplômes')base.education='';if(base.skills==='Organisation · Relation client · Bureautique')base.skills=''}
- const useful=[base.name,base.role,base.summary,base.experience,base.education,base.skills,source].join(' ').replace(/Votre prénom|Présentez ici|Votre formation/gi,'').trim();
- if(useful.length<30){toast('Ajoutez quelques informations sur votre parcours avant de lancer la création.');return}
+ if([base.name,base.role,base.summary,base.experience,base.education,base.skills,source].join(' ').trim().length<30){toast('Ajoutez quelques informations sur votre parcours avant de lancer la création.');return}
  state.aiBusy=true;render();
- const {data,error}=await supabase.functions.invoke('generate-cv',{body:{mode,cv:base,sourceText:source,targetJob:target,jobDescription:description}});
- state.aiBusy=false;
- if(error||data?.error){render();toast(data?.error||error.message||'Génération IA impossible.');return}
- const result=data.result||{};
- const tailored={...base,
-  name:result.name||base.name,role:result.role||base.role,city:result.city||base.city,email:result.email||base.email,phone:result.phone||base.phone,
-  summary:result.summary||base.summary,experience:result.experience||base.experience,education:result.education||base.education,skills:result.skills||base.skills
- };
- const isTailored=mode==='tailor'||Boolean(state.aiTargetJobId);
- const versionId=isTailored?String(state.aiTargetJobId||('manual-'+Date.now())):'';
- if(isTailored){
-  const version={jobId:versionId,jobTitle:target||'CV personnalisé',companyName:'',cvData:tailored,coverLetter:result.coverLetter||'',updatedAt:new Date().toISOString()};
-  const currentJob=state.jobs.find(x=>String(x.id)===versionId)||state.liveSearchJobs.find(x=>String(x.id)===versionId);if(currentJob)version.companyName=currentJob.company||'';
-  state.cvVersions[versionId]=version;state.cvCurrentVersionId=versionId;state.aiCoverLetter=version.coverLetter;await persistCvVersion(version);
- }else{
-  state.cvBase={...tailored};state.cvCurrentVersionId='';state.aiCoverLetter=result.coverLetter||'';await persistBaseCv();
- }
- state.cv={...tailored};state.aiTargetJobId=isTailored?versionId:'';save();render();
- toast(isTailored?'CV adapté et enregistré pour cette offre. Relisez-le avant de postuler.':mode==='import'?'Votre CV a été analysé et amélioré. Vérifiez les informations extraites.':'Votre premier CV est créé. Complétez et vérifiez les informations manquantes.');
+ try{
+  const result=buildFreeCvLocally(base,source,target,description,mode),tailored=result.cv;
+  const isTailored=mode==='tailor'||Boolean(state.aiTargetJobId),versionId=isTailored?String(state.aiTargetJobId||('manual-'+Date.now())):'';
+  if(isTailored){const version={jobId:versionId,jobTitle:target||'CV personnalisé',companyName:'',cvData:tailored,coverLetter:result.coverLetter,updatedAt:new Date().toISOString()};const job=state.jobs.find(x=>String(x.id)===versionId)||state.liveSearchJobs.find(x=>String(x.id)===versionId);if(job)version.companyName=job.company||'';state.cvVersions[versionId]=version;state.cvCurrentVersionId=versionId;state.aiCoverLetter=version.coverLetter;await persistCvVersion(version)}
+  else{state.cvBase={...tailored};state.cvCurrentVersionId='';state.aiCoverLetter='';await persistBaseCv()}
+  state.cv={...tailored};state.aiTargetJobId=isTailored?versionId:'';save();
+ }catch(error){console.warn('MIZAN CV local:',error);toast('Impossible de préparer le CV. Vérifiez les informations saisies.')}
+ state.aiBusy=false;render();
+ toast(mode==='tailor'?'CV réorganisé selon les mots-clés de l’offre. Relisez-le avant de postuler.':mode==='import'?'CV importé et structuré localement. Vérifiez les informations extraites.':'Votre CV est structuré et enregistré.');
 }
 async function persistBaseCv(){if(!state.user)return;const {error}=await supabase.from('profiles').update({cv_data:state.cvBase}).eq('id',state.user.id);if(error)console.warn('MIZAN CV base:',error.message)}
 async function loadCvVersions(){if(!state.user)return;const {data,error}=await supabase.from('candidate_cv_versions').select('job_id,job_title,company_name,cv_data,cover_letter,updated_at').eq('candidate_id',state.user.id).order('updated_at',{ascending:false}).limit(100);if(error){console.warn('MIZAN CV versions:',error.message);return}state.cvVersions=Object.fromEntries((data||[]).map(v=>[String(v.job_id),{jobId:String(v.job_id),jobTitle:v.job_title,companyName:v.company_name,cvData:v.cv_data||{},coverLetter:v.cover_letter||'',updatedAt:v.updated_at}]));save()}
