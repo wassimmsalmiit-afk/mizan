@@ -588,7 +588,15 @@ async function generateCvWithAI(){
   toast(mode==='tailor'?'Votre CV a été adapté localement à votre poste cible. Relisez-le avant envoi.':mode==='import'?'Votre CV a été analysé et amélioré sur votre appareil. Vérifiez les informations extraites.':'Votre CV a été créé sur votre appareil et enregistré.');
  }catch(error){
   console.warn('MIZAN CV IA locale:',error);
-  toast(error?.message||'L’IA locale est indisponible sur cet appareil.');
+  const fallback={...base,role:target||base.role||'Profil professionnel'};
+  if(mode==='import'&&source){fallback.summary=fallback.summary||source.slice(0,900)}
+  const fallbackIsTailored=mode==='tailor'||Boolean(state.aiTargetJobId);
+  const fallbackId=fallbackIsTailored?String(state.aiTargetJobId||('manual-'+Date.now())):'';
+  state.cv=fallback;state.cvGenerated=true;localStorage.setItem('mizan-cv-generated','1');
+  if(fallbackIsTailored){state.cvCurrentVersionId=fallbackId;state.aiTargetJobId=fallbackId;state.cvVersions[fallbackId]={jobId:fallbackId,jobTitle:target||'CV personnalisé',companyName:'',cvData:fallback,coverLetter:'',updatedAt:new Date().toISOString()};persistCvVersion(state.cvVersions[fallbackId]);}
+  else{state.cvBase={...fallback};state.cvCurrentVersionId='';persistBaseCv();}
+  save();
+  toast('Le moteur IA ne démarre pas sur cet appareil. Votre CV a tout de même été mis en page : vous pouvez le modifier directement.');
  }finally{state.aiBusy=false;state.aiProgress='';render()}
 }
 async function persistBaseCv(){if(!state.user)return;const {error}=await supabase.from('profiles').update({cv_data:state.cvBase}).eq('id',state.user.id);if(error)console.warn('MIZAN CV base:',error.message)}
