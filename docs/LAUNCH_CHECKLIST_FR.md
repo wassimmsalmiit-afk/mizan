@@ -32,7 +32,7 @@
 
 > Audit technique du 28 décembre 2026 : Supabase répond de nouveau et le smoke test de connectivité passe. Les migrations `20261228164008_service_listings_rls_and_charter`, `20261228164437_deduplicate_service_listing_policies` et `20261228164535_mizan_finance_music_exclusion_guard` sont appliquées et suivies dans GitHub. Les règles RLS des annonces de services ont été durcies et les politiques permissives en doublon retirées. Un contrôle serveur rejette désormais les offres relevant de la banque/finance, de PayPal et de la musique ; aucune offre active approuvée ne correspond encore à ces termes dans les champs de contrôle, et aucune annonce dont la date de fin source est dépassée ne reste active. L’unique entrée de modération est bien associée au compte utilisé pour le test d’abonnement Stripe ; ce compte est confirmé par e-mail et son rôle modérateur est présent en base. La connexion interactive réelle avec le navigateur de l’utilisateur reste à tester.
 
-> État du catalogue à l’instant du contrôle : 39 015 annonces actives/approuvées, toutes avec un lien source HTTPS ; 9 971 n’ont toutefois pas encore de statut de disponibilité vérifié par la source. Aucune annonce active dont la date de fin source est dépassée n’a été trouvée. Aucune n’est fermée sur ce seul critère. Les offres ne sont pas supprimées sur la seule base de leur ancienneté : la fermeture doit dépendre d’un signal de source, pas d’une expiration arbitraire de 30 jours.
+> État du catalogue au 30 décembre 2026 : 47 291 annonces actives avec charte approuvée ; toutes disposent d’une URL source HTTPS. Parmi elles, 35 331 ont un statut source « active » et 11 960 n’ont pas de statut de disponibilité connu. Ces dernières ne doivent donc pas être présentées comme individuellement vérifiées ou encore disponibles. Le snapshot public CSP/flux ouverts du dernier déploiement contient 23 814 offres filtrées : ce chiffre est distinct du total en base. Les offres ne sont pas supprimées sur la seule base de leur ancienneté : la fermeture doit dépendre d’un signal de source, pas d’une expiration arbitraire de 30 jours.
 
 > Le cron `mizan-expire-source-jobs` utilise désormais une fonction privée autorisée à faire évoluer le statut sans contourner l’interface de modération ; son exécution planifiée a été confirmée après correction. Le déclencheur `enforce_mizan_service_listing_charter` a aussi été testé : il autorise un compte Premium actif et refuse un compte sans abonnement, sans conserver les lignes de test. Le traitement séparé qui fermait les offres importées après 60 jours, même sans expiration confirmée par la source, a été désactivé. Les annonces de services payantes restent gérées par l’état de l’abonnement. Le compte Stripe accessible est uniquement en mode test : le produit et le prix sont actifs à 9,99 €/mois, une session de test a abouti et la synchronisation Supabase est active. Aucune activation de paiements réels n’a été effectuée. Les alertes Supabase restantes sont : protection contre les mots de passe compromis désactivée et extension `pg_net` dans le schéma `public`. Ne pas déplacer `pg_net` sans adapter d’abord les tâches d’import qui l’utilisent.
 
@@ -48,6 +48,13 @@
 - [ ] Ne permettre aucun filtrage de candidats selon la religion.
 - [ ] Faire relire les champs relatifs aux politiques vestimentaires et au hijab.
 - [ ] Prévoir un canal de signalement et une procédure de réponse humaine.
+
+## Coûts d’exploitation — règle demandée le 30 décembre 2026
+
+- [x] Ne souscrire à aucun nouveau service payant et ne déclencher aucun achat ou paiement réel sans accord explicite.
+- [x] Conserver les tests Stripe en mode test uniquement ; ne pas activer les paiements réels.
+- [ ] Auditer les dépendances externes de CV IA : l’appel actuel à l’API OpenAI est payant à l’usage et ne peut pas être qualifié de gratuit. Ne pas lancer de génération tant qu’un budget nul ou un fournisseur réellement gratuit n’est pas garanti.
+- [ ] Évaluer une solution sans frais côté éditeur pour le CV classique (génération locale par modèle de document, sans API IA) et garder l’IA comme option uniquement si son coût est maîtrisé.
 
 ## Paiements et fonctionnalités payantes
 
