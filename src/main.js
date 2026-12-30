@@ -567,7 +567,7 @@ async async function generateCvWithAI(){
  }catch(error){console.warn('MIZAN CV IA:',error);toast(error?.message||'Le service CV IA est indisponible. Réessayez plus tard.')}
  finally{state.aiBusy=false;render()}
 }
-function persistBaseCv(){if(!state.user)return;const {error}=await supabase.from('profiles').update({cv_data:state.cvBase}).eq('id',state.user.id);if(error)console.warn('MIZAN CV base:',error.message)}
+async function persistBaseCv(){if(!state.user)return;const {error}=await supabase.from('profiles').update({cv_data:state.cvBase}).eq('id',state.user.id);if(error)console.warn('MIZAN CV base:',error.message)}
 async function loadCvVersions(){if(!state.user)return;const {data,error}=await supabase.from('candidate_cv_versions').select('job_id,job_title,company_name,cv_data,cover_letter,updated_at').eq('candidate_id',state.user.id).order('updated_at',{ascending:false}).limit(100);if(error){console.warn('MIZAN CV versions:',error.message);return}state.cvVersions=Object.fromEntries((data||[]).map(v=>[String(v.job_id),{jobId:String(v.job_id),jobTitle:v.job_title,companyName:v.company_name,cvData:v.cv_data||{},coverLetter:v.cover_letter||'',updatedAt:v.updated_at}]));save()}
 async function persistCvVersion(v){if(!state.user)return;const {error}=await supabase.from('candidate_cv_versions').upsert({candidate_id:state.user.id,job_id:String(v.jobId),job_title:v.jobTitle||'CV adapté',company_name:v.companyName||'',cv_data:v.cvData||{},cover_letter:v.coverLetter||''},{onConflict:'candidate_id,job_id'});if(error){console.warn('MIZAN CV version:',error.message);toast('Version gardée sur cet appareil ; synchronisation du compte impossible.')}}
 async function loadMyApplications(){
