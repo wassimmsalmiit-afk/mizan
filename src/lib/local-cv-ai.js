@@ -1,6 +1,7 @@
 import { CreateMLCEngine } from "@mlc-ai/web-llm";
 
 const MODEL_ID = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
+const FALLBACK_MODEL_ID = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
 let enginePromise = null;
 
 export async function generateCvLocally({ mode, cv, targetJob, jobDescription, sourceText, onProgress }) {
@@ -8,14 +9,20 @@ export async function generateCvLocally({ mode, cv, targetJob, jobDescription, s
     throw new Error("Ce navigateur ne prend pas en charge WebGPU. Essayez la dernière version de Chrome ou Edge sur un ordinateur compatible.");
   }
   if (!enginePromise) {
+    const progressCallback = (progress) => {
+      const text = progress?.text || "Chargement du modèle IA sur votre appareil…";
+      onProgress?.(text);
+    };
     enginePromise = CreateMLCEngine(MODEL_ID, {
-      initProgressCallback: (progress) => {
-        const text = progress?.text || "Chargement du modèle IA sur votre appareil…";
-        onProgress?.(text);
-      },
-    }).catch((error) => {
-      enginePromise = null;
-      throw error;
+      initProgressCallback: progressCallback,
+    }).catch(async (primaryError) => {
+      onProgress?.("Le modèle principal ne démarre pas. Essai d’un modèle plus léger…");
+      try {
+        return await CreateMLCEngine(FALLBACK_MODEL_ID, { initProgressCallback: progressCallback });
+      } catch (fallbackError) {
+        enginePromise = null;
+        throw new Error("Impossible de démarrer l’IA sur cet appareil. Vérifiez la compatibilité WebGPU et la mémoire disponible. " + (fallbackError?.message || primaryError?.message || ""));
+      }
     });
   }
   onProgress?.("Préparation du modèle IA local…");
@@ -24,7 +31,7 @@ export async function generateCvLocally({ mode, cv, targetJob, jobDescription, s
 
   const safeCv = Object.fromEntries(
     ["name","role","city","email","phone","summary","experience","education","skills"]
-      .map((key) => [key, String(cv?.[key] || "").slice(0, 5000)])
+      .map((key) => [key, String(cv?.[key] || "").slice(0, 1400)])
   );
   const task = mode === "import"
     ? "Améliore et structure le CV importé. Corrige la langue et clarifie les formulations sans ajouter de faits."
@@ -40,9 +47,9 @@ export async function generateCvLocally({ mode, cv, targetJob, jobDescription, s
     "La lettre de motivation doit être courte, personnalisée et honnête. Si aucune offre n'est fournie, renvoie une chaîne vide pour coverLetter.",
     "Mode : " + mode,
     "Poste visé : " + String(targetJob || safeCv.role || "Non précisé").slice(0, 300),
-    "Description de l'offre : " + String(jobDescription || "").slice(0, 7000),
+    "Description de l'offre : " + String(jobDescription || "").slice(0, 2600),
     "Informations du candidat (source de vérité) : " + JSON.stringify(safeCv),
-    "Texte extrait du CV importé : " + String(sourceText || "").slice(0, 10000),
+    "Texte extrait du CV importé : " + String(sourceText || "").slice(0, 5200),
   ].join("\n\n");
 
   const result = await engine.chat.completions.create({
