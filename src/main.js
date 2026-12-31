@@ -722,7 +722,7 @@ async function managePremium(){
  }
  if(data?.url)window.location.assign(data.url);else toast('Lien de gestion indisponible.');
 }
-async async function launchPremiumCampaign(){
+async function launchPremiumCampaign(){
  if(!state.user){state.authMode='signin';state.modal='auth';render();return}
  if(!premiumIsActive()){toast('Un abonnement Premium actif est nécessaire.');return}
  if(!state.campaignConsent){toast('Confirmez l’utilisation de votre CV pour préparer les dossiers.');return}
