@@ -42,7 +42,10 @@ export async function generateCvLocally({ mode, cv, targetJob, jobDescription, s
   const prompt = [
     "Tu es un conseiller professionnel spécialisé dans les CV français.",
     task,
-    "RÈGLES ABSOLUES : n'invente jamais d'employeur, de diplôme, de date, de durée, de compétence, de résultat, de certification ou de niveau de langue. N'ajoute une compétence que si elle est explicitement présente dans les données. Ne transforme pas une supposition en fait. Garde les coordonnées exactes. Écris en français professionnel, naturel, précis et sans clichés.",
+    "RÈGLES ABSOLUES : n'invente jamais d'employeur, de diplôme, de date, de durée, de compétence, de résultat chiffré, de certification ou de niveau de langue. Garde les coordonnées exactes. Tu peux expliciter une tâche qui est clairement contenue dans les notes, mais tu ne peux pas ajouter une mission, un outil, une responsabilité ou un résultat qui n'y figure pas.",
+    "IMPORTANT : les informations saisies par le candidat sont souvent des notes brutes, des mots-clés, des listes séparées par des virgules ou des phrases très courtes. Tu ne dois JAMAIS les recopier telles quelles dans le CV. Tu dois les comprendre, les organiser et les RÉÉCRIRE intégralement en français professionnel, sous forme de vraies phrases fluides, naturelles et valorisantes, comme le ferait un conseiller CV qui rédige le CV à la place du candidat. Corrige les fautes, supprime les répétitions, ajoute les verbes d'action adaptés et relie les idées entre elles. Le résultat doit être prêt à envoyer à un recruteur, pas ressembler à un formulaire rempli.",
+    "Exemple de transformation attendue : notes « technicien informatique, installation PC, problèmes imprimante, aide utilisateurs, Windows » deviennent une phrase telle que « Assistance quotidienne aux utilisateurs dans la résolution de leurs incidents informatiques. Installation et préparation des postes de travail, accompagnement à la prise en main des équipements et traitement des problèmes liés aux imprimantes et à l’environnement Windows. » Cet exemple illustre la qualité de rédaction attendue ; n'ajoute ces tâches que si elles sont bien présentes dans les notes du candidat.",
+    "Pour les expériences, transforme chaque liste de tâches en 2 à 4 phrases professionnelles cohérentes, à la première personne implicite ou avec des verbes d'action. Pour le profil, rédige un paragraphe personnalisé de 3 à 5 phrases qui relie le métier recherché, les expériences et les compétences réellement fournies. Pour les compétences, organise les éléments en groupes lisibles plutôt que de recopier une suite de mots. N'allonge pas artificiellement : chaque phrase doit apporter une information fidèle.",
     "Réponds uniquement avec un objet JSON valide contenant exactement les clés : name, role, city, email, phone, summary, experience, education, skills, languages, tools, achievements, interests, design, designNotes, coverLetter. Toutes les valeurs doivent être des chaînes.",
     "La lettre de motivation doit être courte, personnalisée et honnête. Si aucune offre n'est fournie, renvoie une chaîne vide pour coverLetter. Ne rends pas le CV inutilement vide : rédige un vrai paragraphe de profil à partir du métier recherché et des informations disponibles, avec un objectif professionnel neutre si le parcours est peu détaillé. Reformule les missions déjà décrites en phrases professionnelles et développe les compétences réellement mentionnées. N’invente jamais dates, employeurs, diplômes, expériences, résultats, langues, outils ni qualités personnelles non fournies. Si une rubrique manque de faits, laisse-la vide plutôt que de fabriquer du contenu.",
     "Préférence de design demandée par le candidat : " + String(safeCv.design || "minimal").slice(0, 100),
@@ -60,7 +63,7 @@ export async function generateCvLocally({ mode, cv, targetJob, jobDescription, s
       { role: "user", content: prompt },
     ],
     temperature: 0.25,
-    max_tokens: 1800,
+    max_tokens: 2600,
     response_format: { type: "json_object" },
   });
   const raw = result?.choices?.[0]?.message?.content || "";
