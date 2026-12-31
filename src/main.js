@@ -580,7 +580,7 @@ async function generateCvWithAI(){
   const isTailored=mode==='tailor'||Boolean(state.aiTargetJobId);
   const versionId=isTailored?String(state.aiTargetJobId||('manual-'+Date.now())):'';
   if(isTailored){
-   const version={jobId:versionId,jobTitle:target||'CV personnalisé',companyName:'',cvData:tailored,coverLetter:tailored.coverLetter||'',updatedAt:new Date().toISOString()};
+   const version={jobId:versionId,jobTitle:target||'CV personnalisé',companyName:state.aiTargetCompany||'',cvData:tailored,coverLetter:tailored.coverLetter||'',updatedAt:new Date().toISOString()};
    const job=state.jobs.find(x=>String(x.id)===versionId)||state.liveSearchJobs.find(x=>String(x.id)===versionId);
    if(job)version.companyName=job.company||'';
    state.cvVersions[versionId]=version;state.cvCurrentVersionId=versionId;state.aiCoverLetter=version.coverLetter;await persistCvVersion(version);
@@ -596,7 +596,7 @@ async function generateCvWithAI(){
   const fallbackIsTailored=mode==='tailor'||Boolean(state.aiTargetJobId);
   const fallbackId=fallbackIsTailored?String(state.aiTargetJobId||('manual-'+Date.now())):'';
   state.cv=fallback;state.cvGenerated=true;localStorage.setItem('mizan-cv-generated','1');
-  if(fallbackIsTailored){state.cvCurrentVersionId=fallbackId;state.aiTargetJobId=fallbackId;state.cvVersions[fallbackId]={jobId:fallbackId,jobTitle:target||'CV personnalisé',companyName:'',cvData:fallback,coverLetter:'',updatedAt:new Date().toISOString()};persistCvVersion(state.cvVersions[fallbackId]);}
+  if(fallbackIsTailored){state.cvCurrentVersionId=fallbackId;state.aiTargetJobId=fallbackId;state.cvVersions[fallbackId]={jobId:fallbackId,jobTitle:target||'CV personnalisé',companyName:state.aiTargetCompany||'',cvData:fallback,coverLetter:'',updatedAt:new Date().toISOString()};persistCvVersion(state.cvVersions[fallbackId]);}
   else{state.cvBase={...fallback};state.cvCurrentVersionId='';persistBaseCv();}
   save();
   toast('Le moteur IA ne démarre pas sur cet appareil. Votre CV a tout de même été mis en page : vous pouvez le modifier directement.');
@@ -1079,9 +1079,10 @@ function bind(){
  document.querySelectorAll('[data-profile]').forEach(x=>x.addEventListener('change',()=>{state.profile[x.dataset.profile]=x.value;save()}));
  const form=document.querySelector('#employer-form');if(form)form.addEventListener('submit',submitJob);document.querySelectorAll('[data-auth-mode]').forEach(x=>x.addEventListener('click',()=>{state.authMode=x.dataset.authMode==='signup'?'signup':'signin';render();document.querySelector('#auth-email')?.focus()}));const authForm=document.querySelector('#auth-form');if(authForm)authForm.addEventListener('submit',handleAuth);const passwordResetForm=document.querySelector('#password-reset-form');if(passwordResetForm)passwordResetForm.addEventListener('submit',handlePasswordReset);document.querySelectorAll('[data-review]').forEach(x=>x.addEventListener('click',()=>reviewJob(x.dataset.jobId,x.dataset.review)));const cvUpload=document.querySelector('#cv-upload');if(cvUpload)cvUpload.addEventListener('change',uploadCV);
  const aiTarget=document.querySelector('#ai-target-job');if(aiTarget)aiTarget.addEventListener('input',e=>{state.aiTargetJobTitle=e.target.value;const chosen=document.querySelector('#ai-target-offer');if(chosen&&state.aiTargetJobTitle!==chosen.selectedOptions[0]?.textContent?.split(' · ')[0]){state.aiTargetJobId='';chosen.value=''}});
- const aiOffer=document.querySelector('#ai-target-offer');if(aiOffer)aiOffer.addEventListener('change',()=>{const job=[...state.jobs,...state.liveSearchJobs].find(j=>String(j.id)===String(aiOffer.value));if(!job){state.aiTargetJobId='';return}state.aiTargetJobId=String(job.id);state.aiTargetJobTitle=job.title;state.aiJobDescription=job.description||'';const titleInput=document.querySelector('#ai-target-job');const descInput=document.querySelector('#ai-job-description');if(titleInput)titleInput.value=job.title;if(descInput)descInput.value=job.description||'';if(state.cvMode!=='tailor'){state.cvMode='tailor';toast('Offre sélectionnée : ton CV sera adapté à ce poste.')}render()});
+ const aiOffer=document.querySelector('#ai-target-offer');if(aiOffer)aiOffer.addEventListener('change',()=>{const job=[...state.jobs,...state.liveSearchJobs].find(j=>String(j.id)===String(aiOffer.value));if(!job){state.aiTargetJobId='';return}state.aiTargetJobId=String(job.id);state.aiTargetJobTitle=job.title;state.aiTargetCompany=job.company||'';state.aiJobDescription=job.description||'';const companyInput=document.querySelector('#ai-target-company');if(companyInput)companyInput.value=job.company||'';const titleInput=document.querySelector('#ai-target-job');const descInput=document.querySelector('#ai-job-description');if(titleInput)titleInput.value=job.title;if(descInput)descInput.value=job.description||'';if(state.cvMode!=='tailor'){state.cvMode='tailor';toast('Offre sélectionnée : ton CV sera adapté à ce poste.')}render()});
 
  const aiDescription=document.querySelector('#ai-job-description');if(aiDescription)aiDescription.addEventListener('input',e=>state.aiJobDescription=e.target.value);
+  const aiCompany=document.querySelector('#ai-target-company');if(aiCompany)aiCompany.addEventListener('input',e=>state.aiTargetCompany=e.target.value.trim());
  
 const kitJob=document.querySelector('#premium-kit-job');if(kitJob)kitJob.addEventListener('change',()=>{state.premiumKitJobId=kitJob.value;state.premiumKit=null;render()}); const consent=document.querySelector('#campaign-consent');if(consent)consent.addEventListener('change',()=>{state.campaignConsent=consent.checked;render()});
  bindInfiniteJobsScroll();
