@@ -813,3 +813,17 @@
 .cv-resume-identity{padding-top:0}
 .cv-resume-footer{display:none!important}
 @media(prefers-reduced-motion:reduce){.cv-loading-spinner{animation:none;border-top-color:#39734b}}
+
+
+/* Distinct targeted-CV workflow */
+.cv-tailor-target{margin:18px 0;padding:22px;border:1px solid #d5e4d5;border-radius:16px;background:linear-gradient(145deg,#f3f8f2,#fff 75%);box-shadow:0 12px 30px #173a2108}
+.cv-tailor-heading{display:flex;align-items:center;gap:12px;margin-bottom:17px}
+.cv-tailor-number{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:11px;background:#244f35;color:#fff;font:800 13px Manrope}
+.cv-tailor-heading strong{display:block;color:#203a29;font:800 14px Manrope}
+.cv-tailor-heading p{margin:4px 0 0;color:#6b786d;font-size:11px}
+.cv-tailor-target .field{display:grid;gap:7px;margin:12px 0;color:#506054;font-size:11px;font-weight:750}
+.cv-tailor-target input,.cv-tailor-target select,.cv-tailor-target textarea{width:100%;min-height:43px;padding:11px 12px;border:1px solid #dce5da;border-radius:9px;background:#fff;color:#26382d;font:500 12px 'DM Sans',sans-serif}
+.cv-tailor-target textarea{min-height:125px;resize:vertical;line-height:1.55}
+.cv-tailor-manual{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cv-tailor-note{margin:12px 0 0;padding:12px 14px;border-left:3px solid #6b9671;border-radius:0 8px 8px 0;background:#edf4ec;color:#536957;font-size:10px;line-height:1.6}
+@media(max-width:650px){.cv-tailor-target{padding:16px}.cv-tailor-manual{grid-template-columns:1fr}}
