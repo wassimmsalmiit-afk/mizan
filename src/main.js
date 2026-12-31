@@ -275,9 +275,9 @@ function romeTermsForQuery(query){
 }
 function jobMatchesSearch(job,query){
  const q=normalizeJobSearch(query);if(!q)return true;
- // Search the job title and sector, not the whole description/company/city:
- // otherwise a passing mention of a trade makes unrelated jobs appear.
- if(job.liveSearch)return true;
+ // Apply the same relevance rules to partner results as to native offers.
+ // Never accept every external result just because the partner API returned it.
+ // Search the title and sector, not the full description/company/city.
  const fields=[job.title,job.originalTitle,job.activity,job.originalActivity].map(normalizeJobSearch).filter(Boolean);
  const matchesPhrase=(value,field)=>Boolean(value&&field&&(' '+field+' ').includes(' '+value+' '));
  if(fields.some(field=>matchesPhrase(q,field)))return true;
