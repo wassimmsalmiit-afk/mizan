@@ -827,3 +827,32 @@
 .cv-tailor-manual{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .cv-tailor-note{margin:12px 0 0;padding:12px 14px;border-left:3px solid #6b9671;border-radius:0 8px 8px 0;background:#edf4ec;color:#536957;font-size:10px;line-height:1.6}
 @media(max-width:650px){.cv-tailor-target{padding:16px}.cv-tailor-manual{grid-template-columns:1fr}}
+
+
+/* CV studio: richer optional sections and user-selected visual identities */
+.cv-design-settings{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0;padding:20px;border:1px solid #e1e4e9;border-radius:15px;background:#fff}
+.cv-design-settings>div:first-child{grid-column:1/-1;display:grid;gap:5px}
+.cv-design-settings>div:first-child strong{font:800 14px Manrope,sans-serif;color:#202633}
+.cv-design-settings>div:first-child p{margin:0;color:#77808e;font-size:11px;line-height:1.55}
+.cv-design-settings .field{display:grid;gap:7px;color:#4b5563;font-size:11px;font-weight:750}
+.cv-design-settings select,.cv-design-settings textarea{width:100%;padding:11px 12px;border:1px solid #dce1e8;border-radius:9px;background:#fff;color:#252c38;font:500 12px 'DM Sans',sans-serif}
+.cv-design-settings textarea{min-height:75px;resize:vertical}
+.cv-theme-minimal{--cv-ink:#20242b;--cv-muted:#555d68;--cv-accent:#303640;--cv-paper:#fff;--cv-head:#f4f5f6}
+.cv-theme-navy{--cv-ink:#15243b;--cv-muted:#52627a;--cv-accent:#24466f;--cv-paper:#fff;--cv-head:#eaf0f7}
+.cv-theme-beige{--cv-ink:#382f28;--cv-muted:#716153;--cv-accent:#916d4e;--cv-paper:#fffdf9;--cv-head:#f3ece2}
+.cv-theme-blue{--cv-ink:#172a4a;--cv-muted:#536985;--cv-accent:#2864c5;--cv-paper:#fff;--cv-head:#edf3ff}
+.cv-theme-violet{--cv-ink:#302448;--cv-muted:#695b7d;--cv-accent:#7953a6;--cv-paper:#fff;--cv-head:#f2edfa}
+.cv-theme-terracotta{--cv-ink:#3b2924;--cv-muted:#796056;--cv-accent:#b65d43;--cv-paper:#fffdfa;--cv-head:#f8eee8}
+.cv-paper-modern[class*="cv-theme-"]{background:var(--cv-paper)}
+.cv-paper-modern[class*="cv-theme-"] .cv-resume-header{background:var(--cv-head)}
+.cv-paper-modern[class*="cv-theme-"] .cv-resume-identity h1{color:var(--cv-ink)}
+.cv-paper-modern[class*="cv-theme-"] .cv-resume-identity h2{color:var(--cv-accent)}
+.cv-paper-modern[class*="cv-theme-"] .cv-resume-contact{color:var(--cv-muted)}
+.cv-paper-modern[class*="cv-theme-"] .cv-resume-main .cv-section h3{color:var(--cv-accent)}
+.cv-paper-modern[class*="cv-theme-"] .cv-resume-main .cv-section-content{color:var(--cv-muted)}
+.cv-paper-modern[class*="cv-theme-"] .cv-resume-footer{background:var(--cv-head)}
+@media(max-width:700px){.cv-design-settings{grid-template-columns:1fr;padding:15px}.cv-design-settings>div:first-child{grid-column:auto}}
+@media print{
+ .cv-paper-modern[class*="cv-theme-"] .cv-resume-header{background:var(--cv-head)!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .cv-paper-modern[class*="cv-theme-"] .cv-resume-main .cv-section h3{color:var(--cv-accent)!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
