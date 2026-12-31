@@ -91,7 +91,9 @@ export async function generateCvLocally({ mode, cv, targetJob, jobDescription, s
 
 
 export async function generateInterviewTurn({ phase = "answer", role, jobDescription = "", cv = {}, history = [], onProgress }) {
- if (!("gpu" in navigator)) throw new Error("Ce navigateur ne prend pas en charge WebGPU. Essaie la dernière version de Chrome ou Edge sur un ordinateur compatible.");
+ if (!("gpu" in navigator)) throw new Error("WebGPU est absent de ce navigateur. Utilise Chrome ou Edge à jour sur un ordinateur compatible.");
+ const adapter = await navigator.gpu.requestAdapter();
+ if (!adapter) throw new Error("Ton navigateur détecte WebGPU mais aucun adaptateur graphique compatible n’est disponible. Mets à jour Chrome et le pilote graphique, puis réessaie.");
  if (!enginePromise) {
   const progressCallback = progress => onProgress?.(progress?.text || "Chargement du modèle IA sur votre appareil…");
   enginePromise = CreateMLCEngine(MODEL_ID,{initProgressCallback:progressCallback}).catch(async primaryError=>{onProgress?.("Essai d’un modèle plus léger…");try{return await CreateMLCEngine(FALLBACK_MODEL_ID,{initProgressCallback:progressCallback})}catch(fallbackError){enginePromise=null;throw new Error("Impossible de démarrer l’IA sur cet appareil. Vérifie WebGPU et la mémoire disponible. "+(fallbackError?.message||primaryError?.message||""))}});
