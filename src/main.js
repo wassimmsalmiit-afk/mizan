@@ -522,7 +522,7 @@ function startClassicCVApplication(jobId){
 }
 function startAiApplication(jobId){
  const job=state.jobs.find(x=>String(x.id)===String(jobId))||state.liveSearchJobs.find(x=>String(x.id)===String(jobId));if(!job)return;
- state.aiTargetJobId=String(job.id);state.aiTargetJobTitle=job.title;state.aiJobDescription=job.description||'';state.cvMode='tailor';
+ state.aiTargetJobId=String(job.id);state.aiTargetJobTitle=job.title;state.aiTargetCompany=job.company||'';state.aiJobDescription=job.description||'';state.cvMode='tailor';
  const savedVersion=state.cvVersions[String(job.id)];state.cvCurrentVersionId=savedVersion?String(job.id):'';state.cv=savedVersion?{...savedVersion.cvData}:{...state.cvBase};state.aiCoverLetter=savedVersion?.coverLetter||'';
  if(!state.user){state.pendingAiApplicationJobId=String(job.id);state.authMode='signin';state.modal='auth';render();toast('Connectez-vous pour accéder au CV IA.');return}
  state.pendingAiApplicationJobId='';
@@ -531,24 +531,29 @@ function startAiApplication(jobId){
 }
 function buildFreeCvLocally(base,source,target,description,mode){
  const cv={...base};
- const norm=v=>String(v||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
+ const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  if(mode==='import'&&source){
-  const lines=source.split(/\\n+/).map(v=>v.trim()).filter(Boolean);
-  cv.email=cv.email||((source.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i)||[])[0]||'');
-  cv.phone=cv.phone||((source.match(/(?:\\+33|0)[1-9](?:[ .-]?\\d{2}){4}/)||[])[0]||'');
-  cv.experience=cv.experience||lines.filter(v=>/20\\d{2}|19\\d{2}|stage|alternance|emploi|experience|technicien|assistant/i.test(norm(v))).slice(0,16).join('\\n');
-  cv.education=cv.education||lines.filter(v=>/diplome|bac|bts|licence|master|formation|certificat|cap|bep/i.test(norm(v))).slice(0,8).join('\\n');
+  const lines=source.split(/\n+/).map(v=>v.trim()).filter(Boolean);
+  cv.email=cv.email||((source.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)||[])[0]||'');
+  cv.phone=cv.phone||((source.match(/(?:\+33|0)[1-9](?:[ .-]?\d{2}){4}/)||[])[0]||'');
+  cv.experience=cv.experience||lines.filter(v=>/20\d{2}|19\d{2}|stage|alternance|emploi|experience|technicien|assistant/i.test(norm(v))).slice(0,16).join('\n');
+  cv.education=cv.education||lines.filter(v=>/diplome|bac|bts|licence|master|formation|certificat|cap|bep/i.test(norm(v))).slice(0,8).join('\n');
   cv.skills=cv.skills||lines.filter(v=>/competence|informatique|logiciel|anglais|excel|word|permis/i.test(norm(v))).slice(0,10).join(' · ');
   cv.summary=cv.summary||lines.slice(0,4).join(' ');
  }
- const keys=[...new Set(norm((target||cv.role)+' '+description).split(/[^a-z0-9+#]+/).filter(v=>v.length>3))];
+ let coverLetter='';
  if(mode==='tailor'){
-  const rank=v=>String(v||'').split(/\\n+/).map((line,i)=>({line,i,score:keys.reduce((n,k)=>n+(norm(line).includes(k)?1:0),0)})).sort((x,y)=>y.score-x.score||x.i-y.i).map(x=>x.line).join('\\n');
+  const keywords=[...new Set(norm((target||cv.role)+' '+description).split(/[^a-z0-9+#]+/).filter(v=>v.length>3))];
+  const rank=text=>String(text||'').split(/\n+/).map((line,i)=>({line,i,score:keywords.reduce((n,k)=>n+(norm(line).includes(k)?1:0),0)})).sort((a,b)=>b.score-a.score||a.i-b.i).map(x=>x.line).join('\n');
+  cv.role=target||cv.role;
   cv.experience=rank(cv.experience);
-  cv.skills=rank(String(cv.skills||'').split(/[,;·|]+/).join('\\n')).replace(/\\n/g,' · ');
+  cv.skills=rank(String(cv.skills||'').split(/[,;·|]+/).join('\n')).replace(/\n/g,' · ');
+  const original=String(cv.summary||'').trim();
+  const focus=keywords.filter(k=>norm(original+' '+cv.experience+' '+cv.skills).includes(k)).slice(0,5);
+  cv.summary=[original,focus.length?'Compétences et expériences pertinentes pour le poste : '+focus.join(', ')+'.':''].filter(Boolean).join(' ');
+  coverLetter='Madame, Monsieur,\n\nJe vous adresse ma candidature au poste de '+(target||cv.role||'à préciser')+(state.aiTargetCompany?' au sein de '+state.aiTargetCompany:'')+'. Mon parcours et mes compétences présentés dans le CV correspondent aux éléments pertinents de votre annonce. Je serais heureux d’échanger avec vous sur les besoins du poste.\n\nCordialement,\n'+(cv.name||'');
  }
- const coverLetter='Madame, Monsieur,\\n\\nJe souhaite vous proposer ma candidature au poste de '+(target||cv.role||'à préciser')+'. Vous trouverez dans mon CV le détail de mon parcours, de mes expériences et de mes compétences. Je serais heureux d’échanger avec vous sur ma candidature et les besoins de votre équipe.\\n\\nCordialement,\\n'+(cv.name||'');
- return {cv,coverLetter:mode==='tailor'?coverLetter:''};
+ return {...cv,coverLetter};
 }
 async function generateCvWithAI(){
  if(!state.user){state.authMode='signin';state.modal='auth';render();toast('Connectez-vous pour utiliser le CV IA.');return}
@@ -591,12 +596,12 @@ async function generateCvWithAI(){
   toast(mode==='tailor'?'Votre CV a été adapté localement à votre poste cible. Relisez-le avant envoi.':mode==='import'?'Votre CV a été analysé et amélioré sur votre appareil. Vérifiez les informations extraites.':'Votre CV a été créé sur votre appareil et enregistré.');
  }catch(error){
   console.warn('CV IA locale:',error);
-  const fallback={...base,role:target||base.role||'Profil professionnel'};
+   const fallbackResult=buildFreeCvLocally(base,source,target,description,mode);const fallback={...fallbackResult,role:target||fallbackResult.role||'Profil professionnel'};
   if(mode==='import'&&source){fallback.summary=fallback.summary||source.slice(0,900)}
   const fallbackIsTailored=mode==='tailor'||Boolean(state.aiTargetJobId);
   const fallbackId=fallbackIsTailored?String(state.aiTargetJobId||('manual-'+Date.now())):'';
-  state.cv=fallback;state.cvGenerated=true;localStorage.setItem('mizan-cv-generated','1');
-  if(fallbackIsTailored){state.cvCurrentVersionId=fallbackId;state.aiTargetJobId=fallbackId;state.cvVersions[fallbackId]={jobId:fallbackId,jobTitle:target||'CV personnalisé',companyName:state.aiTargetCompany||'',cvData:fallback,coverLetter:'',updatedAt:new Date().toISOString()};persistCvVersion(state.cvVersions[fallbackId]);}
+  state.cv=fallback;state.aiCoverLetter=fallback.coverLetter||'';state.cvGenerated=true;localStorage.setItem('mizan-cv-generated','1');
+  if(fallbackIsTailored){state.cvCurrentVersionId=fallbackId;state.aiTargetJobId=fallbackId;state.cvVersions[fallbackId]={jobId:fallbackId,jobTitle:target||'CV personnalisé',companyName:state.aiTargetCompany||'',cvData:fallback,coverLetter:fallback.coverLetter||'',updatedAt:new Date().toISOString()};persistCvVersion(state.cvVersions[fallbackId]);}
   else{state.cvBase={...fallback};state.cvCurrentVersionId='';persistBaseCv();}
   save();
   toast('Le moteur IA ne démarre pas sur cet appareil. Votre CV a tout de même été mis en page : vous pouvez le modifier directement.');
