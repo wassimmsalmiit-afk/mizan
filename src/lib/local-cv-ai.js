@@ -90,20 +90,42 @@ export async function generateCvLocally({ mode, cv, targetJob, jobDescription, s
 }
 
 
+function fallbackInterviewTurn({phase,role,history=[]}) {
+ const answers=history.filter(x=>x.type==="answer"),count=answers.length;
+ if(phase==="opening") return {feedback:"",score:0,strengths:[],improvements:[],nextQuestion:"Pour commencer, pouvez-vous vous présenter et expliquer ce qui vous attire dans le poste de "+role+" ?",finished:false,fallback:true};
+ const last=String(answers.at(-1)?.text||"").trim(),words=last.split(/\s+/).filter(Boolean).length;
+ const score=words>=55?4:words>=25?3:words>=10?2:1;
+ const feedback=words<10?"Ta réponse est trop courte pour être évaluée précisément. Développe avec un exemple concret, le contexte et ce que tu as fait.":words<25?"Tu as donné un début de réponse. Ajoute un exemple précis et explique clairement ton rôle et le résultat.":"Ta réponse contient des éléments utiles. Pour la rendre plus convaincante, structure-la en situation, actions personnelles et résultat, sans ajouter d'éléments qui ne correspondent pas à ton expérience.";
+ const next=["Pouvez-vous me raconter une difficulté rencontrée dans une expérience et comment vous l’avez résolue ?","Comment vous organisez-vous lorsque plusieurs tâches urgentes arrivent en même temps ?","Parlez-moi d’un moment où vous avez dû apprendre rapidement une nouvelle méthode ou un nouvel outil ?","Comment réagissez-vous face à un client ou un collègue mécontent ?","Qu’aimeriez-vous apporter à l’équipe si vous rejoignez ce poste ?"];
+ const finished=count>=6;
+ return {feedback:finished?"Bilan : illustrez vos réponses avec des exemples précis, expliquez vos actions et terminez par le résultat obtenu. "+feedback:feedback,score,strengths:words>=25?["Réponse suffisamment développée pour être travaillée."]:[],improvements:words<25?["Développer la réponse.","Donner un exemple concret.","Expliquer les actions réalisées et leur résultat."]:["Préciser le contexte et le résultat.","Éviter les généralités."],nextQuestion:finished?"":next[Math.min(count-1,next.length-1)],finished,fallback:true};
+}
+
 export async function generateInterviewTurn({ phase = "answer", role, jobDescription = "", cv = {}, history = [], onProgress }) {
- if (!("gpu" in navigator)) throw new Error("WebGPU est absent de ce navigateur. Utilise Chrome ou Edge à jour sur un ordinateur compatible.");
- const adapter = await navigator.gpu.requestAdapter();
- if (!adapter) throw new Error("Ton navigateur détecte WebGPU mais aucun adaptateur graphique compatible n’est disponible. Mets à jour Chrome et le pilote graphique, puis réessaie.");
- if (!enginePromise) {
-  const progressCallback = progress => onProgress?.(progress?.text || "Chargement du modèle IA sur votre appareil…");
-  enginePromise = CreateMLCEngine(MODEL_ID,{initProgressCallback:progressCallback}).catch(async primaryError=>{onProgress?.("Essai d’un modèle plus léger…");try{return await CreateMLCEngine(FALLBACK_MODEL_ID,{initProgressCallback:progressCallback})}catch(fallbackError){enginePromise=null;throw new Error("Impossible de démarrer l’IA sur cet appareil. Vérifie WebGPU et la mémoire disponible. "+(fallbackError?.message||primaryError?.message||""))}});
- }
- onProgress?.("Le recruteur virtuel réfléchit…");
- const context={role:String(role||"").slice(0,180),jobDescription:String(jobDescription||"").slice(0,2200),candidateProfile:Object.fromEntries(["summary","experience","education","skills","tools"].map(k=>[k,String(cv?.[k]||"").slice(0,1200)])),conversation:(Array.isArray(history)?history:[]).slice(-18).map(x=>({type:String(x.type||""),text:String(x.text||"").slice(0,1800)}))};
- const prompt=["Tu es un recruteur expérimenté et un coach d'entretien professionnel francophone. Tu réalises une simulation réaliste, encourageante mais exigeante, pour le poste indiqué.","Pose une seule question à la fois. Les questions doivent être concrètes, variées et adaptées au métier : parcours et motivation, situation réelle, méthode de travail, savoir-faire technique, priorisation, relation avec une équipe ou un client. Si une annonce est fournie, base-toi sur ses missions.","Ne suppose jamais que le candidat possède une compétence, une expérience, un diplôme ou un outil absent de son profil. Évalue uniquement la pertinence, la précision, la structure et les exemples de la réponse.","Si phase=opening, commence immédiatement par une question d'ouverture courte et pertinente. Ne donne pas de feedback avant la première réponse.","Si phase=answer, évalue la dernière réponse avec une note entière de 0 à 5, donne un retour précis et bienveillant, jusqu'à 3 points forts et jusqu'à 3 améliorations concrètes. Puis pose exactement une question suivante différente. Après six réponses du candidat, mets finished=true et nextQuestion à une chaîne vide ; donne un bilan final dans feedback.","N'écris pas une réponse idéale à la place du candidat. Aide-le à comprendre comment améliorer sa propre réponse. Ne donne jamais de probabilité d'embauche.","Réponds uniquement en JSON valide avec les clés feedback, score, strengths, improvements, nextQuestion, finished. Toutes les valeurs doivent être du bon type.","Contexte : "+JSON.stringify(context),"Phase : "+phase].join("\n\n");
- const engine=await enginePromise;
- const response=await engine.chat.completions.create({messages:[{role:"system",content:"Tu conduis un entretien d'embauche réaliste et aides le candidat à progresser. Réponds uniquement en JSON."},{role:"user",content:prompt}],temperature:0.35,max_tokens:900,response_format:{type:"json_object"}});
- const raw=response?.choices?.[0]?.message?.content||"";let parsed;
- try{parsed=JSON.parse(raw)}catch{const start=raw.indexOf("{"),end=raw.lastIndexOf("}");if(start<0||end<=start)throw new Error("Le recruteur virtuel n’a pas renvoyé une réponse exploitable. Réessaie.");parsed=JSON.parse(raw.slice(start,end+1))}
- return {feedback:typeof parsed.feedback==="string"?parsed.feedback:"",score:Math.max(0,Math.min(5,Number(parsed.score)||0)),strengths:Array.isArray(parsed.strengths)?parsed.strengths.filter(x=>typeof x==="string").slice(0,4):[],improvements:Array.isArray(parsed.improvements)?parsed.improvements.filter(x=>typeof x==="string").slice(0,4):[],nextQuestion:typeof parsed.nextQuestion==="string"?parsed.nextQuestion:"",finished:Boolean(parsed.finished)};
+ const safeHistory=Array.isArray(history)?history:[];
+ const fallback=()=>fallbackInterviewTurn({phase,role,history:safeHistory});
+ if(!("gpu" in navigator)){onProgress?.("Mode entretien compatible activé.");return fallback();}
+ onProgress?.("Vérification de la compatibilité graphique…");
+ let adapter=null;
+ try{adapter=await Promise.race([navigator.gpu.requestAdapter(),new Promise(resolve=>setTimeout(()=>resolve(null),7000))]);}catch{}
+ if(!adapter){onProgress?.("Mode entretien compatible activé : aucun adaptateur WebGPU disponible.");return fallback();}
+ try{
+  if(!enginePromise){
+   const progressCallback=p=>onProgress?.(p?.text||"Téléchargement du modèle IA sur cet appareil…");
+   enginePromise=CreateMLCEngine(MODEL_ID,{initProgressCallback:progressCallback}).catch(async primaryError=>{
+    onProgress?.("Essai du modèle plus léger…");
+    try{return await CreateMLCEngine(FALLBACK_MODEL_ID,{initProgressCallback:progressCallback})}
+    catch(fallbackError){enginePromise=null;throw new Error(fallbackError?.message||primaryError?.message||"Le modèle IA ne démarre pas.")}
+   });
+  }
+  onProgress?.("Chargement du recruteur IA sur cet appareil…");
+  const engine=await Promise.race([enginePromise,new Promise((_,reject)=>setTimeout(()=>reject(new Error("Le chargement du modèle prend trop de temps.")),45000))]);
+  onProgress?.("Le recruteur analyse votre réponse…");
+  const context={role:String(role||"").slice(0,180),jobDescription:String(jobDescription||"").slice(0,2200),candidateProfile:Object.fromEntries(["summary","experience","education","skills","tools"].map(k=>[k,String(cv?.[k]||"").slice(0,1200)])),conversation:safeHistory.slice(-18).map(x=>({type:String(x.type||""),text:String(x.text||"").slice(0,1800)}))};
+  const prompt=["Tu es un recruteur expérimenté et un coach d'entretien professionnel francophone. Tu réalises une simulation réaliste pour le poste indiqué.","Pose une seule question à la fois, concrète, variée et adaptée au métier. Si une annonce est fournie, base-toi sur ses missions.","N'invente jamais de compétence, d'expérience, de diplôme ni d'outil. Évalue uniquement la pertinence, la précision, la structure et les exemples de la réponse.","En phase opening, commence par une question d'ouverture. En phase answer, évalue la dernière réponse avec une note entière de 0 à 5, un retour précis, jusqu'à 3 points forts et 3 améliorations, puis une seule question différente. Après six réponses, finished=true et nextQuestion vide.","N'écris pas une réponse idéale à la place du candidat. Ne donne jamais de probabilité d'embauche.","Réponds uniquement en JSON valide avec feedback, score, strengths, improvements, nextQuestion, finished.","Contexte : "+JSON.stringify(context),"Phase : "+phase].join("\n\n");
+  const response=await engine.chat.completions.create({messages:[{role:"system",content:"Tu conduis un entretien d'embauche réaliste. Réponds uniquement en JSON."},{role:"user",content:prompt}],temperature:0.35,max_tokens:900,response_format:{type:"json_object"}});
+  const raw=response?.choices?.[0]?.message?.content||"";let parsed;
+  try{parsed=JSON.parse(raw)}catch{const a=raw.indexOf("{"),b=raw.lastIndexOf("}");if(a<0||b<=a)throw new Error("Réponse IA inexploitable.");parsed=JSON.parse(raw.slice(a,b+1))}
+  return {feedback:typeof parsed.feedback==="string"?parsed.feedback:"",score:Math.max(0,Math.min(5,Number(parsed.score)||0)),strengths:Array.isArray(parsed.strengths)?parsed.strengths.filter(x=>typeof x==="string").slice(0,4):[],improvements:Array.isArray(parsed.improvements)?parsed.improvements.filter(x=>typeof x==="string").slice(0,4):[],nextQuestion:typeof parsed.nextQuestion==="string"?parsed.nextQuestion:"",finished:Boolean(parsed.finished),fallback:false};
+ }catch(error){console.warn("MIZAN interview AI fallback:",error);enginePromise=null;onProgress?.("Le modèle IA n'est pas disponible : passage au mode entretien immédiat.");return fallback();}
 }
