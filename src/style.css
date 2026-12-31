@@ -886,3 +886,14 @@
 .interview-answer-form .field>span{display:block}
 .interview-submit-row>span{max-width:330px;line-height:1.5}
 @media(max-width:650px){.interview-stage{grid-template-columns:100px minmax(0,1fr);gap:10px;padding:12px}.interviewer-avatar{height:142px;transform:scale(.88);transform-origin:center center}.interview-answer-form{padding:14px}.interview-answer-form textarea{min-height:100px}}
+
+
+/* Recruteur virtuel : illustration éditoriale simple, sans traits de visage */
+.interview-stage{grid-template-columns:176px minmax(0,1fr);align-items:center;gap:24px;padding:24px;background:linear-gradient(115deg,#f6f9f5,#fff)}
+.interviewer-avatar{height:190px;min-width:0;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:16px;background:linear-gradient(145deg,#edf4ee,#e2ece4)}
+.avatar-glow{position:absolute;width:136px;height:136px;top:15px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#dceade 68%,#d4e5d7 100%);box-shadow:0 12px 30px #244a3310}
+.interviewer-portrait{position:relative;z-index:1;width:164px;height:174px;filter:drop-shadow(0 8px 8px #183d2d18)}
+.avatar-caption{position:absolute;z-index:2;bottom:9px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:5px 10px;border:1px solid #e6eee6;border-radius:30px;background:#fff;color:#45634d;font-size:8px;font-weight:800;letter-spacing:.8px}
+.interviewer-dialog>small[data-interview-mic-status]{display:block;margin-top:12px;padding:9px 11px;border:1px solid #e7eee6;border-radius:9px;background:#f7faf6;color:#607366;font-size:10px;line-height:1.5}
+.interview-voice-actions{gap:8px}
+@media(max-width:650px){.interview-stage{grid-template-columns:105px minmax(0,1fr);gap:12px;padding:12px}.interviewer-avatar{height:140px;border-radius:12px}.avatar-glow{width:90px;height:90px;top:12px}.interviewer-portrait{width:112px;height:125px}.avatar-caption{font-size:6px;padding:4px 6px;bottom:5px}.interviewer-dialog>p{font-size:11px}}
