@@ -800,3 +800,16 @@
 .preview-help{margin:12px auto 0;max-width:850px;color:#78857b;font-size:11px;line-height:1.6}
 @media(max-width:700px){.cv-result-toolbar{align-items:flex-start;flex-direction:column}.cv-resume-header{padding:24px 22px 18px}.cv-resume-identity{padding:25px 0 8px;gap:14px}.cv-resume-identity h1{font-size:25px}.cv-resume-main{padding:24px 22px 28px}.cv-resume-footer{padding:13px 22px}.cv-resume-main .cv-section-content{font-size:10px}}
 @media print{.cv-result-toolbar,.preview-help,.cv-start-panel,.cv-versions-panel,.cv-ai-panel{display:none!important}.cv-result-area{width:100%;margin:0}.cv-paper-modern{width:100%;border:0;border-radius:0;box-shadow:none}.cv-resume-header{padding:14mm 15mm 8mm}.cv-resume-main{padding:8mm 15mm}.cv-resume-main .cv-section{margin-bottom:8mm}.cv-resume-main .cv-section-content{font-size:10pt}.cv-resume-footer{padding:4mm 15mm}}
+
+/* CV — chargement visible pendant toute la préparation et document sans marque */
+.cv-loading-card{display:flex;align-items:center;gap:16px;margin:18px 0;padding:20px 22px;border:1px solid #dce8dd;border-radius:14px;background:linear-gradient(120deg,#f3f8f2,#fff);color:#294632;box-shadow:0 10px 28px #203b250b}
+.cv-loading-card>div{display:grid;gap:5px}
+.cv-loading-card strong{font:800 13px Manrope,sans-serif}
+.cv-loading-card p{margin:0;color:#48634e;font-size:12px;line-height:1.5}
+.cv-loading-card small{color:#7d897f;font-size:10px;line-height:1.5}
+.cv-loading-spinner{width:32px;height:32px;flex:none;border:3px solid #dce9dc;border-top-color:#39734b;border-radius:50%;animation:cvSpin .8s linear infinite}
+@keyframes cvSpin{to{transform:rotate(360deg)}}
+.cv-resume-header{padding-top:36px}
+.cv-resume-identity{padding-top:0}
+.cv-resume-footer{display:none!important}
+@media(prefers-reduced-motion:reduce){.cv-loading-spinner{animation:none;border-top-color:#39734b}}
