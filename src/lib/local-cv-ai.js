@@ -74,7 +74,7 @@ export async function generateCvLocally({ mode, cv, targetJob, jobDescription, s
     parsed = JSON.parse(raw.slice(start, end + 1));
   }
   const output = {};
-  for (const key of ["name","role","city","email","phone","summary","experience","education","skills","coverLetter"]) {
+  for (const key of ["name","role","city","email","phone","summary","experience","education","skills","languages","tools","achievements","interests","design","designNotes","coverLetter"]) {
     output[key] = typeof parsed[key] === "string" ? parsed[key].trim() : (key === "coverLetter" ? "" : safeCv[key] || "");
   }
   // Contact details must remain exactly those supplied by the candidate.
