@@ -541,6 +541,9 @@ function buildFreeCvLocally(base,source,target,description,mode){
   cv.skills=cv.skills||lines.filter(v=>/competence|informatique|logiciel|anglais|excel|word|permis/i.test(norm(v))).slice(0,10).join(' · ');
   cv.summary=cv.summary||lines.slice(0,4).join(' ');
  }
+ if(!String(cv.summary||'').trim()&&String(cv.role||target||'').trim()){
+  cv.summary='Candidat en recherche d’un poste de '+(target||cv.role)+'. Souhaite présenter clairement son parcours et ses compétences, puis les développer au sein d’une équipe.';
+ }
  let coverLetter='';
  if(mode==='tailor'){
   const keywords=[...new Set(norm((target||cv.role)+' '+description).split(/[^a-z0-9+#]+/).filter(v=>v.length>3))];
