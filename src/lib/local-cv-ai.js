@@ -30,7 +30,7 @@ export async function generateCvLocally({ mode, cv, targetJob, jobDescription, s
   onProgress?.("Analyse de votre parcours et rédaction…");
 
   const safeCv = Object.fromEntries(
-    ["name","role","city","email","phone","summary","experience","education","skills"]
+    ["name","role","city","email","phone","summary","experience","education","skills","languages","tools","achievements","interests","design","designNotes"]
       .map((key) => [key, String(cv?.[key] || "").slice(0, 1400)])
   );
   const task = mode === "import"
@@ -43,8 +43,10 @@ export async function generateCvLocally({ mode, cv, targetJob, jobDescription, s
     "Tu es un conseiller professionnel spécialisé dans les CV français.",
     task,
     "RÈGLES ABSOLUES : n'invente jamais d'employeur, de diplôme, de date, de durée, de compétence, de résultat, de certification ou de niveau de langue. N'ajoute une compétence que si elle est explicitement présente dans les données. Ne transforme pas une supposition en fait. Garde les coordonnées exactes. Écris en français professionnel, naturel, précis et sans clichés.",
-    "Réponds uniquement avec un objet JSON valide contenant exactement les clés : name, role, city, email, phone, summary, experience, education, skills, coverLetter. Toutes les valeurs doivent être des chaînes.",
-    "La lettre de motivation doit être courte, personnalisée et honnête. Si aucune offre n'est fournie, renvoie une chaîne vide pour coverLetter.",
+    "Réponds uniquement avec un objet JSON valide contenant exactement les clés : name, role, city, email, phone, summary, experience, education, skills, languages, tools, achievements, interests, design, designNotes, coverLetter. Toutes les valeurs doivent être des chaînes.",
+    "La lettre de motivation doit être courte, personnalisée et honnête. Si aucune offre n'est fournie, renvoie une chaîne vide pour coverLetter. Développe le CV de façon utile à partir des seuls éléments fournis : transforme les tâches explicites en formulations professionnelles, clarifie les compétences déjà mentionnées et améliore la structure. N’invente jamais dates, employeurs, diplômes, résultats, langues ou outils. Si le parcours est trop peu détaillé, laisse les rubriques complémentaires vides plutôt que de fabriquer du contenu.",
+    "Préférence de design demandée par le candidat : " + String(safeCv.design || "minimal").slice(0, 100),
+    "Instructions visuelles complémentaires : " + String(safeCv.designNotes || "").slice(0, 500),
     "Mode : " + mode,
     "Poste visé : " + String(targetJob || safeCv.role || "Non précisé").slice(0, 300),
     "Description de l'offre : " + String(jobDescription || "").slice(0, 2600),
